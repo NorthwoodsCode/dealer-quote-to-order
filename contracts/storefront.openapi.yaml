@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Northwoods Demo Supply Storefront API
-  version: 0.3.0
-  summary: "v0.3 contract: the M1 surface (catalog, pricing, inventory, configurator, cart, orders) plus the preview mode's simulated price source"
+  version: 0.4.0
+  summary: "v0.4 contract: the M1 surface plus background order dispatch and the M2 ops routes (integration log, outbox and dead-letter retry, chaos controls, pre-fix mode, ERP inspection)"
   description: |
     Storefront API of a fictional building-materials dealer platform. All data is
     synthetic. Route names follow the public Storefront API of the commerce platform
@@ -402,9 +402,11 @@ paths:
       summary: Submit the current cart as an order
       description: |
         Runs the order handler chain (validate cart, reprice from the ERP, apply PO rules, persist,
-        enqueue) and, in this milestone, dispatches the outbox entry to the ERP before answering, so
-        the response already carries the ERP order number. `Idempotency-Key` is required: a repeat
-        with the same key for the same customer returns the original order instead of a second one.
+        enqueue) and answers 202 `Queued` as soon as the order and its outbox row are committed. A
+        background dispatcher then delivers the order to the ERP; the status and `erpOrderNumber`
+        follow on `GET /api/v1/orders/{webOrderNumber}`, usually within a second when the ERP is
+        healthy. `Idempotency-Key` is required: a repeat with the same key for the same customer
+        returns the original order (with whatever status it has reached) instead of a second one.
         A PO number is required for every customer; some customers also need a job name (the
         LAKESIDE rule lives in `src/Api/Extensions`). The cart is emptied on success.
       parameters:
@@ -479,11 +481,13 @@ paths:
       operationId: resetDemo
       summary: Return the database to its seed state
       description: |
-        Deletes all data (including carts, orders and the outbox) and reseeds in one
-        transaction, then clears the ERP mock's batches and orders. Later milestones extend the
-        same operation to chaos settings, EDI folders and the agent audit so that every demo beat
-        has one recovery action. Requires the ops user's
-        session (with the anti-forgery header) or the startup admin bearer token.
+        Deletes all data (including carts, orders, the outbox and the integration log) and
+        reseeds in one transaction, then clears the ERP mock's batches, orders and chaos settings,
+        returns pre-fix mode to its configured value, closes the ERP circuit breaker and pre-warms
+        the price and availability caches for the demo customers (`counts` reports the warmed
+        rows). Later milestones extend the same operation to EDI folders and the agent audit so
+        that every demo beat has one recovery action. Requires the ops user's session (with the
+        anti-forgery header) or the startup admin bearer token.
       parameters:
         - $ref: "#/components/parameters/XsrfHeader"
       responses:
@@ -499,6 +503,236 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/ops/integration-log:
+    get:
+      tags: [ops]
+      operationId: listIntegrationLog
+      summary: ERP calls the Api made, newest first, each with its correlation id
+      description: |
+        One row per HTTP attempt the Api made to the ERP (retries included), recorded by the ERP
+        client itself so the console shows what went over the wire: program and transaction,
+        outcome, duration and the W3C trace id that the browser request or the dispatch carried.
+        Filters are exact matches and combine with AND; `limit` caps the result.
+      parameters:
+        - name: traceId
+          in: query
+          schema:
+            type: string
+            pattern: "^[0-9a-f]{32}$"
+        - name: transaction
+          in: query
+          schema:
+            type: string
+            maxLength: 40
+        - name: outcome
+          in: query
+          schema:
+            $ref: "#/components/schemas/IntegrationOutcome"
+        - name: webOrderNumber
+          in: query
+          schema:
+            type: string
+            pattern: "^W-[0-9]{6}$"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Log rows, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IntegrationLogEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/ops/outbox:
+    get:
+      tags: [ops]
+      operationId: listOutbox
+      summary: Outbox rows, newest first; the dead-letter queue is the rows with status Failed
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/OutboxStatus"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Outbox rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OutboxEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/ops/outbox/{id}/retry:
+    post:
+      tags: [ops]
+      operationId: retryOutbox
+      summary: Queue a dead-lettered or pending row for an immediate attempt
+      description: |
+        Resets the attempt counter, puts the order back to `Queued`, records a `RetryRequested`
+        event on its timeline and wakes the dispatcher. The recorded step, batch number and line
+        numbers are kept, so the retry resumes where the last attempt stopped. A row that is
+        already `Done` is refused with 409.
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The row as queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OutboxEntry"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/ops/chaos:
+    get:
+      tags: [ops]
+      operationId: getChaos
+      summary: The ERP mock's chaos settings, read through the Api
+      responses:
+        "200":
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChaosSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ErpUnavailable"
+    put:
+      tags: [ops]
+      operationId: setChaos
+      summary: Change the ERP mock's chaos settings through the Api
+      description: |
+        Fields that are omitted keep their value. The browser never talks to the mock directly:
+        the Api forwards the change to the mock's `/_chaos` with its own credentials.
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChaosSettings"
+      responses:
+        "200":
+          description: Settings after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChaosSettings"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ErpUnavailable"
+  /api/v1/ops/demo-mode:
+    get:
+      tags: [ops]
+      operationId: getDemoMode
+      summary: Demo switches of the Api itself
+      responses:
+        "200":
+          description: Current switches
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoMode"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags: [ops]
+      operationId: setDemoMode
+      summary: Flip a demo switch
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemoMode"
+      responses:
+        "200":
+          description: Switches after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoMode"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/ops/erp-orders:
+    get:
+      tags: [ops]
+      operationId: listErpOrders
+      summary: What the ERP mock holds, read through the Api
+      description: |
+        The mock's `/_orders` snapshot, batch heads and confirmed orders separately, so the console
+        can show that exactly one confirmed order exists for a web order after a recovery, or two
+        in pre-fix mode.
+      responses:
+        "200":
+          description: Batches and confirmed orders
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErpOrdersSnapshot"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ErpUnavailable"
 components:
   securitySchemes:
     sessionCookie:
@@ -571,6 +805,12 @@ components:
             $ref: "#/components/schemas/Problem"
     NotFound:
       description: No such resource for this customer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: The request conflicts with the current state
       content:
         application/problem+json:
           schema:
@@ -1305,6 +1545,211 @@ components:
             type: array
             items:
               type: string
+    IntegrationOutcome:
+      type: string
+      description: How one ERP attempt ended; `error` is a business error inside the envelope (see `errorCode`), `unavailable` an HTTP failure or no connection, `timeout` an attempt the Api gave up on
+      enum: [ok, error, unavailable, timeout]
+    IntegrationLogEntry:
+      type: object
+      required: [id, at, direction, program, transaction, path, outcome, durationMs, traceId]
+      properties:
+        id:
+          type: integer
+        at:
+          type: string
+          format: date-time
+        direction:
+          type: string
+          enum: [api-to-erp]
+        program:
+          type: string
+          description: MI program, or `oauth` for the token endpoint and `inspection` for the mock's own routes
+        transaction:
+          type: string
+          description: MI transaction, or the route name for non-MI calls
+        path:
+          type: string
+          description: Request path without the query
+        statusCode:
+          type: integer
+          description: HTTP status, when a response arrived
+        outcome:
+          $ref: "#/components/schemas/IntegrationOutcome"
+        errorCode:
+          type: string
+          description: The ERP's business error code when `outcome` is `error`
+        detail:
+          type: string
+          description: One line of context, such as the error message or the reason no response arrived
+        durationMs:
+          type: integer
+          minimum: 0
+        traceId:
+          type: string
+          description: W3C trace id of the browser request or the dispatch that made the call
+        spanId:
+          type: string
+        webOrderNumber:
+          type: string
+          description: Set when the call belonged to an order dispatch
+    OutboxStatus:
+      type: string
+      enum: [Pending, Dispatching, Done, Failed]
+    OutboxStep:
+      type: string
+      description: The last ERP step whose outcome is recorded; a retry resumes after it
+      enum: [None, HeadCreated, LinesAdded, ConfirmSent, Confirmed]
+    OutboxEntry:
+      type: object
+      required: [id, webOrderNumber, customerId, orderStatus, status, step, attempts, maxAttempts, createdAt]
+      properties:
+        id:
+          type: integer
+        webOrderNumber:
+          type: string
+        customerId:
+          type: string
+        orderStatus:
+          $ref: "#/components/schemas/OrderStatus"
+        status:
+          $ref: "#/components/schemas/OutboxStatus"
+        step:
+          $ref: "#/components/schemas/OutboxStep"
+        attempts:
+          type: integer
+        maxAttempts:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        lastAttemptAt:
+          type: string
+          format: date-time
+        nextAttemptAt:
+          type: string
+          format: date-time
+        lastError:
+          type: string
+        erpBatchNumber:
+          type: string
+        erpOrderNumber:
+          type: string
+        traceId:
+          type: string
+          description: Trace id of the submit; every dispatch attempt reuses it
+    ChaosSettings:
+      type: object
+      description: The ERP mock's fault injection; every field is optional on write and present on read
+      properties:
+        latencyMs:
+          type: integer
+          minimum: 0
+          maximum: 60000
+          description: Delay added to every ERP call
+        errorRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Share of execute calls answered with HTTP 500
+        down:
+          type: boolean
+          description: Every call answers HTTP 503
+        timeoutAfterCommit:
+          type: boolean
+          description: One shot; the next Confirm creates the order and then answers HTTP 504, after which the flag clears itself
+    DemoMode:
+      type: object
+      required: [naiveRetry]
+      properties:
+        naiveRetry:
+          type: boolean
+          description: Pre-fix mode (`Demo:NaiveRetry`); the dispatcher restarts from AddBatchHead on every retry instead of resuming from the recorded step, which reproduces RCA-001
+    ErpBatchLine:
+      type: object
+      required: [ponr, itno, orqt, alun, sapr, whlo]
+      properties:
+        ponr:
+          type: string
+        itno:
+          type: string
+        itds:
+          type: string
+        orqt:
+          type: string
+        alun:
+          type: string
+        sapr:
+          type: string
+        whlo:
+          type: string
+        cuor:
+          type: string
+          description: The Api's line reference, web order number and line number
+    ErpBatch:
+      type: object
+      required: [orno, status, cuno, lines, createdAt]
+      properties:
+        orno:
+          type: string
+        status:
+          type: string
+          enum: [Open, Confirmed]
+        cuno:
+          type: string
+        cuor:
+          type: string
+        oref:
+          type: string
+        yref:
+          type: string
+        confirmedOrno:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErpBatchLine"
+        createdAt:
+          type: string
+          format: date-time
+    ErpConfirmedOrder:
+      type: object
+      required: [orno, batchOrno, cuno, orst, orsl, lines, confirmedAt]
+      properties:
+        orno:
+          type: string
+        batchOrno:
+          type: string
+        cuno:
+          type: string
+        cuor:
+          type: string
+        oref:
+          type: string
+        yref:
+          type: string
+        orst:
+          type: string
+        orsl:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErpBatchLine"
+        confirmedAt:
+          type: string
+          format: date-time
+    ErpOrdersSnapshot:
+      type: object
+      required: [batches, orders]
+      properties:
+        batches:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErpBatch"
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErpConfirmedOrder"
 security:
   - sessionCookie: []
   - demoBearer: []

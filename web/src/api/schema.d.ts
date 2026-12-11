@@ -281,9 +281,11 @@ export interface paths {
         /**
          * Submit the current cart as an order
          * @description Runs the order handler chain (validate cart, reprice from the ERP, apply PO rules, persist,
-         *     enqueue) and, in this milestone, dispatches the outbox entry to the ERP before answering, so
-         *     the response already carries the ERP order number. `Idempotency-Key` is required: a repeat
-         *     with the same key for the same customer returns the original order instead of a second one.
+         *     enqueue) and answers 202 `Queued` as soon as the order and its outbox row are committed. A
+         *     background dispatcher then delivers the order to the ERP; the status and `erpOrderNumber`
+         *     follow on `GET /api/v1/orders/{webOrderNumber}`, usually within a second when the ERP is
+         *     healthy. `Idempotency-Key` is required: a repeat with the same key for the same customer
+         *     returns the original order (with whatever status it has reached) instead of a second one.
          *     A PO number is required for every customer; some customers also need a job name (the
          *     LAKESIDE rule lives in `src/Api/Extensions`). The cart is emptied on success.
          */
@@ -322,13 +324,140 @@ export interface paths {
         put?: never;
         /**
          * Return the database to its seed state
-         * @description Deletes all data (including carts, orders and the outbox) and reseeds in one
-         *     transaction, then clears the ERP mock's batches and orders. Later milestones extend the
-         *     same operation to chaos settings, EDI folders and the agent audit so that every demo beat
-         *     has one recovery action. Requires the ops user's
-         *     session (with the anti-forgery header) or the startup admin bearer token.
+         * @description Deletes all data (including carts, orders, the outbox and the integration log) and
+         *     reseeds in one transaction, then clears the ERP mock's batches, orders and chaos settings,
+         *     returns pre-fix mode to its configured value, closes the ERP circuit breaker and pre-warms
+         *     the price and availability caches for the demo customers (`counts` reports the warmed
+         *     rows). Later milestones extend the same operation to EDI folders and the agent audit so
+         *     that every demo beat has one recovery action. Requires the ops user's session (with the
+         *     anti-forgery header) or the startup admin bearer token.
          */
         post: operations["resetDemo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/integration-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * ERP calls the Api made, newest first, each with its correlation id
+         * @description One row per HTTP attempt the Api made to the ERP (retries included), recorded by the ERP
+         *     client itself so the console shows what went over the wire: program and transaction,
+         *     outcome, duration and the W3C trace id that the browser request or the dispatch carried.
+         *     Filters are exact matches and combine with AND; `limit` caps the result.
+         */
+        get: operations["listIntegrationLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Outbox rows, newest first; the dead-letter queue is the rows with status Failed */
+        get: operations["listOutbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/outbox/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue a dead-lettered or pending row for an immediate attempt
+         * @description Resets the attempt counter, puts the order back to `Queued`, records a `RetryRequested`
+         *     event on its timeline and wakes the dispatcher. The recorded step, batch number and line
+         *     numbers are kept, so the retry resumes where the last attempt stopped. A row that is
+         *     already `Done` is refused with 409.
+         */
+        post: operations["retryOutbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/chaos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ERP mock's chaos settings, read through the Api */
+        get: operations["getChaos"];
+        /**
+         * Change the ERP mock's chaos settings through the Api
+         * @description Fields that are omitted keep their value. The browser never talks to the mock directly:
+         *     the Api forwards the change to the mock's `/_chaos` with its own credentials.
+         */
+        put: operations["setChaos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/demo-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Demo switches of the Api itself */
+        get: operations["getDemoMode"];
+        /** Flip a demo switch */
+        put: operations["setDemoMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/erp-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the ERP mock holds, read through the Api
+         * @description The mock's `/_orders` snapshot, batch heads and confirmed orders separately, so the console
+         *     can show that exactly one confirmed order exists for a web order after a recovery, or two
+         *     in pre-fix mode.
+         */
+        get: operations["listErpOrders"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -750,6 +879,121 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /**
+         * @description How one ERP attempt ended; `error` is a business error inside the envelope (see `errorCode`), `unavailable` an HTTP failure or no connection, `timeout` an attempt the Api gave up on
+         * @enum {string}
+         */
+        IntegrationOutcome: "ok" | "error" | "unavailable" | "timeout";
+        IntegrationLogEntry: {
+            id: number;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            direction: "api-to-erp";
+            /** @description MI program, or `oauth` for the token endpoint and `inspection` for the mock's own routes */
+            program: string;
+            /** @description MI transaction, or the route name for non-MI calls */
+            transaction: string;
+            /** @description Request path without the query */
+            path: string;
+            /** @description HTTP status, when a response arrived */
+            statusCode?: number;
+            outcome: components["schemas"]["IntegrationOutcome"];
+            /** @description The ERP's business error code when `outcome` is `error` */
+            errorCode?: string;
+            /** @description One line of context, such as the error message or the reason no response arrived */
+            detail?: string;
+            durationMs: number;
+            /** @description W3C trace id of the browser request or the dispatch that made the call */
+            traceId: string;
+            spanId?: string;
+            /** @description Set when the call belonged to an order dispatch */
+            webOrderNumber?: string;
+        };
+        /** @enum {string} */
+        OutboxStatus: "Pending" | "Dispatching" | "Done" | "Failed";
+        /**
+         * @description The last ERP step whose outcome is recorded; a retry resumes after it
+         * @enum {string}
+         */
+        OutboxStep: "None" | "HeadCreated" | "LinesAdded" | "ConfirmSent" | "Confirmed";
+        OutboxEntry: {
+            id: number;
+            webOrderNumber: string;
+            customerId: string;
+            orderStatus: components["schemas"]["OrderStatus"];
+            status: components["schemas"]["OutboxStatus"];
+            step: components["schemas"]["OutboxStep"];
+            attempts: number;
+            maxAttempts: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastAttemptAt?: string;
+            /** Format: date-time */
+            nextAttemptAt?: string;
+            lastError?: string;
+            erpBatchNumber?: string;
+            erpOrderNumber?: string;
+            /** @description Trace id of the submit; every dispatch attempt reuses it */
+            traceId?: string;
+        };
+        /** @description The ERP mock's fault injection; every field is optional on write and present on read */
+        ChaosSettings: {
+            /** @description Delay added to every ERP call */
+            latencyMs?: number;
+            /** @description Share of execute calls answered with HTTP 500 */
+            errorRate?: number;
+            /** @description Every call answers HTTP 503 */
+            down?: boolean;
+            /** @description One shot; the next Confirm creates the order and then answers HTTP 504, after which the flag clears itself */
+            timeoutAfterCommit?: boolean;
+        };
+        DemoMode: {
+            /** @description Pre-fix mode (`Demo:NaiveRetry`); the dispatcher restarts from AddBatchHead on every retry instead of resuming from the recorded step, which reproduces RCA-001 */
+            naiveRetry: boolean;
+        };
+        ErpBatchLine: {
+            ponr: string;
+            itno: string;
+            itds?: string;
+            orqt: string;
+            alun: string;
+            sapr: string;
+            whlo: string;
+            /** @description The Api's line reference, web order number and line number */
+            cuor?: string;
+        };
+        ErpBatch: {
+            orno: string;
+            /** @enum {string} */
+            status: "Open" | "Confirmed";
+            cuno: string;
+            cuor?: string;
+            oref?: string;
+            yref?: string;
+            confirmedOrno?: string;
+            lines: components["schemas"]["ErpBatchLine"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ErpConfirmedOrder: {
+            orno: string;
+            batchOrno: string;
+            cuno: string;
+            cuor?: string;
+            oref?: string;
+            yref?: string;
+            orst: string;
+            orsl: string;
+            lines: components["schemas"]["ErpBatchLine"][];
+            /** Format: date-time */
+            confirmedAt: string;
+        };
+        ErpOrdersSnapshot: {
+            batches: components["schemas"]["ErpBatch"][];
+            orders: components["schemas"]["ErpConfirmedOrder"][];
+        };
     };
     responses: {
         /** @description Validation failed */
@@ -781,6 +1025,15 @@ export interface components {
         };
         /** @description No such resource for this customer */
         NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The request conflicts with the current state */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1363,6 +1616,229 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listIntegrationLog: {
+        parameters: {
+            query?: {
+                traceId?: string;
+                transaction?: string;
+                outcome?: components["schemas"]["IntegrationOutcome"];
+                webOrderNumber?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Log rows, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationLogEntry"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listOutbox: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OutboxStatus"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Outbox rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxEntry"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    retryOutbox: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The row as queued */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxEntry"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getChaos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosSettings"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ErpUnavailable"];
+        };
+    };
+    setChaos: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChaosSettings"];
+            };
+        };
+        responses: {
+            /** @description Settings after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaosSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ErpUnavailable"];
+        };
+    };
+    getDemoMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current switches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoMode"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setDemoMode: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoMode"];
+            };
+        };
+        responses: {
+            /** @description Switches after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoMode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listErpOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Batches and confirmed orders */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpOrdersSnapshot"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ErpUnavailable"];
         };
     };
 }

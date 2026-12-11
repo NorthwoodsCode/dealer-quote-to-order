@@ -1,12 +1,18 @@
 openapi: 3.1.0
 info:
   title: MockErp
-  version: 0.2.0
-  summary: v0.2 contract for Milestone 1 (MI-style execute endpoint, order inspection, reset) on top of the M0 surface
+  version: 0.3.0
+  summary: v0.3 contract for Milestone 2 (chaos controls, batch lookup by reference, the confirmed order number on a batch head, line references) on top of the M1 surface
   description: |
     Unaffiliated mock of an MI-style ERP interface behind an API gateway. It is a
     stand-in for a system this project does not own and is labeled "Simulated"
-    everywhere it appears. Chaos controls and ship events are added in later milestones.
+    everywhere it appears. Ship events are added in M3.
+
+    Chaos controls (`GET` and `POST /_chaos`): `latencyMs` delays every call, `errorRate` answers
+    that share of execute calls with HTTP 500, `down` answers every call with HTTP 503, and
+    `timeoutAfterCommit` is one-shot: the next `Confirm` creates the customer order and then
+    answers HTTP 504 as a gateway that gave up would, after which the flag clears itself. `/_reset`
+    clears the chaos settings too.
 
     Execute endpoint: `GET /M3/m3api-rest/v2/execute/{program}/{transaction}` with the
     transaction's input fields as query parameters, the path and envelope shape taken from
@@ -19,7 +25,15 @@ info:
       `GetLine`, `LstBatchLine` (verified names and verified input fields). There is no
       server-side dedupe: a second `AddBatchHead` creates a second batch. `Confirm` on a batch
       that is already confirmed fails inside the envelope and creates nothing (mock behaviour;
-      the public page documents no error list).
+      the public page documents no error list). `GetBatchHead` also returns `MockConfirmedOrno`,
+      the customer order number once the batch is confirmed (empty while it is open), so a
+      caller whose `Confirm` response was lost can learn the outcome. `AddBatchLine` accepts the
+      optional verified input `CUOR` as the caller's line reference and `LstBatchLine` returns it,
+      so a caller can tell which lines a batch already holds.
+    - `OIS100MI` mock-only: `MockLstBatchHeadByRef` (input `CUOR`, mandatory) lists every batch
+      head whose customer's order number equals the reference, newest first, with `ORNO`, `ORST`,
+      `CUNO`, `CUOR`, `YREF` and `MockConfirmedOrno`. It stands in for a search the public pages
+      do not document and lets a caller recover a batch whose `AddBatchHead` response was lost.
     - `MockPricingMI`: `MockGetPrice` (inputs `CUNO`, `ITNO`, `ORQT`, `ALUN`, `WHLO`; outputs
       `ITNO`, `ALUN`, `ORQT`, `SAPR` unit price, `LNAM` line net amount, `CUCD`, `MockListPrice`)
       and `MockLstPriceBreak` (inputs `CUNO`, `ITNO`, `ALUN`; one record per quantity break with
@@ -42,6 +56,7 @@ tags:
   - name: landing
   - name: execute
   - name: inspection
+  - name: chaos
 paths:
   /:
     get:
@@ -137,7 +152,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [AddBatchHead, AddBatchLine, Confirm, GetBatchHead, GetHead, GetLine, LstBatchLine, MockGetPrice, MockLstPriceBreak, MockGetAvailability]
+            enum: [AddBatchHead, AddBatchLine, Confirm, GetBatchHead, GetHead, GetLine, LstBatchLine, MockLstBatchHeadByRef, MockGetPrice, MockLstPriceBreak, MockGetAvailability]
         - name: CONO
           in: query
           description: Company; the mock accepts any value and echoes 1
@@ -212,7 +227,7 @@ paths:
             maxLength: 10
         - name: CUOR
           in: query
-          description: Customer's order number; the Api sends its web order number here
+          description: Customer's order number; the Api sends its web order number here on AddBatchHead and its line reference (web order number and line number) on AddBatchLine; mandatory on MockLstBatchHeadByRef
           schema:
             type: string
             maxLength: 20
@@ -301,7 +316,7 @@ paths:
     post:
       tags: [inspection]
       operationId: reset
-      summary: Forget every batch and order; tokens stay valid
+      summary: Forget every batch and order and clear the chaos settings; tokens stay valid
       security:
         - erpBearer: []
       responses:
@@ -317,6 +332,57 @@ paths:
                     type: integer
                   orders:
                     type: integer
+        "401":
+          description: Missing, unknown or expired bearer token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /_chaos:
+    get:
+      tags: [chaos]
+      operationId: getChaos
+      summary: Current fault injection
+      security:
+        - erpBearer: []
+      responses:
+        "200":
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChaosSettings"
+        "401":
+          description: Missing, unknown or expired bearer token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    post:
+      tags: [chaos]
+      operationId: setChaos
+      summary: Change fault injection; omitted fields keep their value
+      security:
+        - erpBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChaosSettings"
+      responses:
+        "200":
+          description: Settings after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChaosSettings"
+        "400":
+          description: A value is out of range
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "401":
           description: Missing, unknown or expired bearer token
           content:
@@ -547,3 +613,23 @@ components:
           enum: [invalid_request, invalid_client, invalid_grant, unsupported_grant_type]
         error_description:
           type: string
+    ChaosSettings:
+      type: object
+      description: Fault injection; every field is optional on write and present on read
+      properties:
+        latencyMs:
+          type: integer
+          minimum: 0
+          maximum: 60000
+          description: Delay added to every call, token endpoint included
+        errorRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Share of execute calls answered with HTTP 500 before the program runs
+        down:
+          type: boolean
+          description: Every call except `/_chaos`, `/_reset` and `/health` answers HTTP 503
+        timeoutAfterCommit:
+          type: boolean
+          description: One shot; the next Confirm creates the customer order and then answers HTTP 504, after which the flag clears itself
