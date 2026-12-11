@@ -105,6 +105,46 @@ jobs:
           path: tests/e2e/playwright-report
           retention-days: 7
 
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            tests/e2e/package-lock.json
+      - name: Restore tools
+        run: dotnet tool restore
+      - name: Restore packages (locked)
+        run: dotnet restore DealerQuoteToOrder.slnx --locked-mode
+      - name: Install web packages
+        run: npm ci --prefix web
+      - name: Build the preview
+        env:
+          VITE_BASE_PATH: /dealer-quote-to-order/
+        run: scripts/build-preview.sh
+      - name: Install e2e packages
+        run: npm ci --prefix tests/e2e
+      - name: Install Chromium
+        run: npx --prefix tests/e2e playwright install --with-deps chromium
+      - name: Preview end-to-end tests
+        run: npm --prefix tests/e2e run test:preview
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-preview-report
+          path: tests/e2e/playwright-report
+          retention-days: 7
+
   gitleaks:
     runs-on: ubuntu-latest
     steps:
