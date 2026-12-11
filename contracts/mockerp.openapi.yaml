@@ -21,7 +21,11 @@ info:
       that is already confirmed fails inside the envelope and creates nothing (mock behaviour;
       the public page documents no error list).
     - `MockPricingMI`: `MockGetPrice` (inputs `CUNO`, `ITNO`, `ORQT`, `ALUN`, `WHLO`; outputs
-      `ITNO`, `ALUN`, `ORQT`, `SAPR` unit price, `LNAM` line net amount, `CUCD`, `MockListPrice`).
+      `ITNO`, `ALUN`, `ORQT`, `SAPR` unit price, `LNAM` line net amount, `CUCD`, `MockListPrice`)
+      and `MockLstPriceBreak` (inputs `CUNO`, `ITNO`, `ALUN`; one record per quantity break with
+      `ITNO`, `ALUN`, `ORQT` minimum quantity in that unit and `SAPR` unit price; zero records
+      when the contract has no breaks). Both answer `UNKNOWN_CUSTOMER` and `UNKNOWN_ITEM` inside
+      the envelope.
     - `MockInventoryMI`: `MockGetAvailability` (input `ITNO`, optional `WHLO`; one record per
       warehouse with `WHLO`, `ITNO`, `ALUN`, `MockAvailableQty`).
 
@@ -133,7 +137,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [AddBatchHead, AddBatchLine, Confirm, GetBatchHead, GetHead, GetLine, LstBatchLine, MockGetPrice, MockGetAvailability]
+            enum: [AddBatchHead, AddBatchLine, Confirm, GetBatchHead, GetHead, GetLine, LstBatchLine, MockGetPrice, MockLstPriceBreak, MockGetAvailability]
         - name: CONO
           in: query
           description: Company; the mock accepts any value and echoes 1
@@ -142,7 +146,7 @@ paths:
             maxLength: 3
         - name: CUNO
           in: query
-          description: Customer number (AddBatchHead mandatory, MockGetPrice)
+          description: Customer number (AddBatchHead mandatory, MockGetPrice, MockLstPriceBreak)
           schema:
             type: string
             maxLength: 10
@@ -420,6 +424,9 @@ components:
           type: string
         ortp:
           type: string
+        cucd:
+          type: string
+          description: Currency code stored from AddBatchHead
         confirmedOrno:
           type: string
           description: The customer order number Confirm produced
