@@ -5,14 +5,12 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
 
 ## After M3
 
-- **Three hand-written zones are stubs until Brandon commits them.** `SegmentReader.Split`
-  (`src/Edi/X12/SegmentReader.cs`), `Sscc18.CheckDigit` (`src/Edi/Labels/Sscc18.cs`) and
-  `reports/edi_price_variance.sql` throw or hold no statement. 78 .NET tests carry the trait
-  `DependsOn=HandWritten` (66 fail today, the rest pass on the parts that are written) and four
-  Playwright specs are titled `[hand-written]`; `./test.sh --no-hand-written` and
-  `scripts/audit.sh --no-hand-written` leave them out. Until then the inbox, the playground, the
-  856 and the variance report fail at the stub, and CI on the branch is red. The rest of the lane
-  was verified against a private throwaway implementation of the three that was then discarded.
+- **The three M3 zones were not hand-written.** The spec reserves `SegmentReader.Split`,
+  `Sscc18.CheckDigit` and `reports/edi_price_variance.sql` for Brandon; they were stubbed with
+  failing tests at stop one, and on 2026-12-11 he waived the rule for M3, as for M1, and had the
+  tool write the bodies. If the hand-written proof matters later, rewrite the three by hand; the
+  `SegmentReaderTests`, `Sscc18Tests` and the variance-report tests in
+  `tests/Api.IntegrationTests/Edi` define them.
 - **Only the first accepted 850 of an interchange is ordered.** Later transaction sets in the same
   interchange are acknowledged in the 997 and ignored by the mapper. One PO per file is the demo's
   shape; a multi-set file needs one document row per set.

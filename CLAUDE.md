@@ -35,7 +35,8 @@ specification wins and this file gets fixed.
    Brandon has not implemented yet: it carries a
    `// HAND-WRITTEN: Brandon Clark` header, XML docs, failing tests and
    `throw new NotImplementedException()`. Brandon waived this rule for M1's
-   handler chain on 2026-12-10 (`docs/DECISIONS.md`); it applies again from M3.
+   handler chain on 2026-12-10 and for M3's three zones on 2026-12-11
+   (`docs/DECISIONS.md`); no later milestone has a hand-written zone.
 7. Never work around a network, DNS, permission or sandbox failure. Report it
    and stop.
 8. Where the spec is silent, choose the simplest default and record it in

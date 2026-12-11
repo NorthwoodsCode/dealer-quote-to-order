@@ -4,7 +4,7 @@
 
 A small, runnable proof of concept of one slice of a B2B building-materials dealer platform: **configure → quote → order → ERP**, plus an EDI lane and an AI-agent lane that share the same order pipeline. Runs offline on one laptop with one command.
 
-Status: Milestones 0, 1, 1P and 2 complete; Milestone 3, the EDI lane, is built on branch `m3-edi` and waits for its three hand-written zones before its gate (`docs/walkthrough/M3.md`); the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order. The Api queues the order and a background dispatcher delivers it to the ERP mock in recorded steps, so a retry after a lost response never creates a second ERP order; every ERP read has a time budget, a circuit breaker and a short cache whose fallback is labelled on the page; the ops console at `/ops` shows the integration log by trace id, the outbox with retry, the ERP's orders and the chaos controls that inject latency, errors, an outage or a lost Confirm into the mock. The EDI lane reads a trading partner's X12 850 from a watched inbox folder, answers with a 997 and an 855, places the order through the same chain, and writes an 856 with SSCC-18 labels and an 810 when the ERP mock ships and invoices; the ops console lists every EDI document raw and parsed next to a price-variance report, and an EDI playground runs the same parser in both run modes. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
+Status: Milestones 0, 1, 1P, 2 and 3 complete (`docs/walkthrough/`); the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order. The Api queues the order and a background dispatcher delivers it to the ERP mock in recorded steps, so a retry after a lost response never creates a second ERP order; every ERP read has a time budget, a circuit breaker and a short cache whose fallback is labelled on the page; the ops console at `/ops` shows the integration log by trace id, the outbox with retry, the ERP's orders and the chaos controls that inject latency, errors, an outage or a lost Confirm into the mock. The EDI lane reads a trading partner's X12 850 from a watched inbox folder, answers with a 997 and an 855, places the order through the same chain, and writes an 856 with SSCC-18 labels and an 810 when the ERP mock ships and invoices; the ops console lists every EDI document raw and parsed next to a price-variance report, and an EDI playground runs the same parser in both run modes. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
 
 ## Quick start (Linux)
 
@@ -64,7 +64,6 @@ parser in the full version and in the preview.
 
 ```bash
 dotnet run --project src/Api -- edi certify BIGBOX   # with ./dev.sh running: seven scenarios, PASS or FAIL each
-./test.sh --no-hand-written                          # every test except those that need a hand-written zone
 ```
 
 ## Real, simulated, concept
@@ -77,7 +76,7 @@ dotnet run --project src/Api -- edi certify BIGBOX   # with ./dev.sh running: se
 
 ## AI-assistance note
 
-This repository was built spec-first with Claude Code from a build specification that is kept outside the repository. Hand-written parts carry a `// HAND-WRITTEN: Brandon Clark` header and are committed by the author himself; AI-assisted commits carry the tool's co-author trailer. For M1 the author waived the hand-written rule for the handler chain's two zones, recorded in `docs/DECISIONS.md`.
+This repository was built spec-first with Claude Code from a build specification that is kept outside the repository. Hand-written parts carry a `// HAND-WRITTEN: Brandon Clark` header and are committed by the author himself; AI-assisted commits carry the tool's co-author trailer. For M1 (the handler chain's two zones) and M3 (the segment reader's core loop, the SSCC-18 check digit and the variance report query) the author waived the hand-written rule and the tool wrote the bodies against the committed tests, recorded in `docs/DECISIONS.md`.
 
 ## License
 

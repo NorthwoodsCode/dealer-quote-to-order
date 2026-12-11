@@ -29,8 +29,14 @@ decisions that deserve a page.
 - **Hand-written rule waived for M1 (Brandon, 2026-12-10).** `HandlerBase.NextAsync` and
   `HandlerChainBuilder.Build` were stubbed with failing tests at stop one, as the spec requires.
   Brandon then asked the tool to write the two bodies because the build is a live-demo POC on a
-  three-day tier. Recorded here, in `docs/KNOWN_GAPS.md` and in ADR-0003; the rule stands for the
-  M3 hand-written zones.
+  three-day tier. Recorded here, in `docs/KNOWN_GAPS.md` and in ADR-0003.
+- **Hand-written rule waived for M3 (Brandon, 2026-12-11).** `SegmentReader.Split`,
+  `Sscc18.CheckDigit` and `reports/edi_price_variance.sql` were stubbed with failing tests at stop
+  one, as the spec requires. Brandon then asked the tool to write the three bodies ("we just want a
+  working end-to-end demo-able POC"). Recorded here, in `docs/KNOWN_GAPS.md` and in ADR-0006. The
+  trait `DependsOn=HandWritten`, the Playwright title prefix `[hand-written]` and the
+  `--no-hand-written` flags of `test.sh` and `scripts/audit.sh` were removed in the same change:
+  M1 and M3 were the only milestones with hand-written zones, so nothing would use them again.
 
 ## .NET build
 
@@ -408,7 +414,7 @@ honest option. The playground and the inbox run the same C#.
 - `edi certify <partner>` runs in the Api process with a temporary database, no dispatcher and no watcher, needs the ERP mock up (it reprices live like every order) and loads `.run/secrets.env` when the environment has no ERP credentials; exit code 2 means "start ./dev.sh". Its expectations derive from the profile so a second partner with another variance action passes without a code change.
 - The `/api/v1/edi/*` routes (partners, fixtures, playground) need the ops role in full mode because an 855 shows a partner's contract prices; the preview has no roles.
 - Preview parity for the playground is proven through the committed golden acknowledgments: the Api test and the preview browser test both compare to the same files after normalising dates and control numbers.
-- The variance report endpoint runs `reports/edi_price_variance.sql` as written (hand-written) and maps its columns by name.
+- The variance report endpoint runs `reports/edi_price_variance.sql` as written and maps its columns by name, so an analyst can change the query without a build. The running sum uses a `ROWS` frame so lines received in the same instant accumulate one by one.
 - A functional group with accepted and rejected sets is `AK9*P`; an interchange without a GS gets `AK1*PO*0` and `AK9*R*0*0*0*6`; an unknown segment is accepted with errors (AK502 `5` plus an AK3 whose AK304 is `1`); no AK4 is ever written.
 - Only the first accepted 850 of an interchange is mapped and ordered; later sets in the same interchange are acknowledged in the 997 but not ordered (`docs/KNOWN_GAPS.md`).
 - Writers replace a delimiter character or line break inside a value with a space, so a description can never break an envelope.
@@ -416,7 +422,7 @@ honest option. The playground and the inbox run the same C#.
 - Inbound document statuses: `Received` while processing, then `Ordered`, `Held`, `Duplicate`, `Rejected` (no line survived mapping, or the file could not be read) or `Failed` (unknown ship-to, PO number over 20 characters, chain error, ERP down). Outbound documents are `Sent` once their file is written. Variance rows are recorded for `Ordered`, `Held` and `Rejected` documents, not for duplicates or failures.
 - The 856 spreads the shipment's pack weights evenly (one average per pack) because the mock reports weights per pack and the writer has one TD1 per shipment. Certification 850s carry no `N1*ST` and so use the partner customer's default ship-to.
 - `Edi.Tests` references `Domain` for `SeedContractPrices`, so the golden acknowledgments are computed from the same price book the Api and the ERP mock use.
-- Tests that need a hand-written zone carry the xunit trait `DependsOn=HandWritten`, Playwright titles the prefix `[hand-written]`; `./test.sh --no-hand-written` and `scripts/audit.sh --no-hand-written` leave them out so the rest of the suite can gate a commit at stop one. CI runs everything and is red on the branch until the zones are written.
+- At stop one the tests that needed a hand-written zone carried the xunit trait `DependsOn=HandWritten` or the Playwright title prefix `[hand-written]`, and `./test.sh --no-hand-written` and `scripts/audit.sh --no-hand-written` left them out so the rest of the suite could gate a commit. All of it was removed when the waiver made the zones ordinary code (process section above).
 
 Settled after the M3 review (26 findings raised by five reviewers, 20 confirmed by the skeptics):
 

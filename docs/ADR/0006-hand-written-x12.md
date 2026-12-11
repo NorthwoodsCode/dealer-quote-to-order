@@ -24,11 +24,15 @@ fixture, and the partner is configuration (`edi/partners/{id}.json` plus a cross
 - The library covers what the demo needs and nothing else: no 999, no TA1, no 004010 segment
   dictionary beyond the segments the five documents use. A new transaction set is a new writer.
 - Adding a dependency would have needed approval and would not have run unchanged in WebAssembly.
+- The core loop (`SegmentReader.Split`), the check digit and the report query were planned as
+  Brandon's hand-written zones; stop one committed their interfaces, docs and failing tests. On
+  2026-12-11 Brandon waived the rule for M3 and the bodies were written by the tool against those
+  tests; see `docs/DECISIONS.md`.
 
 ## Alternatives rejected
 
 - An X12 NuGet library: outside the approved stack, heavier than the five documents need, and it
-  would hide the parsing the hand-written zone is meant to show.
+  would hide the parsing the lane is meant to show.
 - A translator product or managed EDI service: not offline, not ours, and nothing to read in the
   repository.
 - Regular expressions for tokenizing: fragile with partner-chosen delimiters and line breaks; the

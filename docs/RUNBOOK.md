@@ -41,7 +41,7 @@ Ops routes need the ops user's session or the admin bearer token; the ops consol
 
 - Symptom: a file sits in `edi/inbox/<partner>/` or has moved to `edi/inbox/<partner>/failed/`; no row for it on the ops console's EDI page.
 - Look: the Api log line `EDI file <name> from <partner> could not be processed` with the exception; the file's extension (`.edi`, `.x12`, `.txt`, `.850` are watched); whether the partner has a profile in `edi/partners/`.
-- Do: fix the cause, then move the file back into the inbox (a file in `failed/` is never retried on its own). While a hand-written zone is still a stub every file fails this way.
+- Do: fix the cause, then move the file back into the inbox (a file in `failed/` is never retried on its own).
 - Verify: the file moves to `processed/` and the EDI page shows the 850 with its 997.
 
 ## EDI document Rejected, Duplicate, Held or Failed
