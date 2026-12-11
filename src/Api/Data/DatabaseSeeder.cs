@@ -52,6 +52,7 @@ public sealed class DatabaseSeeder(AppDbContext db, IErpClient erp, ILogger<Data
         await db.PriceCache.ExecuteDeleteAsync(cancellationToken);
         await db.InventoryCache.ExecuteDeleteAsync(cancellationToken);
         await db.Products.ExecuteDeleteAsync(cancellationToken);
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM sqlite_sequence WHERE name IN ('Orders', 'OrderEvents', 'Outbox', 'PriceCache')", cancellationToken);
         await db.Users.ExecuteDeleteAsync(cancellationToken);
         await db.ShipTos.ExecuteDeleteAsync(cancellationToken);
         await db.Customers.ExecuteDeleteAsync(cancellationToken);
