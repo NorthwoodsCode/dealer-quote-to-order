@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Northwoods Demo Supply Storefront API
   version: 0.3.0
-  summary: v0.3 contract: the M1 surface (catalog, pricing, inventory, configurator, cart, orders) plus the preview mode's `simulated` price source
+  summary: "v0.3 contract: the M1 surface (catalog, pricing, inventory, configurator, cart, orders) plus the preview mode's simulated price source"
   description: |
     Storefront API of a fictional building-materials dealer platform. All data is
     synthetic. Route names follow the public Storefront API of the commerce platform
