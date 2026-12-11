@@ -5,10 +5,15 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
 
 ## After M1
 
-- **The two hand-written zones are stubs until Brandon implements them.** `HandlerBase.NextAsync`
-  and `HandlerChainBuilder.Build` throw `NotImplementedException`; the six `HandlerChainTests`,
-  every Api test that submits an order and the Playwright order flow stay red until then. Nothing
-  else in the tree depends on them.
+- **The handler chain's two zones were not hand-written.** The spec reserves `HandlerBase.NextAsync`
+  and `HandlerChainBuilder.Build` for Brandon; they were stubbed with failing tests at stop one, and
+  on 2026-12-10 he waived the rule for M1 and had the tool write the bodies. If the hand-written
+  proof matters later, rewrite the two bodies by hand; the six `HandlerChainTests` define them.
+- **The browser gate proofs are narrow.** The prices-differ spec asserts only that the two
+  customers' prices differ, not the amounts (those are pinned at API level for `ENTRY-DOOR-SYS`);
+  the rules spec shows the two fire-rating violations in the UI, the other eight only at Domain and
+  Api level; the order-flow spec submits the default door. Enough for the gate wording, thin for
+  regression; widen when the configurator UI settles.
 - **Order dispatch runs inline in the submit request.** The outbox row is written, then dispatched
   before the 202 is sent (the staged dispatcher rule in `docs/DECISIONS.md`). M2 moves dispatch to
   a background service with retries, dead-lettering and the chaos controls; the per-line progress

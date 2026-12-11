@@ -3,7 +3,7 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
-## M1: Spine (in progress, branch `m1-spine`)
+## M1: Spine (2026-12-10, branch `m1-spine`)
 
 Added
 
@@ -12,8 +12,9 @@ Added
   mock programs.
 - Domain: catalog with units of measure, per-customer contract prices with quantity breaks, stock
   levels, the price calculator, the Entry Door System configurator (15 options, 25 rules, bill of
-  materials, lead times), carts, orders, web order numbers, and the handler chain interfaces with
-  the two hand-written zones stubbed.
+  materials, lead times), carts, orders, web order numbers, and the handler chain (`IHandler`,
+  `HandlerBase`, `HandlerChainBuilder`; the hand-written rule was waived for M1, see
+  `docs/DECISIONS.md`).
 - MockErp: OIS100MI batch order programs over an in-memory store, MockPricingMI and
   MockInventoryMI over the Domain seed, `/_orders` and `/_reset`.
 - Api: catalog, pricing, inventory, configurator, cart and order routes; `IErpClient` over a
@@ -31,14 +32,14 @@ Added
 
 Gate
 
-- [ ] E2E: sign in as the Hometown buyer, configure a valid door, add to cart, submit with PO,
+- [x] E2E: sign in as the Hometown buyer, configure a valid door, add to cart, submit with PO,
       confirmation shows an ERP order number that MockErp returns on lookup.
-- [ ] Every excludes and requires rule has passing and violating tests; every derived and adder
+- [x] Every excludes and requires rule has passing and violating tests; every derived and adder
       rule has expected-value tests; violations show a plain-language reason in the UI; the
       constants are listed in one rules table.
-- [ ] Same SKU shows different prices for HOMETOWN and LAKESIDE.
-- [ ] Signed out: products visible, prices hidden, add-to-cart blocked.
-- [ ] A handler registered from `Extensions/` changes submit behaviour with zero edits to base
+- [x] Same SKU shows different prices for HOMETOWN and LAKESIDE.
+- [x] Signed out: products visible, prices hidden, add-to-cart blocked.
+- [x] A handler registered from `Extensions/` changes submit behaviour with zero edits to base
       handlers: LAKESIDE without a job name is rejected, HOMETOWN is not.
 
 ## M0: Skeleton (2026-12-10, branch `m0-skeleton`)

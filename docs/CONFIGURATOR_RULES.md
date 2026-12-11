@@ -1,7 +1,7 @@
 # Entry Door System: configurator rules
 
-The one table the rules are built from. `src/Domain/Configurator/EntryDoorModel.cs` implements
-every row; `tests/Domain.Tests/Configurator` holds a passing and a violating case for each
+The one table the rules are built from. `src/Domain/Configurator/EntryDoor/EntryDoorRules.cs`
+holds every row and `EntryDoorModel.cs` runs them; `tests/Domain.Tests/Configurator` holds a passing and a violating case for each
 excludes and requires rule and expected-value tests for each derived and adder rule. The model id
 is `entry-door`; the ERP prices the base product `ENTRY-DOOR-SYS` and the Domain adds the adders.
 
