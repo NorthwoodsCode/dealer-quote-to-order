@@ -25,11 +25,13 @@ test('a configured door goes from the configurator to a confirmed ERP order', as
   await expect(page).toHaveURL(/\/orders\/W-000001$/)
   await expect(page.getByRole('heading', { name: 'Order W-000001' })).toBeVisible()
   await expect(page.getByText('Submitted', { exact: true }).first()).toBeVisible()
-  await expect(page.getByText('ERP order CO000001')).toBeVisible()
+  await expect(page.getByText('ERP order CO000001').first()).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'ERP order CO000001 confirmed' })).toBeVisible()
 
   const head = await getOrderHead('CO000001')
   expect(head.CUOR).toBe('W-000001')
   expect(head.CUNO).toBe('HOMETOWN')
+  expect(head.YREF).toBe('PO-1001')
 
   const confirmed = await listConfirmedOrders()
   expect(confirmed).toHaveLength(1)
