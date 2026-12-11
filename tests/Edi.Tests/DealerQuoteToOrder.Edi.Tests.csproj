@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Edi/DealerQuoteToOrder.Edi.csproj" />
+    <!-- The golden tests price from the seeded price book (SeedContractPrices), the same prices the Api and the preview use. -->
+    <ProjectReference Include="../../src/Domain/DealerQuoteToOrder.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

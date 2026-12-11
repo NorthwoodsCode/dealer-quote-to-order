@@ -7,6 +7,7 @@ namespace DealerQuoteToOrder.Edi.Tests.Labels;
 /// worked examples built on GS1 US's documentation prefix; the sources are listed in docs/PLATFORM_NOTES.md. Every test but the
 /// argument checks on <c>Build</c> fails until the hand-written <see cref="Sscc18.CheckDigit"/> exists.
 /// </summary>
+[Trait("DependsOn", "HandWritten")]
 public sealed class Sscc18Tests
 {
     [Fact]

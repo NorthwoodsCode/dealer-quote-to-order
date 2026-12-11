@@ -23,7 +23,8 @@
   "itemCrossReference": "BIGBOX-items.csv",
   "unitOfMeasureMap": {
     "CA": "CT",
-    "PC": "EA"
+    "PC": "EA",
+    "BX": { "uom": "EA", "factor": 6 }
   },
   "priceTolerancePercent": 2.0,
   "priceVarianceAction": "accept-at-contract",

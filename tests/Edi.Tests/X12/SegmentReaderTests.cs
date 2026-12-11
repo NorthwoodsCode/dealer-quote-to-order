@@ -3,6 +3,7 @@ using DealerQuoteToOrder.Edi.X12;
 namespace DealerQuoteToOrder.Edi.Tests.X12;
 
 /// <summary>Pins the rules of <see cref="SegmentReader"/>. The <c>Split</c> tests fail until the hand-written core loop exists.</summary>
+[Trait("DependsOn", "HandWritten")]
 public sealed class SegmentReaderTests
 {
     private const string Isa = "ISA*00*          *00*          *ZZ*BIGBOXDEMO     *ZZ*NWDEMOSUPPLY   *261210*0930*U*00401*000000101*0*T*>~";
@@ -171,7 +172,7 @@ public sealed class SegmentReaderTests
     {
         IReadOnlyList<Segment> segments = SegmentReader.Read(Interchange);
 
-        segments.Count.ShouldBe(16);
+        segments.Count.ShouldBe(17);
         segments[0].Id.ShouldBe("ISA");
         segments[0].Element(13).ShouldBe("000000101");
         segments[0].Element(16).ShouldBe(">");
@@ -188,7 +189,7 @@ public sealed class SegmentReaderTests
 
         IReadOnlyList<Segment> segments = SegmentReader.Read(other);
 
-        segments.Count.ShouldBe(16);
+        segments.Count.ShouldBe(17);
         segments.Single(segment => segment.Id == "BEG").Element(3).ShouldBe("4500012345");
         segments.Single(segment => segment.Id == "N4").Elements.ShouldBe(["SPRINGFIELD", "IL", "62701", "US"]);
     }

@@ -166,6 +166,12 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "dealerquotetoorder.domain": {
+        "type": "Project",
+        "dependencies": {
+          "DealerQuoteToOrder.Edi": "[1.0.0, )"
+        }
+      },
       "dealerquotetoorder.edi": {
         "type": "Project"
       }

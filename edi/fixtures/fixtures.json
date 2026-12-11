@@ -1,0 +1,51 @@
+[
+  {
+    "name": "clean",
+    "partnerId": "BIGBOX",
+    "scenario": "clean",
+    "title": "Clean order: two lines at contract price",
+    "file": "clean.850.edi"
+  },
+  {
+    "name": "unknown-item",
+    "partnerId": "BIGBOX",
+    "scenario": "unknown-item",
+    "title": "Unknown item: one part number is not in the cross-reference",
+    "file": "unknown-item.850.edi"
+  },
+  {
+    "name": "uom-mismatch",
+    "partnerId": "BIGBOX",
+    "scenario": "uom-mismatch",
+    "title": "Unit of measure: a clean line, a BX box converted to six each, and an unmapped unit ZZ",
+    "file": "uom-mismatch.850.edi"
+  },
+  {
+    "name": "price-variance",
+    "partnerId": "BIGBOX",
+    "scenario": "price-variance",
+    "title": "Price variance: one line beyond the tolerance, one inside it, one far beyond",
+    "file": "price-variance.850.edi"
+  },
+  {
+    "name": "duplicate-po",
+    "partnerId": "BIGBOX",
+    "scenario": "duplicate-po",
+    "title": "Duplicate PO: the clean order sent again",
+    "file": "duplicate-po.850.edi"
+  },
+  {
+    "name": "malformed-envelope",
+    "partnerId": "BIGBOX",
+    "scenario": "malformed-envelope",
+    "title": "Malformed envelope: the SE count is off by one",
+    "file": "malformed-envelope.850.edi"
+  },
+  {
+    "name": "non-default-delimiters",
+    "partnerId": "BIGBOX",
+    "scenario": "non-default-delimiters",
+    "title": "Non-default delimiters: the clean order with | ^ and '",
+    "file": "non-default-delimiters.850.edi"
+  }
+]
