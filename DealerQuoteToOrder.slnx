@@ -9,6 +9,9 @@
   <Folder Name="/src/Domain/">
     <Project Path="src/Domain/DealerQuoteToOrder.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/Edi/">
+    <Project Path="src/Edi/DealerQuoteToOrder.Edi.csproj" />
+  </Folder>
   <Folder Name="/src/McpServer/">
     <Project Path="src/McpServer/DealerQuoteToOrder.McpServer.csproj" />
   </Folder>
@@ -21,5 +24,8 @@
   </Folder>
   <Folder Name="/tests/Domain.Tests/">
     <Project Path="tests/Domain.Tests/DealerQuoteToOrder.Domain.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/Edi.Tests/">
+    <Project Path="tests/Edi.Tests/DealerQuoteToOrder.Edi.Tests.csproj" />
   </Folder>
 </Solution>

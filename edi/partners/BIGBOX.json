@@ -1,0 +1,47 @@
+{
+  "id": "BIGBOX",
+  "name": "BigBox Home Centers",
+  "customerId": "BIGBOX",
+  "version": "004010",
+  "interchange": {
+    "partnerQualifier": "ZZ",
+    "partnerId": "BIGBOXDEMO",
+    "ourQualifier": "ZZ",
+    "ourId": "NWDEMOSUPPLY",
+    "usageIndicator": "T"
+  },
+  "group": {
+    "partnerId": "BIGBOXDEMO",
+    "ourId": "NWDEMOSUPPLY"
+  },
+  "delimiters": {
+    "element": "*",
+    "component": ">",
+    "segment": "~"
+  },
+  "requiredSegments": ["BEG", "PO1", "CTT"],
+  "itemCrossReference": "BIGBOX-items.csv",
+  "unitOfMeasureMap": {
+    "CA": "CT",
+    "PC": "EA"
+  },
+  "priceTolerancePercent": 2.0,
+  "priceVarianceAction": "accept-at-contract",
+  "acknowledgments": {
+    "send997": true,
+    "send855": true
+  },
+  "shipNotice": {
+    "send856": true,
+    "gs1CompanyPrefix": "0999999",
+    "extensionDigit": "0",
+    "carrierRequired": true,
+    "billOfLadingRequired": true
+  },
+  "invoice": {
+    "send810": true,
+    "termsNetDays": 30,
+    "termsDiscountPercent": 2.0,
+    "termsDiscountDays": 10
+  }
+}

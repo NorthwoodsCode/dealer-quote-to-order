@@ -1,0 +1,27 @@
+-- HAND-WRITTEN: Brandon Clark
+--
+-- EDI price variance report. The Api runs this file as is (SqlQueryRaw) behind
+-- GET /api/v1/ops/edi/variance-report and maps the columns below by name onto
+-- EdiVarianceRow; the integration tests in tests/Api.IntegrationTests/Edi fail
+-- until the query exists. Dialect: SQLite.
+--
+-- Input:  @partnerId  TEXT, NULL for every partner.
+--
+-- Tables:
+--   EdiLineVariances  one row per PO line whose price differed from the contract price
+--                     (Id, DocumentId, PartnerId, PoNumber, OrderId NULL-able, LineNumber,
+--                     BuyerPartNumber, ProductId, Qty, Uom, PoUnitPrice, ContractUnitPrice,
+--                     VariancePercent, DollarImpact, Action, WithinTolerance, ReceivedAt)
+--   EdiDocuments      the inbound 850 the line came from (Id, PartnerId, FileName, At, ...)
+--   Orders            the order the 850 produced, when it did (Id, WebOrderNumber, ...)
+--
+-- Output columns, in this order, newest received first then by line number:
+--   PartnerId, PoNumber, WebOrderNumber (NULL when no order), ReceivedAt, LineNumber,
+--   BuyerPartNumber, ProductId, Qty, Uom, PoUnitPrice, ContractUnitPrice, VariancePercent,
+--   DollarImpact  = (PoUnitPrice - ContractUnitPrice) * Qty, signed,
+--   Action, WithinTolerance,
+--   PartnerRunningImpact = running SUM(DollarImpact) OVER (PARTITION BY PartnerId ORDER BY ReceivedAt, LineNumber),
+--   PartnerTotalImpact   = SUM(DollarImpact) OVER (PARTITION BY PartnerId).
+--
+-- Expected shape: a join of the three tables, the two window functions above, a WHERE on
+-- @partnerId that lets NULL mean all, and ORDER BY ReceivedAt DESC, LineNumber.

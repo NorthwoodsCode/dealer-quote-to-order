@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Edi/DealerQuoteToOrder.Edi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The sample documents, golden outputs and partner files are read from the output folder. -->
+    <Content Include="../../edi/fixtures/**" LinkBase="edi/fixtures" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../edi/partners/**" LinkBase="edi/partners" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
