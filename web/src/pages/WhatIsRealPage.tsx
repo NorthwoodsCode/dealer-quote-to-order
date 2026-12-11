@@ -17,6 +17,32 @@ const EDI_PARTS: { name: string; demoClass: DemoClass }[] = [
   { name: 'The trading partner and its 850 purchase orders', demoClass: 'simulated' },
 ]
 
+/**
+ * The agent lane's parts: the class in the full build and in the preview, which has no Api and so
+ * none of the agent tools.
+ */
+const AGENT_PARTS: { name: string; full: DemoClass; preview: DemoClass }[] = [
+  {
+    name: 'Tool layer with guardrails (customer scoping, caps, rate limit, kill switch) and audit log',
+    full: 'real',
+    preview: 'concept',
+  },
+  { name: 'Per-dealer demo tokens', full: 'real', preview: 'concept' },
+  { name: 'MCP server over stdio', full: 'real', preview: 'concept' },
+  { name: 'WebMCP tool registration in this storefront', full: 'real', preview: 'concept' },
+  { name: 'Replay runner', full: 'real', preview: 'concept' },
+  {
+    name: 'The model: no model runs in the demo; a live model needs an external MCP client',
+    full: 'simulated',
+    preview: 'concept',
+  },
+  {
+    name: 'The recorded transcripts (authored by hand, shown with the Replay badge)',
+    full: 'simulated',
+    preview: 'concept',
+  },
+]
+
 const CLASS_LABEL: Record<DemoClass, string> = {
   real: 'Real',
   simulated: 'Simulated',
@@ -68,6 +94,23 @@ export function WhatIsRealPage({ preview = isPreview }: { preview?: boolean }) {
             <tr key={part.name}>
               <td>{part.name}</td>
               <td>{CLASS_LABEL[part.demoClass]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h2>Agent lane</h2>
+      <table className={shared.table} aria-label="Agent lane">
+        <thead>
+          <tr>
+            <th scope="col">Part</th>
+            <th scope="col">Class</th>
+          </tr>
+        </thead>
+        <tbody>
+          {AGENT_PARTS.map((part) => (
+            <tr key={part.name}>
+              <td>{part.name}</td>
+              <td>{CLASS_LABEL[preview ? part.preview : part.full]}</td>
             </tr>
           ))}
         </tbody>

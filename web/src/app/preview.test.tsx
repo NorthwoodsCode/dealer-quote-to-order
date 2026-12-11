@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { screens } from './screens'
@@ -102,6 +102,23 @@ describe('WhatIsRealPage', () => {
     expect(classOfPart(/partner profiles/)).toBe('Real')
     expect(classOfPart(/variance guard/)).toBe('Real')
     expect(classOfPart(/trading partner and its 850/)).toBe('Simulated')
+  })
+
+  it('lists the agent lane: real parts and a simulated model in full, absent in preview', () => {
+    renderPage(false)
+    const classOfPart = (text: RegExp) =>
+      within(
+        within(screen.getByRole('table', { name: 'Agent lane' })).getByRole('row', { name: text }),
+      ).getAllByRole('cell')[1].textContent
+    expect(classOfPart(/Tool layer/)).toBe('Real')
+    expect(classOfPart(/MCP server/)).toBe('Real')
+    expect(classOfPart(/WebMCP tool registration/)).toBe('Real')
+    expect(classOfPart(/Replay runner/)).toBe('Real')
+    expect(classOfPart(/The model/)).toBe('Simulated')
+    expect(classOfPart(/recorded transcripts/)).toBe('Simulated')
+    cleanup()
+    renderPage(true)
+    expect(classOfPart(/Tool layer/)).toBe('Concept')
   })
 
   it('marks the EDI playground real and the EDI document screens simulated in preview', () => {
