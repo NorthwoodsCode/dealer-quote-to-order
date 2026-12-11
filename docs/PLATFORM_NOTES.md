@@ -91,6 +91,12 @@ transaction pages linked from it.
 
 ## Toolchain and browser facts found while building M1P
 
+- **An exported `TOOLCHAIN_HELPERS_ONLY=1` leaks into child scripts.** `scripts/audit.sh` exported
+  it to source the helpers without the guard, so the `./test.sh` it launched also skipped the guard
+  and ran with the stale Node 20 symlink the audit puts first on PATH for gitleaks. Under that Node,
+  Vitest's fork pool fails with "Cannot read properties of undefined (reading 'bind')" and reports
+  "no tests". The audit now sets the variable without exporting it and unsets it after sourcing.
+  Found on the first full audit run (2026-12-11); every earlier run had used `--no-tests`.
 - **`nvm use` does not reorder PATH.** When the selected version's `bin` is already somewhere on
   PATH, nvm leaves it there, so a stale `node` earlier on PATH (the Node 20 symlink in
   `~/.local/bin` on this machine) still answers `node --version` and the guard stops with its

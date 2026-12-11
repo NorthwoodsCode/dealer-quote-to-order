@@ -3,9 +3,12 @@
 # Flag: --no-tests skips check 1 (./test.sh).
 set -euo pipefail
 
-export TOOLCHAIN_HELPERS_ONLY=1
+# Helpers only for the audit's own shell: not exported, and cleared again, so the ./test.sh it
+# launches runs the full dotnet and Node guard instead of inheriting whatever is on PATH.
+TOOLCHAIN_HELPERS_ONLY=1
 # shellcheck source=scripts/lib/toolchain.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/toolchain.sh"
+unset TOOLCHAIN_HELPERS_ONLY
 cd "$REPO_ROOT"
 
 run_tests=1
