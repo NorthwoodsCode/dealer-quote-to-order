@@ -16,7 +16,10 @@ export default defineConfig({
   base,
   plugins: [react()],
   resolve: {
-    alias: { '@seed': fileURLToPath(new URL('../src/Domain/Seed', import.meta.url)) },
+    alias: {
+      '@seed': fileURLToPath(new URL('../src/Domain/Seed', import.meta.url)),
+      '@edi': fileURLToPath(new URL('../edi', import.meta.url)),
+    },
   },
   server: {
     port: 5173,

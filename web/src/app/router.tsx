@@ -15,6 +15,9 @@ import { OrdersPage, demoClass as ordersClass } from '../pages/OrdersPage'
 import { ConfiguratorPage, demoClass as configuratorClass } from '../pages/ConfiguratorPage'
 import { demoClass as homeClass, HomePage } from '../pages/HomePage'
 import { demoClass as notFoundClass, NotFoundPage } from '../pages/NotFoundPage'
+import { EdiPlaygroundPage, demoClass as ediPlaygroundClass } from '../pages/EdiPlaygroundPage'
+import { OpsEdiPage, demoClass as opsEdiClass } from '../pages/OpsEdiPage'
+import { OpsEdiDocumentPage, demoClass as opsEdiDocumentClass } from '../pages/OpsEdiDocumentPage'
 import { OpsPage, demoClass as opsClass } from '../pages/OpsPage'
 import { demoClass as signInClass, SignInPage } from '../pages/SignInPage'
 import { demoClass as whatIsRealClass, WhatIsRealPage } from '../pages/WhatIsRealPage'
@@ -54,6 +57,21 @@ export const routes: RouteObject[] = [
         path: '/ops',
         element: <OpsPage />,
         handle: { demoClass: simulatedInPreview(opsClass, isPreview) },
+      },
+      {
+        path: '/edi/playground',
+        element: <EdiPlaygroundPage />,
+        handle: { demoClass: ediPlaygroundClass },
+      },
+      {
+        path: '/ops/edi',
+        element: <OpsEdiPage />,
+        handle: { demoClass: simulatedInPreview(opsEdiClass, isPreview) },
+      },
+      {
+        path: '/ops/edi/:id',
+        element: <OpsEdiDocumentPage />,
+        handle: { demoClass: simulatedInPreview(opsEdiDocumentClass, isPreview) },
       },
       {
         path: '/sign-in',

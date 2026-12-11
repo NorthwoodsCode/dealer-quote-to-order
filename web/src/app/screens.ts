@@ -21,6 +21,9 @@ export const screens: Screen[] = [
   { name: 'Orders', path: '/orders', full: 'real', preview: 'simulated' },
   { name: 'Order', path: '/orders/:webOrderNumber', full: 'real', preview: 'simulated' },
   { name: 'Ops console', path: '/ops', full: 'real', preview: 'simulated' },
+  { name: 'EDI playground', path: '/edi/playground', full: 'real', preview: 'real' },
+  { name: 'EDI documents', path: '/ops/edi', full: 'real', preview: 'simulated' },
+  { name: 'EDI document', path: '/ops/edi/:id', full: 'real', preview: 'simulated' },
   { name: 'Sign in', path: '/sign-in', full: 'real', preview: 'simulated' },
   { name: 'What is real', path: '/what-is-real', full: 'real', preview: 'real' },
 ]

@@ -6,6 +6,17 @@ import shared from '../components/Shared.module.css'
 
 export const demoClass: DemoClass = 'real'
 
+/** The EDI lane's parts and what each one is, the same in both builds. */
+const EDI_PARTS: { name: string; demoClass: DemoClass }[] = [
+  {
+    name: 'X12 parser, envelope validation and writers (850, 997, 855, 856, 810)',
+    demoClass: 'real',
+  },
+  { name: 'Trading partner profiles and item cross-references', demoClass: 'real' },
+  { name: 'Price variance guard and variance report', demoClass: 'real' },
+  { name: 'The trading partner and its 850 purchase orders', demoClass: 'simulated' },
+]
+
 const CLASS_LABEL: Record<DemoClass, string> = {
   real: 'Real',
   simulated: 'Simulated',
@@ -40,6 +51,23 @@ export function WhatIsRealPage({ preview = isPreview }: { preview?: boolean }) {
                 )}
               </td>
               <td>{CLASS_LABEL[preview ? screen.preview : screen.full]}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h2>EDI lane</h2>
+      <table className={shared.table} aria-label="EDI lane">
+        <thead>
+          <tr>
+            <th scope="col">Part</th>
+            <th scope="col">Class</th>
+          </tr>
+        </thead>
+        <tbody>
+          {EDI_PARTS.map((part) => (
+            <tr key={part.name}>
+              <td>{part.name}</td>
+              <td>{CLASS_LABEL[part.demoClass]}</td>
             </tr>
           ))}
         </tbody>

@@ -2,6 +2,7 @@ import type { Backend, BackendMethod, BackendResponse } from '../Backend'
 import { addLine, getCart, removeLine, updateLine } from './cart'
 import { getSchema, validate } from './configurator'
 import { getProduct, listProducts } from './catalog'
+import { listFixtures, listPartners, runPlayground } from './edi'
 import { getInventory } from './inventory'
 import { getOrder, listOrders, submitOrder } from './orders'
 import { getPricing } from './pricing'
@@ -9,6 +10,7 @@ import { notFound, ProblemError } from './problems'
 import { seed } from './seed'
 import { createSession, deleteCurrent, getCurrent, getOptions } from './session'
 import type { KeyValueStore, LocalContext } from './storage'
+import type { EdiPlaygroundRequest } from '../../api/storefrontApi'
 import type { PreviewRuntime } from '../../preview/wasm'
 
 /** What the local backend is built from. */
@@ -122,6 +124,20 @@ const routes: Route[] = [
     method: 'GET',
     pattern: /^api\/v1\/orders\/([^/]+)$/,
     handle: ({ ctx, match }) => getOrder(ctx, segment(match[1])),
+  },
+  { method: 'GET', pattern: /^api\/v1\/edi\/partners$/, handle: () => listPartners() },
+  { method: 'GET', pattern: /^api\/v1\/edi\/fixtures$/, handle: () => listFixtures() },
+  {
+    method: 'POST',
+    pattern: /^api\/v1\/edi\/playground$/,
+    handle: async ({ ctx, body }) => ({
+      status: 200,
+      body: await runPlayground(
+        ctx.loadRuntime,
+        body as Partial<EdiPlaygroundRequest> | undefined,
+        ctx.now().toISOString(),
+      ),
+    }),
   },
 ]
 

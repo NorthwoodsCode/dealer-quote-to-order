@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import {
   describeProblem,
   useGetChaosQuery,
-  useGetCurrentSessionQuery,
   useGetDemoModeQuery,
   useListErpOrdersQuery,
   useListIntegrationLogQuery,
@@ -12,7 +11,9 @@ import {
   useRetryOutboxMutation,
   useSetChaosMutation,
   useSetDemoModeMutation,
+  useShipErpOrderMutation,
   type ChaosSettings,
+  type ErpConfirmedOrder,
   type IntegrationLogFilter,
   type IntegrationOutcome,
   type OutboxEntry,
@@ -20,8 +21,9 @@ import {
 import type { DemoClass } from '../app/demoClass'
 import { isPreview } from '../backend'
 import { ErpTag } from '../components/ErpTag'
+import { RequireOps } from '../components/RequireOps'
 import shared from '../components/Shared.module.css'
-import { formatDateTime } from '../lib/format'
+import { formatDateTime, formatMoney } from '../lib/format'
 import { useDebounced } from '../lib/useDebounced'
 import styles from './OpsPage.module.css'
 
@@ -229,6 +231,42 @@ function Outbox() {
   )
 }
 
+function ErpOrderRowView({ order }: { order: ErpConfirmedOrder }) {
+  const [ship, { data: outcome, isLoading, error }] = useShipErpOrderMutation()
+  const shipped = order.shipment !== undefined || outcome !== undefined
+  return (
+    <tr>
+      <td>{order.orno}</td>
+      <td>{order.batchOrno}</td>
+      <td>{order.cuno}</td>
+      <td>{order.cuor ?? ''}</td>
+      <td>
+        {!shipped && (
+          <button
+            type="button"
+            disabled={isLoading}
+            aria-label={`Ship order ${order.orno}`}
+            onClick={() => void ship(order.orno)}
+          >
+            Ship order
+          </button>
+        )}
+        {error && <div role="alert">{describeProblem(error)}</div>}
+        {outcome && (
+          <div role="status">
+            Shipped by {outcome.carrier}, BOL {outcome.billOfLading}, {outcome.packCount} packs.
+            Invoice {outcome.invoiceNumber} {formatMoney(outcome.invoiceAmount)}. Order{' '}
+            <Link to={`/orders/${outcome.webOrderNumber}`}>{outcome.webOrderNumber}</Link> is{' '}
+            {outcome.status}.
+            {outcome.documents.length > 0 &&
+              ` ${outcome.documents.map((document) => document.type).join(' and ')} written.`}
+          </div>
+        )}
+      </td>
+    </tr>
+  )
+}
+
 function ErpOrders() {
   const { data, error } = useListErpOrdersQuery(undefined, { pollingInterval: POLL_MS })
   return (
@@ -250,16 +288,14 @@ function ErpOrders() {
                   <th scope="col">Batch</th>
                   <th scope="col">Customer</th>
                   <th scope="col">Customer reference</th>
+                  <th scope="col">
+                    <span className={styles.visuallyHidden}>Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {data.orders.map((order) => (
-                  <tr key={order.orno}>
-                    <td>{order.orno}</td>
-                    <td>{order.batchOrno}</td>
-                    <td>{order.cuno}</td>
-                    <td>{order.cuor ?? ''}</td>
-                  </tr>
+                  <ErpOrderRowView key={order.orno} order={order} />
                 ))}
               </tbody>
             </table>
@@ -419,24 +455,18 @@ function ResetDemo() {
 }
 
 function OpsConsole() {
-  const { data: session, isLoading } = useGetCurrentSessionQuery()
-  if (isLoading) return <p>Checking your session…</p>
-  if (session?.user.role !== 'ops') {
-    return (
-      <p>
-        The ops console needs the ops user. <Link to="/sign-in">Sign in as Northwoods Ops.</Link>
-      </p>
-    )
-  }
   return (
-    <>
+    <RequireOps subject="The ops console">
+      <p>
+        <Link to="/ops/edi">EDI documents, inbox drop and price variance report</Link>
+      </p>
       <IntegrationLog />
       <Outbox />
       <ErpOrders />
       <Chaos />
       <PrefixMode />
       <ResetDemo />
-    </>
+    </RequireOps>
   )
 }
 

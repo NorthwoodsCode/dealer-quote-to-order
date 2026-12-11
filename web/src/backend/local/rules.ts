@@ -1,5 +1,11 @@
-import type { ConfigurationResult, PricingLine, PricingResponse } from '../../api/storefrontApi'
+import type {
+  ConfigurationResult,
+  EdiPlaygroundResult,
+  PricingLine,
+  PricingResponse,
+} from '../../api/storefrontApi'
 import { invalidField, notFound, rulesUnavailable } from './problems'
+import type { PreviewRuntime } from '../../preview/wasm'
 import type { LocalContext } from './storage'
 
 /** The input of `ValidateConfiguration`. */
@@ -23,18 +29,31 @@ interface RuntimeError {
 }
 
 function asRuntimeError(value: unknown): RuntimeError | undefined {
-  if (typeof value === 'object' && value !== null && 'error' in value) return value as RuntimeError
-  return undefined
+  if (typeof value !== 'object' || value === null || !('error' in value)) return undefined
+  const { error } = value as { error: unknown }
+  return typeof error === 'object' && error !== null ? (value as RuntimeError) : undefined
 }
 
-async function call(
-  ctx: LocalContext,
-  name: 'validateConfiguration' | 'priceLines',
-  input: ValidateInput | PriceInput,
+/** The input of `BuildAcknowledgments`. */
+export interface AcknowledgeInput {
+  partnerId: string
+  content: string
+  /** The partner profile JSON, as text. */
+  profile: string
+  /** The item cross-reference CSV, as text. */
+  items: string
+  asOf: string
+}
+
+/** Calls one runtime export and turns an `{ error }` answer into the problem the Api would send. */
+export async function callRuntime(
+  loadRuntime: LocalContext['loadRuntime'],
+  name: keyof PreviewRuntime,
+  input: unknown,
 ): Promise<unknown> {
   let answer: string
   try {
-    const runtime = await ctx.loadRuntime()
+    const runtime = await loadRuntime()
     answer = runtime[name](JSON.stringify(input))
   } catch (cause) {
     throw rulesUnavailable(
@@ -48,6 +67,14 @@ async function call(
     throw invalidField(failure.error.field ?? 'request', failure.error.message)
   }
   return parsed
+}
+
+function call(
+  ctx: LocalContext,
+  name: 'validateConfiguration' | 'priceLines',
+  input: ValidateInput | PriceInput,
+): Promise<unknown> {
+  return callRuntime(ctx.loadRuntime, name, input)
 }
 
 /** Validates (and, with a customer, prices) a configuration in the C# rules. */
@@ -64,4 +91,12 @@ export async function priceInRuntime(
   input: PriceInput,
 ): Promise<PricingResponse> {
   return (await call(ctx, 'priceLines', input)) as PricingResponse
+}
+
+/** Parses an 850 and builds the 997 and 855 in the C# rules. */
+export async function acknowledgeInRuntime(
+  loadRuntime: LocalContext['loadRuntime'],
+  input: AcknowledgeInput,
+): Promise<EdiPlaygroundResult> {
+  return (await callRuntime(loadRuntime, 'buildAcknowledgments', input)) as EdiPlaygroundResult
 }

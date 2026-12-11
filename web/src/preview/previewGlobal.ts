@@ -1,4 +1,9 @@
-import type { ConfigurationResult, PricingResponse } from '../api/storefrontApi'
+import type {
+  ConfigurationResult,
+  EdiPlaygroundResult,
+  PricingResponse,
+} from '../api/storefrontApi'
+import { runPlayground } from '../backend/local/edi'
 import type { PreviewRuntime } from './wasm'
 
 /** The browser global the parity test uses to reach the C# rules directly. */
@@ -15,6 +20,8 @@ export interface NorthwoodsPreview {
     lines: { productId: string; uom: string; qty: number }[]
     asOf?: string
   }): Promise<PricingResponse>
+  /** Parses an 850 for a bundled partner and returns the playground result with its 997 and 855. */
+  edi(partnerId: string, content: string): Promise<EdiPlaygroundResult>
 }
 
 declare global {
@@ -46,6 +53,9 @@ export function createPreviewGlobal(loadRuntime: () => Promise<PreviewRuntime>):
       return JSON.parse(
         runtime.priceLines(JSON.stringify({ asOf: new Date().toISOString(), ...request })),
       ) as PricingResponse
+    },
+    edi(partnerId, content) {
+      return runPlayground(loadRuntime, { partnerId, content }, new Date().toISOString())
     },
   }
 }

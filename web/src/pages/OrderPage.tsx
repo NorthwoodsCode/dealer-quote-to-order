@@ -37,6 +37,15 @@ function OrderDetails({ order }: { order: Order }) {
             <dd>{order.jobName}</dd>
           </>
         )}
+        {order.partnerId && (
+          <>
+            <dt>Source</dt>
+            <dd>
+              EDI 850 from {order.partnerId}{' '}
+              <Link to={`/ops/edi?webOrderNumber=${order.webOrderNumber}`}>EDI documents</Link>
+            </dd>
+          </>
+        )}
         <dt>Customer</dt>
         <dd>{order.customer.name}</dd>
         <dt>Ship to</dt>
@@ -50,6 +59,50 @@ function OrderDetails({ order }: { order: Order }) {
           </>
         )}
       </dl>
+      {order.shipment && (
+        <section aria-labelledby="shipment-heading">
+          <h2 id="shipment-heading">Shipment</h2>
+          <dl className={styles.facts}>
+            <dt>Ship date</dt>
+            <dd>{formatDateTime(order.shipment.shippedAt)}</dd>
+            <dt>Carrier</dt>
+            <dd>
+              {order.shipment.carrierName
+                ? `${order.shipment.carrierName} (${order.shipment.carrier})`
+                : order.shipment.carrier}
+            </dd>
+            <dt>Bill of lading</dt>
+            <dd>{order.shipment.billOfLading}</dd>
+            <dt>Packs</dt>
+            <dd>{order.shipment.packCount}</dd>
+            {order.shipment.ssccs && order.shipment.ssccs.length > 0 && (
+              <>
+                <dt>SSCC-18</dt>
+                <dd>
+                  {order.shipment.ssccs.map((sscc) => (
+                    <code key={sscc} className={styles.sscc}>
+                      {sscc}
+                    </code>
+                  ))}
+                </dd>
+              </>
+            )}
+          </dl>
+        </section>
+      )}
+      {order.invoice && (
+        <section aria-labelledby="invoice-heading">
+          <h2 id="invoice-heading">Invoice</h2>
+          <dl className={styles.facts}>
+            <dt>Invoice number</dt>
+            <dd>{order.invoice.invoiceNumber}</dd>
+            <dt>Amount</dt>
+            <dd>{formatMoney(order.invoice.amount, order.invoice.currency)}</dd>
+            <dt>Invoice date</dt>
+            <dd>{formatDateTime(order.invoice.invoicedAt)}</dd>
+          </dl>
+        </section>
+      )}
       {order.priceConfirmedAtDispatch && (
         <p role="status">
           At least one line kept a cached price because the ERP was unavailable at dispatch.

@@ -40,7 +40,39 @@ export type OutboxStatus = components['schemas']['OutboxStatus']
 export type ChaosSettings = components['schemas']['ChaosSettings']
 export type DemoMode = components['schemas']['DemoMode']
 export type ErpOrdersSnapshot = components['schemas']['ErpOrdersSnapshot']
+export type ErpConfirmedOrder = components['schemas']['ErpConfirmedOrder']
 export type ResetResult = components['schemas']['ResetResult']
+export type OrderShipment = components['schemas']['OrderShipment']
+export type OrderInvoice = components['schemas']['OrderInvoice']
+export type ShipOrderOutcome = components['schemas']['ShipOrderOutcome']
+export type ShipOrderRequest = components['schemas']['ShipOrderRequest']
+export type EdiPartner = components['schemas']['EdiPartner']
+export type EdiFixture = components['schemas']['EdiFixture']
+export type EdiPlaygroundRequest = components['schemas']['EdiPlaygroundRequest']
+export type EdiPlaygroundResult = components['schemas']['EdiPlaygroundResult']
+export type EdiSegment = components['schemas']['EdiSegment']
+export type EdiEnvelopeValidation = components['schemas']['EdiEnvelopeValidation']
+export type EdiPurchaseOrder = components['schemas']['EdiPurchaseOrder']
+export type EdiMapping = components['schemas']['EdiMapping']
+export type EdiMappedLine = components['schemas']['EdiMappedLine']
+export type EdiLineStatus = components['schemas']['EdiLineStatus']
+export type EdiDirection = components['schemas']['EdiDirection']
+export type EdiDocumentType = components['schemas']['EdiDocumentType']
+export type EdiDocumentStatus = components['schemas']['EdiDocumentStatus']
+export type EdiDocumentSummary = components['schemas']['EdiDocumentSummary']
+export type EdiDocumentDetail = components['schemas']['EdiDocumentDetail']
+export type EdiVarianceRow = components['schemas']['EdiVarianceRow']
+export type EdiInboxDrop = components['schemas']['EdiInboxDrop']
+export type EdiInboxDropped = components['schemas']['EdiInboxDropped']
+
+export interface EdiDocumentFilter {
+  partnerId?: string
+  direction?: EdiDirection
+  type?: EdiDocumentType
+  status?: EdiDocumentStatus
+  webOrderNumber?: string
+  limit?: number
+}
 
 export interface IntegrationLogFilter {
   traceId?: string
@@ -62,7 +94,7 @@ const baseQuery = createBackendBaseQuery(backend)
 export const storefrontApi = createApi({
   reducerPath: 'storefrontApi',
   baseQuery,
-  tagTypes: ['Session', 'Cart', 'Orders', 'Ops', 'Outbox', 'Chaos', 'DemoMode'],
+  tagTypes: ['Session', 'Cart', 'Orders', 'Ops', 'Outbox', 'Chaos', 'DemoMode', 'Edi'],
   endpoints: (build) => ({
     getHealth: build.query<Health, void>({ query: () => 'health' }),
     getSettings: build.query<Settings, void>({ query: () => 'api/v1/settings' }),
@@ -203,7 +235,48 @@ export const storefrontApi = createApi({
     }),
     resetDemo: build.mutation<ResetResult, void>({
       query: () => ({ url: 'api/v1/ops/reset', method: 'POST' }),
-      invalidatesTags: ['Session', 'Cart', 'Orders', 'Ops', 'Outbox', 'Chaos', 'DemoMode'],
+      invalidatesTags: ['Session', 'Cart', 'Orders', 'Ops', 'Outbox', 'Chaos', 'DemoMode', 'Edi'],
+    }),
+    shipErpOrder: build.mutation<ShipOrderOutcome, string>({
+      query: (orderNo) => ({
+        url: `api/v1/ops/erp-orders/${encodeURIComponent(orderNo)}/ship`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['Ops', 'Orders', 'Edi'],
+    }),
+    listEdiPartners: build.query<EdiPartner[], void>({
+      query: () => 'api/v1/edi/partners',
+      providesTags: ['Edi'],
+    }),
+    listEdiFixtures: build.query<EdiFixture[], void>({
+      query: () => 'api/v1/edi/fixtures',
+      providesTags: ['Edi'],
+    }),
+    runEdiPlayground: build.mutation<EdiPlaygroundResult, EdiPlaygroundRequest>({
+      query: (body) => ({ url: 'api/v1/edi/playground', method: 'POST', body }),
+    }),
+    listEdiDocuments: build.query<EdiDocumentSummary[], EdiDocumentFilter>({
+      query: (params) => ({ url: 'api/v1/ops/edi/documents', params }),
+      providesTags: ['Edi'],
+    }),
+    getEdiDocument: build.query<EdiDocumentDetail, number>({
+      query: (id) => `api/v1/ops/edi/documents/${id}`,
+      providesTags: ['Edi'],
+    }),
+    getEdiVarianceReport: build.query<EdiVarianceRow[], string | void>({
+      query: (partnerId) => ({
+        url: 'api/v1/ops/edi/variance-report',
+        params: partnerId ? { partnerId } : undefined,
+      }),
+      providesTags: ['Edi'],
+    }),
+    dropEdiDocument: build.mutation<EdiInboxDropped, { partnerId: string; body: EdiInboxDrop }>({
+      query: ({ partnerId, body }) => ({
+        url: `api/v1/ops/edi/inbox/${encodeURIComponent(partnerId)}`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Edi'],
     }),
   }),
 })
@@ -237,6 +310,14 @@ export const {
   useSetDemoModeMutation,
   useListErpOrdersQuery,
   useResetDemoMutation,
+  useShipErpOrderMutation,
+  useListEdiPartnersQuery,
+  useListEdiFixturesQuery,
+  useRunEdiPlaygroundMutation,
+  useListEdiDocumentsQuery,
+  useGetEdiDocumentQuery,
+  useGetEdiVarianceReportQuery,
+  useDropEdiDocumentMutation,
 } = storefrontApi
 
 /** The problem body of a failed request, when the Api answered with one. */

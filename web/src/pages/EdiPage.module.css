@@ -1,0 +1,33 @@
+.section {
+  margin-bottom: 2rem;
+}
+
+.editor {
+  width: 100%;
+  min-height: 14rem;
+  box-sizing: border-box;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 60rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.note {
+  max-width: 60rem;
+}

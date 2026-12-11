@@ -134,4 +134,68 @@ describe('OrderPage', () => {
     renderApp('/orders/W-999999')
     expect(await screen.findByRole('alert')).toHaveTextContent('Order not found')
   })
+
+  it('shows the shipment, the SSCCs, the invoice and the EDI source of a shipped partner order', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/orders/W-000123': () =>
+        json({
+          ...order,
+          status: 'Invoiced',
+          source: 'edi',
+          partnerId: 'BIGBOX',
+          shipment: {
+            shippedAt: '2026-12-10T10:00:00Z',
+            carrier: 'DMFL',
+            carrierName: 'Demo Freight Lines',
+            billOfLading: 'BOL000123',
+            packCount: 2,
+            ssccs: ['009999990000000011', '009999990000000028'],
+          },
+          invoice: {
+            invoicedAt: '2026-12-10T10:00:01Z',
+            invoiceNumber: 'IN000001',
+            amount: 759.36,
+            currency: 'USD',
+          },
+        }),
+    })
+    renderApp('/orders/W-000123')
+    expect(await screen.findByText('Invoiced')).toBeInTheDocument()
+    const shipment = screen.getByRole('region', { name: 'Shipment' })
+    expect(within(shipment).getByText('Demo Freight Lines (DMFL)')).toBeInTheDocument()
+    expect(within(shipment).getByText('BOL000123')).toBeInTheDocument()
+    expect(within(shipment).getByText('009999990000000028')).toBeInTheDocument()
+    const invoice = screen.getByRole('region', { name: 'Invoice' })
+    expect(within(invoice).getByText('IN000001')).toBeInTheDocument()
+    expect(within(invoice).getByText('$759.36')).toBeInTheDocument()
+    expect(screen.getByText(/EDI 850 from BIGBOX/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'EDI documents' })).toHaveAttribute(
+      'href',
+      '/ops/edi?webOrderNumber=W-000123',
+    )
+  })
+
+  it('shows a shipment without a carrier name or SSCCs, and no sections for a web order', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/orders/W-000123': () =>
+        json({
+          ...order,
+          status: 'Shipped',
+          shipment: {
+            shippedAt: '2026-12-10T10:00:00Z',
+            carrier: 'DMFL',
+            billOfLading: 'BOL000123',
+            packCount: 1,
+          },
+        }),
+    })
+    renderApp('/orders/W-000123')
+    const shipment = await screen.findByRole('region', { name: 'Shipment' })
+    expect(within(shipment).getByText('DMFL')).toBeInTheDocument()
+    expect(within(shipment).queryByText('SSCC-18')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Invoice' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/EDI 850 from/)).not.toBeInTheDocument()
+  })
 })

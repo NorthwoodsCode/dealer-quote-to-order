@@ -28,6 +28,20 @@ function fakeRuntime(): PreviewRuntime & { calls: string[] } {
   const calls: string[] = []
   return {
     calls,
+    parseInterchange() {
+      calls.push('parseInterchange')
+      return '{}'
+    },
+    buildAcknowledgments(json) {
+      calls.push('buildAcknowledgments')
+      const input = JSON.parse(json) as { partnerId: string; content: string; asOf: string }
+      return JSON.stringify({
+        partnerId: input.partnerId,
+        segments: [{ position: 1, id: 'ISA', elements: ['00'] }],
+        envelope: { status: 'accepted', errors: [] },
+        ack997: `997 for ${input.content} at ${input.asOf}`,
+      })
+    },
     priceLines(json) {
       calls.push('priceLines')
       const input = JSON.parse(json) as { asOf: string; lines: PriceLineInput[] }
@@ -317,6 +331,8 @@ describe('runtime loading', () => {
         validateConfiguration: () =>
           JSON.stringify({ error: { status: 400, field: 'selections.glass', message: 'bad' } }),
         priceLines: () => '{}',
+        parseInterchange: () => '{}',
+        buildAcknowledgments: () => '{}',
       }),
     })
     const response = await backend.request('POST', 'api/v1/configurator/entry-door/validate', {
@@ -758,5 +774,125 @@ describe('routing', () => {
     expect((await backend.request('GET', 'health')).body).toMatchObject({ status: 'ok' })
     expect((await backend.request('GET', 'api/v1/nothing')).status).toBe(404)
     expect((await backend.request('DELETE', 'api/v1/products')).status).toBe(404)
+  })
+})
+
+describe('EDI routes', () => {
+  it('lists the bundled partner profiles without loading the runtime', async () => {
+    const { backend, loadRuntime } = setup()
+    const response = await backend.request('GET', 'api/v1/edi/partners')
+    expect(response.status).toBe(200)
+    expect(body<unknown[]>(response)).toContainEqual({
+      id: 'BIGBOX',
+      name: 'BigBox Home Centers',
+      customerId: 'BIGBOX',
+      version: '004010',
+      interchangeQualifier: 'ZZ',
+      interchangeId: 'BIGBOXDEMO',
+      priceTolerancePercent: 2,
+      priceVarianceAction: 'accept-at-contract',
+      gs1CompanyPrefix: expect.stringMatching(/^[0-9]+$/),
+    })
+    expect(loadRuntime).not.toHaveBeenCalled()
+  })
+
+  it('lists the seven sample 850s with their text', async () => {
+    const { backend } = setup()
+    const fixtures = body<{ name: string; partnerId: string; scenario: string; content: string }[]>(
+      await backend.request('GET', 'api/v1/edi/fixtures'),
+    )
+    expect(fixtures.map((fixture) => fixture.name)).toEqual([
+      'clean',
+      'unknown-item',
+      'uom-mismatch',
+      'price-variance',
+      'duplicate-po',
+      'malformed-envelope',
+      'non-default-delimiters',
+    ])
+    for (const fixture of fixtures) {
+      expect(fixture.partnerId).toBe('BIGBOX')
+      expect(fixture.scenario).toBe(fixture.name)
+      expect(fixture.content.startsWith('ISA')).toBe(true)
+    }
+  })
+
+  it('runs the playground through the runtime with the profile, the items and the clock', async () => {
+    const buildAcknowledgments = vi.fn((json: string) => {
+      const input = JSON.parse(json) as { partnerId: string }
+      return JSON.stringify({ partnerId: input.partnerId, segments: [], envelope: {} })
+    })
+    const backend = createLocalBackend({
+      store: new FakeStore(),
+      loadRuntime: async () => ({ ...fakeRuntime(), buildAcknowledgments }),
+      now: () => new Date('2026-12-10T09:30:00Z'),
+    })
+    const response = await backend.request('POST', 'api/v1/edi/playground', {
+      partnerId: 'BIGBOX',
+      content: 'ISA*00*',
+    })
+    expect(response.status).toBe(200)
+    expect(body<{ partnerId: string }>(response).partnerId).toBe('BIGBOX')
+    const input = JSON.parse((buildAcknowledgments.mock.calls[0] as unknown as string[])[0]) as {
+      partnerId: string
+      content: string
+      profile: string
+      items: string
+      asOf: string
+    }
+    expect(input.asOf).toBe('2026-12-10T09:30:00.000Z')
+    expect(input.content).toBe('ISA*00*')
+    expect(JSON.parse(input.profile).id).toBe('BIGBOX')
+    expect(input.items.split('\n')[0]).toBe('buyerPartNumber,productId,description')
+  })
+
+  it('answers 400 for a missing or oversized field and 404 for an unknown partner', async () => {
+    const { backend, runtime } = setup()
+    const missing = await backend.request('POST', 'api/v1/edi/playground', {})
+    expect(missing.status).toBe(400)
+    expect(body<{ errors: Record<string, string[]> }>(missing).errors).toHaveProperty('partnerId')
+    expect(body<{ errors: Record<string, string[]> }>(missing).errors).toHaveProperty('content')
+
+    const tooLong = await backend.request('POST', 'api/v1/edi/playground', {
+      partnerId: 'BIGBOX',
+      content: 'x'.repeat(65537),
+    })
+    expect(tooLong.status).toBe(400)
+
+    const unknown = await backend.request('POST', 'api/v1/edi/playground', {
+      partnerId: 'NOBODY',
+      content: 'ISA',
+    })
+    expect(unknown.status).toBe(404)
+    expect(runtime.calls).not.toContain('buildAcknowledgments')
+  })
+
+  it('maps a runtime error from the rules to a problem and a failing runtime to 503', async () => {
+    const rejecting = createLocalBackend({
+      store: new FakeStore(),
+      loadRuntime: async () => ({
+        ...fakeRuntime(),
+        buildAcknowledgments: () =>
+          JSON.stringify({ error: { status: 400, field: 'content', message: 'unreadable' } }),
+      }),
+    })
+    const bad = await rejecting.request('POST', 'api/v1/edi/playground', {
+      partnerId: 'BIGBOX',
+      content: 'ISA',
+    })
+    expect(bad.status).toBe(400)
+    expect(bad.body).toMatchObject({ errors: { content: ['unreadable'] } })
+
+    const broken = createLocalBackend({
+      store: new FakeStore(),
+      loadRuntime: async () => {
+        throw new Error('no wasm')
+      },
+    })
+    const down = await broken.request('POST', 'api/v1/edi/playground', {
+      partnerId: 'BIGBOX',
+      content: 'ISA',
+    })
+    expect(down.status).toBe(503)
   })
 })

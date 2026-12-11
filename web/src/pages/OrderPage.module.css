@@ -17,3 +17,8 @@
   font-weight: 700;
   text-align: right;
 }
+
+.sscc {
+  display: block;
+  font-family: ui-monospace, monospace;
+}

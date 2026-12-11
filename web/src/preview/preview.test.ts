@@ -21,11 +21,13 @@ describe('createRuntimeLoader', () => {
       PreviewExports: {
         ValidateConfiguration: (json: string) => `v:${json}`,
         PriceLines: (json: string) => `p:${json}`,
+        ParseInterchange: (json: string) => `i:${json}`,
+        BuildAcknowledgments: (json: string) => `a:${json}`,
       },
     },
   }
 
-  it('imports dotnet.js from the base path, starts it once and exposes both exports', async () => {
+  it('imports dotnet.js from the base path, starts it once and exposes the four exports', async () => {
     const { create, module } = fakeDotnet(tree)
     const importModule = vi.fn(async () => module)
     const load = createRuntimeLoader('/app/', importModule)
@@ -38,23 +40,50 @@ describe('createRuntimeLoader', () => {
     expect(create).toHaveBeenCalledTimes(1)
     expect(first.validateConfiguration('a')).toBe('v:a')
     expect(first.priceLines('b')).toBe('p:b')
+    expect(first.parseInterchange('c')).toBe('i:c')
+    expect(first.buildAcknowledgments('d')).toBe('a:d')
   })
 
   it('fails clearly when the exports are missing, and retries after a failure', async () => {
     const { module } = fakeDotnet({ Other: {} })
     const importModule = vi.fn(async () => module)
     const load = createRuntimeLoader('/', importModule)
-    await expect(load()).rejects.toThrow(/ValidateConfiguration and PriceLines/)
-    await expect(load()).rejects.toThrow(/ValidateConfiguration and PriceLines/)
+    await expect(load()).rejects.toThrow(/ParseInterchange, BuildAcknowledgments/)
+    await expect(load()).rejects.toThrow(/ParseInterchange, BuildAcknowledgments/)
     expect(importModule).toHaveBeenCalledTimes(2)
   })
 })
 
 describe('createPreviewGlobal', () => {
+  it('runs the playground for a bundled partner with the profile text, the items and a clock', async () => {
+    const buildAcknowledgments = vi.fn(() => '{"partnerId":"BIGBOX","segments":[],"envelope":{}}')
+    const preview = createPreviewGlobal(async () => ({
+      validateConfiguration: () => '{}',
+      priceLines: () => '{}',
+      parseInterchange: () => '{}',
+      buildAcknowledgments,
+    }))
+
+    await preview.edi('BIGBOX', 'ISA*')
+    const input = JSON.parse((buildAcknowledgments.mock.calls[0] as string[])[0]) as Record<
+      string,
+      string
+    >
+    expect(input).toMatchObject({ partnerId: 'BIGBOX', content: 'ISA*' })
+    expect(JSON.parse(input.profile)).toMatchObject({ id: 'BIGBOX' })
+    expect(input.items).toContain('buyerPartNumber,productId,description')
+    expect(Number.isNaN(Date.parse(input.asOf))).toBe(false)
+  })
+
   it('validates and prices through the runtime with the documented inputs', async () => {
     const validateConfiguration = vi.fn((json: string) => (json ? '{"valid":true}' : ''))
     const priceLines = vi.fn((json: string) => (json ? '{"results":[]}' : ''))
-    const preview = createPreviewGlobal(async () => ({ validateConfiguration, priceLines }))
+    const preview = createPreviewGlobal(async () => ({
+      validateConfiguration,
+      priceLines,
+      parseInterchange: () => '{}',
+      buildAcknowledgments: () => '{}',
+    }))
 
     expect(await preview.validate({ glass: 'none' }, 2, 'HOMETOWN')).toEqual({ valid: true })
     expect(JSON.parse(validateConfiguration.mock.calls[0][0])).toMatchObject({

@@ -17,3 +17,9 @@ export function formatDateTime(iso: string): string {
   const date = new Date(iso)
   return Number.isNaN(date.getTime()) ? iso : dateFormat.format(date)
 }
+
+/** Formats an amount with an explicit sign: `+$56.40`, `-$80.00`, `$0.00`. */
+export function formatSignedMoney(amount: number, currency = 'USD'): string {
+  const text = formatMoney(amount, currency)
+  return amount > 0 ? `+${text}` : text
+}

@@ -7,7 +7,7 @@
     "types": ["vite/client", "node"],
     "allowArbitraryExtensions": true,
     "resolveJsonModule": true,
-    "paths": { "@seed/*": ["../src/Domain/Seed/*"] },
+    "paths": { "@seed/*": ["../src/Domain/Seed/*"], "@edi/*": ["../edi/*"] },
     "skipLibCheck": true,
 
     /* Bundler mode */

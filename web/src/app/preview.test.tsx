@@ -93,6 +93,24 @@ describe('WhatIsRealPage', () => {
     expect(classOf('Products')).toBe('Real')
   })
 
+  it('lists the EDI lane: the library and the guard as real, the trading partner as simulated', () => {
+    renderPage(true)
+    const lane = within(screen.getByRole('table', { name: 'EDI lane' }))
+    const classOfPart = (text: RegExp) =>
+      within(lane.getByRole('row', { name: text })).getAllByRole('cell')[1].textContent
+    expect(classOfPart(/X12 parser/)).toBe('Real')
+    expect(classOfPart(/partner profiles/)).toBe('Real')
+    expect(classOfPart(/variance guard/)).toBe('Real')
+    expect(classOfPart(/trading partner and its 850/)).toBe('Simulated')
+  })
+
+  it('marks the EDI playground real and the EDI document screens simulated in preview', () => {
+    renderPage(true)
+    expect(classOf('EDI playground')).toBe('Real')
+    expect(classOf('EDI documents')).toBe('Simulated')
+    expect(classOf('EDI document')).toBe('Simulated')
+  })
+
   it('agrees with the classes the routes declare in a full-mode build', () => {
     for (const entry of screens) {
       expect(declaredClass(routes, entry.path), entry.path).toBe(entry.full)

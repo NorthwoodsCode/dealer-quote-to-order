@@ -1,0 +1,65 @@
+.pre {
+  margin: 0;
+  padding: 0.75rem;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #ccd3cd;
+  border-radius: 6px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  white-space: pre;
+}
+
+.mono {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.facts dt {
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.accepted {
+  background: #d9f0dc;
+  color: #1b5e28;
+}
+
+.accepted-with-errors {
+  background: #fdf0c8;
+  color: #6b4b00;
+}
+
+.rejected {
+  background: #fbd9d6;
+  color: #7a1712;
+}
+
+.positive {
+  color: #8f1d1d;
+}
+
+.negative {
+  color: #1b5e28;
+}

@@ -94,6 +94,106 @@ describe('OpsPage', () => {
     expect(within(erp).getByText('CO000001')).toBeInTheDocument()
   })
 
+  it('links to the EDI documents', async () => {
+    stubFetch(opsRoutes())
+    renderApp('/ops')
+    expect(
+      await screen.findByRole('link', {
+        name: 'EDI documents, inbox drop and price variance report',
+      }),
+    ).toHaveAttribute('href', '/ops/edi')
+  })
+
+  it('ships a confirmed order, shows the outcome and then hides the button', async () => {
+    document.cookie = 'XSRF-TOKEN=tok-ops'
+    let shipped: string | undefined
+    stubFetch(
+      opsRoutes({
+        'POST /api/v1/ops/erp-orders/CO000001/ship': (request) => {
+          shipped = new URL(request.url).pathname
+          return json({
+            orderNo: 'CO000001',
+            webOrderNumber: 'W-000122',
+            shippedAt: '2026-12-10T09:30:00Z',
+            carrier: 'DMFL',
+            billOfLading: 'BOL000001',
+            packCount: 2,
+            invoiceNumber: 'IN000001',
+            invoiceAmount: 759.36,
+            status: 'Invoiced',
+            documents: [
+              { id: 8, type: '856' },
+              { id: 9, type: '810' },
+            ],
+          })
+        },
+      }),
+    )
+    renderApp('/ops')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ship order CO000001' }))
+    const erp = screen.getByRole('region', { name: /^ERP/ })
+    expect(await within(erp).findByRole('status')).toHaveTextContent(
+      'Shipped by DMFL, BOL BOL000001, 2 packs. Invoice IN000001 $759.36. Order W-000122 is Invoiced. 856 and 810 written.',
+    )
+    expect(shipped).toBe('/api/v1/ops/erp-orders/CO000001/ship')
+    expect(within(erp).getByRole('link', { name: 'W-000122' })).toHaveAttribute(
+      'href',
+      '/orders/W-000122',
+    )
+    expect(screen.queryByRole('button', { name: 'Ship order CO000001' })).not.toBeInTheDocument()
+  })
+
+  it('shows the 409 problem and keeps the button when the order has shipped already', async () => {
+    document.cookie = 'XSRF-TOKEN=tok-ops'
+    stubFetch(
+      opsRoutes({
+        'POST /api/v1/ops/erp-orders/CO000001/ship': () =>
+          json(
+            {
+              title: 'Conflict',
+              status: 409,
+              detail: 'Order CO000001 has shipped.',
+              traceId: 'tt',
+            },
+            409,
+            'application/problem+json',
+          ),
+      }),
+    )
+    renderApp('/ops')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ship order CO000001' }))
+    expect(await screen.findByText(/Conflict: Order CO000001 has shipped/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ship order CO000001' })).toBeEnabled()
+  })
+
+  it('offers no ship button for an order the snapshot shows as shipped', async () => {
+    stubFetch(
+      opsRoutes({
+        'GET /api/v1/ops/erp-orders': () =>
+          json({
+            batches: [],
+            orders: [
+              {
+                orno: 'CO000001',
+                batchOrno: 'B0002',
+                cuno: 'HOMETOWN',
+                shipment: {
+                  shippedAt: '2026-12-10T09:30:00Z',
+                  carrier: 'DMFL',
+                  billOfLading: 'BOL000001',
+                  packCount: 1,
+                },
+              },
+              { orno: 'CO000002', batchOrno: 'B0003', cuno: 'HOMETOWN' },
+            ],
+          }),
+      }),
+    )
+    renderApp('/ops')
+    expect(await screen.findByRole('button', { name: 'Ship order CO000002' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ship order CO000001' })).not.toBeInTheDocument()
+  })
+
   it('posts a retry for a dead-lettered outbox row', async () => {
     document.cookie = 'XSRF-TOKEN=tok-ops'
     let retried: string | undefined
