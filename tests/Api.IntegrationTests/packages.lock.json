@@ -554,7 +554,10 @@
         "type": "Project"
       },
       "dealerquotetoorder.mockerp": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "DealerQuoteToOrder.Domain": "[1.0.0, )"
+        }
       },
       "Microsoft.EntityFrameworkCore.Sqlite": {
         "type": "CentralTransitive",

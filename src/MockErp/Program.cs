@@ -24,7 +24,10 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<ErpStore>();
+builder.Services.AddSingleton<MockCatalog>();
 builder.Services.AddMiProgram<Ois100Mi>();
+builder.Services.AddMiProgram<MockPricingMi>();
+builder.Services.AddMiProgram<MockInventoryMi>();
 
 WebApplication app = builder.Build();
 
