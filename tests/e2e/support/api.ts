@@ -42,3 +42,25 @@ export async function listIntegrationLog(filter: {
   if (filter.webOrderNumber) query.set('webOrderNumber', filter.webOrderNumber)
   return (await opsGet(`/api/v1/ops/integration-log?${query}`)) as IntegrationLogRow[]
 }
+
+/** One EDI document of GET /api/v1/ops/edi/documents, reduced to the fields the suite checks. */
+export interface EdiDocumentRow {
+  id: number
+  partnerId: string
+  direction: string
+  type: string
+  status: string
+  poNumber: string | null
+  webOrderNumber: string | null
+}
+
+/** Lists EDI documents through the ops route, newest first, filtered by order or type. */
+export async function listEdiDocuments(filter: {
+  webOrderNumber?: string
+  type?: string
+}): Promise<EdiDocumentRow[]> {
+  const query = new URLSearchParams()
+  if (filter.webOrderNumber) query.set('webOrderNumber', filter.webOrderNumber)
+  if (filter.type) query.set('type', filter.type)
+  return (await opsGet(`/api/v1/ops/edi/documents?${query}`)) as EdiDocumentRow[]
+}
