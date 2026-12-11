@@ -152,9 +152,14 @@ describe('settings, sessions and 401 problems', () => {
     const { backend } = setup()
     expect((await backend.request('POST', 'api/v1/sessions', { email: ' ' })).status).toBe(400)
     expect((await backend.request('POST', 'api/v1/sessions', { email: 'nope' })).status).toBe(400)
-    expect(
-      (await backend.request('POST', 'api/v1/sessions', { email: 'who@nowhere.demo' })).status,
-    ).toBe(404)
+    const unknown = await backend.request('POST', 'api/v1/sessions', { email: 'who@nowhere.demo' })
+    expect(unknown.status).toBe(404)
+    // The Api's wording, so a storefront message built from the problem reads the same in both modes.
+    expect(unknown.body).toMatchObject({
+      title: 'No seeded user has that email',
+      detail:
+        "'who@nowhere.demo' is not one of the demo users. Use GET /api/v1/sessions/options to list them.",
+    })
   })
 
   it('keeps the session in storage so a new backend over the same store is still signed in', async () => {
