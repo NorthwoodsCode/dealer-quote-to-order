@@ -43,11 +43,11 @@ export function forbidden(detail: string): ProblemError {
   })
 }
 
-/** 404 for a resource that does not exist. */
-export function notFound(detail: string): ProblemError {
+/** 404 for a resource that does not exist; the title can match the Api's wording for the route. */
+export function notFound(detail: string, title = 'Not found'): ProblemError {
   return new ProblemError({
     type: 'https://tools.ietf.org/html/rfc9110#section-15.5.5',
-    title: 'Not found',
+    title,
     status: 404,
     detail,
     traceId: TRACE_ID,

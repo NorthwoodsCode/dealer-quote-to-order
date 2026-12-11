@@ -76,18 +76,20 @@ export function presentLine(line: StoredLine): CartLine {
   return presented
 }
 
-/** Loads the customer's cart, or makes an empty one (not stored until a line is added). */
+/** Loads the customer's cart, or makes and stores an empty one, so its id is stable like the Api's. */
 export function loadCart(ctx: LocalContext, customer: SeedCustomer): StoredCart {
   const stored = readJson<StoredCart>(ctx.store, keys.cart(customer.id))
   if (stored) return stored
   const shipTo = customer.shipTos.find((candidate) => candidate.isDefault) ?? customer.shipTos[0]
-  return {
+  const cart: StoredCart = {
     id: ctx.newId(),
     customerId: customer.id,
     shipToId: shipTo.id,
     lines: [],
     updatedAt: ctx.now().toISOString(),
   }
+  writeJson(ctx.store, keys.cart(customer.id), cart)
+  return cart
 }
 
 /** Stores a cart, stamping the update time. */
@@ -142,17 +144,22 @@ async function priceNewLine(
   }
 }
 
-async function configureLine(
+/**
+ * Runs the rules for a configured line at its current quantity and stores what they answer. The
+ * configured price depends on the quantity (the base product's breaks), so this runs when the
+ * line is added and again when its quantity changes, as the Api reprices on every read.
+ */
+async function applyConfiguration(
   ctx: LocalContext,
   customerId: string,
-  request: AddCartLineRequest,
-  base: StoredLine,
-): Promise<StoredLine> {
-  const configuration = request.configuration!
+  line: StoredLine,
+  model: string,
+  selections: Record<string, string>,
+): Promise<void> {
   const result = await validateInRuntime(ctx, {
-    model: configuration.model,
-    selections: configuration.selections,
-    qty: request.qty,
+    model,
+    selections,
+    qty: line.qty,
     customerId,
     asOf: ctx.now().toISOString(),
   })
@@ -160,22 +167,30 @@ async function configureLine(
     throw invalid({ configuration: result.violations.map((violation) => violation.message) })
   }
   const adderTotal = round2(result.price?.adders.reduce((sum, adder) => sum + adder.amount, 0) ?? 0)
-  const line: StoredLine = {
-    ...base,
+  line.adderTotal = adderTotal
+  line.configuration = {
+    model: result.model,
+    selections,
+    derived: result.derived,
     adderTotal,
-    configuration: {
-      model: result.model,
-      selections: configuration.selections,
-      derived: result.derived,
-      adderTotal,
-      leadTimeDays: result.leadTimeDays,
-    },
+    leadTimeDays: result.leadTimeDays,
   }
   if (result.price) {
     line.baseUnitPrice = round2(result.price.total - adderTotal)
     line.priceSource = result.price.source
     line.asOf = result.price.asOf
   }
+}
+
+async function configureLine(
+  ctx: LocalContext,
+  customerId: string,
+  request: AddCartLineRequest,
+  base: StoredLine,
+): Promise<StoredLine> {
+  const configuration = request.configuration!
+  const line: StoredLine = { ...base }
+  await applyConfiguration(ctx, customerId, line, configuration.model, configuration.selections)
   return line
 }
 
@@ -261,9 +276,24 @@ export async function addLine(ctx: LocalContext, body: unknown): Promise<Backend
   return { status: 201, body: presentLine(stored) }
 }
 
-/** `PATCH carts/current/cartlines/{id}`. */
-export function updateLine(ctx: LocalContext, id: string, body: unknown): BackendResponse {
+const LINE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** The Api binds `{id}` as a Guid, so anything else is a 400 before the lookup. */
+function requireLineId(id: string): void {
+  if (!LINE_ID.test(id)) throw invalid({ id: [`'${id}' is not a cart line id.`] })
+}
+
+/**
+ * `PATCH carts/current/cartlines/{id}`. An unconfigured line picks the matching stored break; a
+ * configured line goes back through the rules at the new quantity.
+ */
+export async function updateLine(
+  ctx: LocalContext,
+  id: string,
+  body: unknown,
+): Promise<BackendResponse> {
   const customer = requireCustomer(ctx, NO_CUSTOMER)
+  requireLineId(id)
   const qty = (body as { qty?: number } | undefined)?.qty
   if (!Number.isInteger(qty) || qty! < 1 || qty! > MAX_QUANTITY) {
     throw invalidField('qty', `qty must be from 1 to ${MAX_QUANTITY}.`)
@@ -272,6 +302,15 @@ export function updateLine(ctx: LocalContext, id: string, body: unknown): Backen
   const line = cart.lines.find((candidate) => candidate.id === id)
   if (!line) throw notFound(`No cart line '${id}'.`)
   line.qty = qty!
+  if (line.configuration) {
+    await applyConfiguration(
+      ctx,
+      customer.id,
+      line,
+      line.configuration.model,
+      line.configuration.selections,
+    )
+  }
   saveCart(ctx, cart)
   return { status: 200, body: presentLine(line) }
 }
@@ -279,6 +318,7 @@ export function updateLine(ctx: LocalContext, id: string, body: unknown): Backen
 /** `DELETE carts/current/cartlines/{id}`. */
 export function removeLine(ctx: LocalContext, id: string): BackendResponse {
   const customer = requireCustomer(ctx, NO_CUSTOMER)
+  requireLineId(id)
   const cart = loadCart(ctx, customer)
   if (!cart.lines.some((line) => line.id === id)) throw notFound(`No cart line '${id}'.`)
   cart.lines = cart.lines.filter((line) => line.id !== id)

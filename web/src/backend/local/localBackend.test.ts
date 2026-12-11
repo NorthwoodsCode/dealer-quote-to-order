@@ -90,7 +90,8 @@ function setup(store: KeyValueStore = new FakeStore()) {
     store,
     loadRuntime,
     now: () => new Date('2026-12-10T12:00:00Z'),
-    newId: () => `id-${++id}`,
+    // Guids, as the Api issues them; the cart-line routes reject anything else with a 400.
+    newId: () => `00000000-0000-4000-8000-${String(++id).padStart(12, '0')}`,
   })
   return { backend, runtime, loadRuntime, store }
 }
@@ -440,6 +441,15 @@ describe('cart', () => {
     ).toBe(400)
     expect(
       (await backend.request('PATCH', 'api/v1/carts/current/cartlines/x', { qty: 2 })).status,
+    ).toBe(400)
+    expect(
+      (
+        await backend.request(
+          'PATCH',
+          'api/v1/carts/current/cartlines/11111111-2222-4333-8444-555555555555',
+          { qty: 2 },
+        )
+      ).status,
     ).toBe(404)
   })
 
@@ -531,6 +541,38 @@ describe('cart', () => {
     expect(body<{ errors: { configuration: string[] } }>(violation).errors.configuration).toEqual([
       'No full-lite with fire rating.',
     ])
+  })
+
+  it('reprices a configured line through the rules when its quantity changes', async () => {
+    const { backend, runtime } = setup()
+    await signIn(backend)
+    const added = body<{ id: string }>(
+      await backend.request('POST', 'api/v1/carts/current/cartlines', {
+        productId: 'ENTRY-DOOR-SYS',
+        uom: 'EA',
+        qty: 1,
+        configuration: { model: 'entry-door', selections: { material: 'fiberglass' } },
+      }),
+    )
+    const patched = await backend.request('PATCH', `api/v1/carts/current/cartlines/${added.id}`, {
+      qty: 3,
+    })
+    expect(patched.status).toBe(200)
+    expect(patched.body).toMatchObject({
+      qty: 3,
+      unitPrice: 684,
+      extendedPrice: 2052,
+      configuration: { adderTotal: 50 },
+    })
+    expect(runtime.calls).toEqual(['validateConfiguration', 'validateConfiguration'])
+  })
+
+  it('keeps the same cart id across reads before a line is added', async () => {
+    const { backend } = setup()
+    await signIn(backend)
+    const first = body<{ id: string }>(await backend.request('GET', 'api/v1/carts/current'))
+    const second = body<{ id: string }>(await backend.request('GET', 'api/v1/carts/current'))
+    expect(second.id).toBe(first.id)
   })
 
   it('keeps one cart per customer and survives a reload of the backend', async () => {

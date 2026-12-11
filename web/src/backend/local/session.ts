@@ -69,7 +69,12 @@ export function createSession(ctx: LocalContext, body: unknown): BackendResponse
     throw invalidField('email', 'Email must be a valid address.')
   }
   const user = seed.users.find((candidate) => candidate.email === email)
-  if (!user) throw notFound(`'${email}' is not one of the demo users.`)
+  if (!user) {
+    throw notFound(
+      `'${email}' is not one of the demo users. Use GET /api/v1/sessions/options to list them.`,
+      'No seeded user has that email',
+    )
+  }
   writeJson(ctx.store, keys.session, { email: user.email })
   return { status: 201, body: present(user) }
 }
