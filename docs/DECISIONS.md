@@ -303,6 +303,17 @@ The contract is `docs/PREVIEW_MODE.md`; the reasoning is ADR-0005.
 - **Prettier ignores `web/public/_framework/`.** The published runtime is copied there by
   `scripts/publish-wasm.sh` and is git-ignored; without the ignore, `format:check` fails on any
   machine that has built the preview.
+- **A configured cart line goes back through the rules when its quantity changes.** The configured
+  price depends on the quantity through the base product's breaks, and the Api reprices every line
+  on every read; the preview reprices on the change. Unconfigured lines keep picking a stored
+  break without the runtime.
+- **Home and Cart are Simulated screens in preview.** The home page's health card answers for an
+  Api and database that do not exist there, and the cart page hosts the simulated checkout, so
+  both flip through `simulatedInPreview` like sign-in and orders.
+- **The service worker precaches with `cache: 'reload'` and never lets a failed `cache.put` fail
+  a request.** Without `reload`, a browser that held the previous deploy's `index.html` in its
+  HTTP cache would store it under the new version's cache name; a `put` that fails on quota or a
+  partial response must not turn a 200 into a network error.
 - **Parity fixture normalization.** Comparison drops `price.asOf` and `price.source` only; every
   other field must be equal, in the Api test, the Domain test and the browser test.
 - **Lighthouse is run by hand** against the published URL, and the scores are recorded in the

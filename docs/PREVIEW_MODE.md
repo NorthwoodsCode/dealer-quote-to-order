@@ -50,11 +50,13 @@ merge of unconfigured lines, order storage and numbering, order list and detail.
 
 What it delegates to the C# rules in `Domain.Wasm` (business rules): configuration validation,
 derived sizes, bill of materials, adders, configured price; contract prices and quantity breaks
-for unconfigured lines. A cart line keeps the `breaks` it was priced with, so a quantity change on
-the cart page picks the matching break without loading the WebAssembly runtime.
+for unconfigured lines. An unconfigured cart line keeps the `breaks` it was priced with, so a
+quantity change on the cart page picks the matching break without the runtime; a configured line
+goes back through the rules at the new quantity, as the Api reprices every line on every read.
 
-Simulated in preview, and labelled so: the sign-in picker (page class `simulated`), prices and
-availability (the existing "ERP: simulated" tag), order submission (page class `simulated`; order
+Simulated in preview, and labelled so: the sign-in picker (page class `simulated`), the home
+page's health and settings cards (page class `simulated`), prices and availability (the existing
+"ERP: simulated" tag), checkout on the cart page and order submission (page class `simulated`; order
 numbers `P-000001`, status `Submitted`, no ERP order number, one timeline event
 `Simulated` with the text "Order kept in this browser; preview mode has no ERP"). The order chain
 and its extension handler run only in full mode; the preview checks the PO number (1 to 20
@@ -127,8 +129,9 @@ is documented as such.
 
 ## Shared test configurations
 
-`tests/fixtures/preview-configurations.json` holds twenty configurations for `entry-door` with
-`customerId` HOMETOWN and `qty` 1, each with the expected `ConfigurationResult` recorded from the
+`tests/fixtures/preview-configurations.json` holds twenty configurations for `entry-door` (sixteen
+for HOMETOWN at `qty` 1, two for LAKESIDE at `qty` 1 and 10, one for HOMETOWN at `qty` 25 and one
+anonymous, which has no price), each with the expected `ConfigurationResult` recorded from the
 Api. Comparison normalizes by dropping `price.asOf` and `price.source`. Three tests read it:
 
 1. `tests/Api.IntegrationTests/Preview/SharedConfigurationTests.cs` posts each case to

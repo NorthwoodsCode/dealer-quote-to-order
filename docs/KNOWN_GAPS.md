@@ -26,6 +26,10 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   prices in preview; the alternative, contract prices in TypeScript, would duplicate a rule.
 - **Preview data lives in one browser.** Orders, cart and session are in `localStorage`; clearing
   site data or switching browsers starts again from `P-000001`.
+- **A deploy while a preview tab is open can strand that tab.** The new service worker takes
+  over at once and drops the previous cache; a tab still running the old build then fetches
+  fingerprinted runtime files that no longer exist until it is reloaded. Nothing prompts the
+  reload. A production storefront would show an update prompt instead.
 
 ## After M1
 

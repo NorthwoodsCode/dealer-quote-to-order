@@ -4,7 +4,7 @@
 
 A small, runnable proof of concept of one slice of a B2B building-materials dealer platform: **configure → quote → order → ERP**, plus an EDI lane and an AI-agent lane that share the same order pipeline. Runs offline on one laptop with one command.
 
-Status: Milestone 0 (skeleton) complete. Three services start with one command, the storefront shell and demo sign-in work, and the Api serves health, settings, sessions and a transactional reset over a seeded SQLite database. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
+Status: Milestones 0 and 1 complete; Milestone 1P (the browser-only preview) is built and tested locally and waits for its first publish. Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order that the Api pushes to the ERP mock through the handler chain and the outbox. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
 
 ## Quick start (Linux)
 
@@ -32,8 +32,9 @@ Milestone walkthroughs live in [docs/walkthrough/](docs/walkthrough/); decisions
 Preview mode is the storefront built to run entirely in the browser, for a phone or tablet with
 nothing to install. It uses the same configurator and pricing rules as the full version (the C#
 `Domain` project compiled to WebAssembly), keeps the cart and orders in the browser's local
-storage, works offline after one visit, and shows a banner on every page saying what is simulated
-or absent. It does not run the ERP, the order queue, the order handler chain or the agent tools.
+storage, opens offline after one visit (the pages that need the rules work offline once the
+runtime has been fetched once), and shows a banner on every page saying what is simulated or
+absent. It does not run the ERP, the order queue, the order handler chain or the agent tools.
 
 Build and serve it locally (needs the .NET SDK and Node, see Quick start):
 
