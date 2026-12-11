@@ -145,7 +145,9 @@ Api. Comparison normalizes by dropping `price.asOf` and `price.source`. Three te
 ## Preview gate checks (Playwright, `tests/e2e/preview`)
 
 Run with `./test.sh --e2e-preview` after `scripts/build-preview.sh`; the config
-`tests/e2e/playwright.preview.config.ts` serves `web/dist` under `/dealer-quote-to-order/`.
+`tests/e2e/playwright.preview.config.ts` serves `web/dist` under `/dealer-quote-to-order/`. Against
+the deployed preview, set `E2E_PREVIEW_URL` to the Pages URL and run
+`npm --prefix tests/e2e run test:preview`; no server is started.
 
 - Sign in, configure, add to cart, submit, confirmation shows `P-000001`, all on one origin:
   a request listener fails the test on any request to another origin.
