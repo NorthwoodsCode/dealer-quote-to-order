@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Catalog, pricing, configurator rules, cart, order and the handler chain. No I/O, no EF Core. -->
+
+  <ItemGroup>
+    <!-- Seed data is embedded once here and read by the Api seeder and, later, the preview build. -->
+    <EmbeddedResource Include="Seed/*.json" LogicalName="seed/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

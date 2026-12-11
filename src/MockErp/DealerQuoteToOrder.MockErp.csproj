@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Unaffiliated mock of an MI-style ERP interface: token endpoint, execute endpoint, chaos controls. -->
+
+</Project>
