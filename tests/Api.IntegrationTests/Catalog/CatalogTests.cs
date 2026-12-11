@@ -22,7 +22,7 @@ public sealed class CatalogTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         page.Page.ShouldBe(1);
         page.PageSize.ShouldBe(24);
-        page.Total.ShouldBe(61);
+        page.Total.ShouldBe(64);
         page.Items.Count.ShouldBe(24);
         page.Items.Select(product => product.Name).ShouldBe(page.Items.Select(product => product.Name).Order(StringComparer.Ordinal).ToList());
     }
@@ -36,7 +36,7 @@ public sealed class CatalogTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         first.Items.Count.ShouldBe(30);
         second.Items.Count.ShouldBe(30);
-        third.Items.Count.ShouldBe(1);
+        third.Items.Count.ShouldBe(4);
         first.Items.Select(product => product.Id).Intersect(second.Items.Select(product => product.Id)).ShouldBeEmpty();
     }
 

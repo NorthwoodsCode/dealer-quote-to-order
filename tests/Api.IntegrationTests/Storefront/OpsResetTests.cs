@@ -18,12 +18,12 @@ public sealed class OpsResetTests(ApiFactory factory) : IClassFixture<ApiFactory
         ["users"] = 3,
         ["warehouses"] = 3,
         ["settings"] = 1,
-        ["products"] = 61,
+        ["products"] = 64,
         ["carts"] = 0,
         ["orders"] = 0,
         ["outbox"] = 0,
-        ["priceCache"] = 122,
-        ["inventoryCache"] = 61,
+        ["priceCache"] = 128,
+        ["inventoryCache"] = 64,
     };
 
     [Fact]

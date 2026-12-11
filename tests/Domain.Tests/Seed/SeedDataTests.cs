@@ -96,6 +96,7 @@ public sealed class SeedDataTests
         seed.Settings.RealTimePricing.ShouldBeTrue();
         seed.Settings.RealTimeInventory.ShouldBeTrue();
         seed.Settings.EnableWebMcpTools.ShouldBeFalse();
+        seed.Settings.AgentToolsEnabled.ShouldBeTrue();
         seed.Settings.Brand.ShouldBe("Northwoods Demo Supply");
         seed.Settings.DemoBadge.ShouldBe("Demo: fictional company and data");
     }

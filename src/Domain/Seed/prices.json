@@ -1813,5 +1813,68 @@
     "unitPrice": 7.27
    }
   ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "TRIMBD-1X4-WH",
+  "listPrice": 14.5,
+  "contractPrice": 13.05,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "TRIMBD-1X4-WH",
+  "listPrice": 14.5,
+  "contractPrice": 12.47,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "TRIMBD-1X4-WH",
+  "listPrice": 14.5,
+  "contractPrice": 12.04,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "TRIMBD-1X4-GR",
+  "listPrice": 16.9,
+  "contractPrice": 15.21,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "TRIMBD-1X4-GR",
+  "listPrice": 16.9,
+  "contractPrice": 14.53,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "TRIMBD-1X4-GR",
+  "listPrice": 16.9,
+  "contractPrice": 14.03,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SEALANT-CLR",
+  "listPrice": 9.8,
+  "contractPrice": 8.82,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SEALANT-CLR",
+  "listPrice": 9.8,
+  "contractPrice": 8.43,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SEALANT-CLR",
+  "listPrice": 9.8,
+  "contractPrice": 8.13,
+  "breaks": []
  }
 ]

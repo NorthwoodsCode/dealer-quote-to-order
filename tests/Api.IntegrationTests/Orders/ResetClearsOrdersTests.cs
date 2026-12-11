@@ -30,7 +30,7 @@ public sealed class ResetClearsOrdersTests(ApiFactory factory) : IClassFixture<A
         result.Counts["orders"].ShouldBe(0);
         result.Counts["carts"].ShouldBe(0);
         result.Counts["outbox"].ShouldBe(0);
-        result.Counts["products"].ShouldBe(61);
+        result.Counts["products"].ShouldBe(64);
         OrdersSnapshotDocument snapshot = await erp.GetOrdersAsync();
         snapshot.Batches.ShouldBeEmpty();
         snapshot.Orders.ShouldBeEmpty();

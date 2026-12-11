@@ -17,6 +17,53 @@ public sealed class CatalogSeedTests
     }
 
     [Fact]
+    public void Seeds_sixty_four_products_including_the_three_agent_story_products()
+    {
+        seed.Products.Count.ShouldBe(64);
+        seed.Products.Select(product => product.Id).ShouldContain("TRIMBD-1X4-WH");
+        seed.Products.Select(product => product.Id).ShouldContain("TRIMBD-1X4-GR");
+        seed.Products.Select(product => product.Id).ShouldContain("SEALANT-CLR");
+    }
+
+    [Theory]
+    [InlineData("TRIMBD-1X4-WH", 14.50, 13.05, 12.47, 12.04, 120, 80, 200)]
+    [InlineData("TRIMBD-1X4-GR", 16.90, 15.21, 14.53, 14.03, 60, 45, 90)]
+    [InlineData("SEALANT-CLR", 9.80, 8.82, 8.43, 8.13, 300, 150, 400)]
+    public void Agent_story_products_have_their_contract_prices_and_stock(
+        string productId, double list, double hometown, double lakeside, double bigbox, int wi, int mn, int pa)
+    {
+        ContractPrice Price(string customer) => seed.Prices.Single(price => price.ProductId == productId && price.CustomerId == customer);
+
+        Price("HOMETOWN").ListPrice.ShouldBe((decimal)list);
+        Price("HOMETOWN").ContractUnitPrice.ShouldBe((decimal)hometown);
+        Price("LAKESIDE").ContractUnitPrice.ShouldBe((decimal)lakeside);
+        Price("BIGBOX").ContractUnitPrice.ShouldBe((decimal)bigbox);
+        seed.Prices.Where(price => price.ProductId == productId).ShouldAllBe(price => price.Breaks.Count == 0);
+
+        int Stock(string warehouse) => seed.Inventory.Single(level => level.ProductId == productId && level.WarehouseId == warehouse).Quantity;
+        Stock("WI1").ShouldBe(wi);
+        Stock("MN1").ShouldBe(mn);
+        Stock("PA1").ShouldBe(pa);
+    }
+
+    [Fact]
+    public void Agent_story_products_have_the_planned_units_and_categories()
+    {
+        Product white = seed.Products.Single(product => product.Id == "TRIMBD-1X4-WH");
+        Product graphite = seed.Products.Single(product => product.Id == "TRIMBD-1X4-GR");
+        Product sealant = seed.Products.Single(product => product.Id == "SEALANT-CLR");
+
+        white.Category.ShouldBe(ProductCategory.Siding);
+        white.Attributes["color"].ShouldBe("White");
+        graphite.Attributes["color"].ShouldBe("Graphite");
+        white.Unit("PK").Factor.ShouldBe(2);
+        graphite.Unit("CT").Factor.ShouldBe(12);
+        sealant.Category.ShouldBe(ProductCategory.Accessories);
+        sealant.Sells("PK").ShouldBeFalse();
+        sealant.Unit("CT").Factor.ShouldBe(12);
+    }
+
+    [Fact]
     public void Product_ids_are_unique_uppercase_and_fit_the_erp_item_field()
     {
         seed.Products.Select(product => product.Id).ShouldBeUnique();

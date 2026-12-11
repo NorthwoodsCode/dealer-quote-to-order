@@ -33,7 +33,7 @@ public sealed class DataModelTests(ApiFactory factory) : IClassFixture<ApiFactor
         await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
         AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        (await db.Products.CountAsync(Ct)).ShouldBe(61);
+        (await db.Products.CountAsync(Ct)).ShouldBe(64);
         ProductEntity pine = await db.Products.SingleAsync(product => product.Id == "LAP-8-PINE", Ct);
         ProductMapping.ToDomain(pine).Units.Select(unit => unit.Uom).ShouldBe(["EA", "PK", "CT"]);
     }

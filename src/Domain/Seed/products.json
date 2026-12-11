@@ -1382,5 +1382,91 @@
   "attributes": {
    "kind": "accessory"
   }
+ },
+ {
+  "id": "TRIMBD-1X4-WH",
+  "name": "Trim Board 1x4 White",
+  "category": "Siding",
+  "description": "A ten-foot primed trim board, one by four, in white.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "White",
+   "size": "1x4",
+   "length": "10 ft"
+  }
+ },
+ {
+  "id": "TRIMBD-1X4-GR",
+  "name": "Trim Board 1x4 Graphite",
+  "category": "Siding",
+  "description": "A ten-foot primed trim board, one by four, in graphite.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Graphite",
+   "size": "1x4",
+   "length": "10 ft"
+  }
+ },
+ {
+  "id": "SEALANT-CLR",
+  "name": "Exterior Sealant Clear",
+  "category": "Accessories",
+  "description": "A tube of clear exterior sealant.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
  }
 ]

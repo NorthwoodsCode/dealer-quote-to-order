@@ -38,8 +38,8 @@ public sealed class ResetExtensionTests(ApiFactory factory) : IClassFixture<ApiF
         reset.StatusCode.ShouldBe(HttpStatusCode.OK);
         ResetResultDocument result = await reset.ReadAsync<ResetResultDocument>();
         clock.ElapsedMilliseconds.ShouldBeLessThan(5000);
-        result.Counts["priceCache"].ShouldBe(122);
-        result.Counts["inventoryCache"].ShouldBe(61);
+        result.Counts["priceCache"].ShouldBe(128);
+        result.Counts["inventoryCache"].ShouldBe(64);
         (await mock.GetChaosAsync()).ShouldBe(new ChaosDocument(0, 0d, false, false));
         using HttpResponseMessage demo = await ops.GetAsync(new Uri("/api/v1/ops/demo-mode", UriKind.Relative), Ct);
         (await demo.ReadAsync<DemoModeDocument>()).NaiveRetry.ShouldBeFalse();

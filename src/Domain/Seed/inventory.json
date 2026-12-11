@@ -898,5 +898,50 @@
   "productId": "SCREW-DECK-PK",
   "warehouseId": "PA1",
   "quantity": 0
+ },
+ {
+  "productId": "TRIMBD-1X4-WH",
+  "warehouseId": "WI1",
+  "quantity": 120
+ },
+ {
+  "productId": "TRIMBD-1X4-WH",
+  "warehouseId": "MN1",
+  "quantity": 80
+ },
+ {
+  "productId": "TRIMBD-1X4-WH",
+  "warehouseId": "PA1",
+  "quantity": 200
+ },
+ {
+  "productId": "TRIMBD-1X4-GR",
+  "warehouseId": "WI1",
+  "quantity": 60
+ },
+ {
+  "productId": "TRIMBD-1X4-GR",
+  "warehouseId": "MN1",
+  "quantity": 45
+ },
+ {
+  "productId": "TRIMBD-1X4-GR",
+  "warehouseId": "PA1",
+  "quantity": 90
+ },
+ {
+  "productId": "SEALANT-CLR",
+  "warehouseId": "WI1",
+  "quantity": 300
+ },
+ {
+  "productId": "SEALANT-CLR",
+  "warehouseId": "MN1",
+  "quantity": 150
+ },
+ {
+  "productId": "SEALANT-CLR",
+  "warehouseId": "PA1",
+  "quantity": 400
  }
 ]
