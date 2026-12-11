@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Northwoods Demo Supply Storefront API
-  version: 0.1.0
-  summary: v0 contract for Milestone 0 (health, settings, demo sessions, ops reset)
+  version: 0.2.0
+  summary: v0.2 contract for Milestone 1 (catalog, pricing, inventory, configurator, cart, orders) on top of the M0 surface
   description: |
     Storefront API of a fictional building-materials dealer platform. All data is
     synthetic. Route names follow the public Storefront API of the commerce platform
@@ -27,6 +27,11 @@ tags:
   - name: health
   - name: settings
   - name: sessions
+  - name: catalog
+  - name: pricing
+  - name: configurator
+  - name: carts
+  - name: orders
   - name: ops
 paths:
   /health:
@@ -139,15 +144,346 @@ paths:
           description: Signed out, or no session existed
         "400":
           $ref: "#/components/responses/BadRequest"
+  /api/v1/products:
+    get:
+      tags: [catalog]
+      operationId: listProducts
+      summary: Catalog search. No prices in this response
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: Case-insensitive match on id, name and description
+          schema:
+            type: string
+            maxLength: 100
+        - name: category
+          in: query
+          schema:
+            $ref: "#/components/schemas/ProductCategory"
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 24
+      responses:
+        "200":
+          description: One page of products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /api/v1/products/{id}:
+    get:
+      tags: [catalog]
+      operationId: getProduct
+      summary: One product. No prices in this response
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ProductId"
+      responses:
+        "200":
+          description: The product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/realtimepricing:
+    post:
+      tags: [pricing]
+      operationId: getRealTimePricing
+      summary: Prices for product lines from the ERP, scoped to the signed-in customer
+      description: |
+        Ship-to, warehouse and currency come from the session. Each result says where the price
+        came from: `live` (ERP answered now), `cache` (recent ERP answer), `stale` (older cached
+        answer kept because the ERP failed). The Api never invents a price: with no cached price
+        and no ERP it answers 503.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PricingRequest"
+      responses:
+        "200":
+          description: Prices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PricingResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ErpUnavailable"
+  /api/v1/realtimeinventory:
+    post:
+      tags: [pricing]
+      operationId: getRealTimeInventory
+      summary: Availability per warehouse from the ERP
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InventoryRequest"
+      responses:
+        "200":
+          description: Availability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          $ref: "#/components/responses/ErpUnavailable"
+  /api/v1/configurator/{model}/schema:
+    get:
+      tags: [configurator]
+      operationId: getConfiguratorSchema
+      summary: Options, rule list and constants of a configurable model
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/ConfiguratorModel"
+      responses:
+        "200":
+          description: The schema
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfiguratorSchema"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/configurator/{model}/validate:
+    post:
+      tags: [configurator]
+      operationId: validateConfiguration
+      summary: Evaluate the rules for a set of selections
+      description: |
+        Always returns violations, derived values, bill of materials and lead time. The price block
+        is present only for a signed-in buyer: the ERP prices the base model with the contract
+        adjustment and the Domain adds the option adders. Validation itself needs no sign-in.
+      security:
+        - {}
+        - sessionCookie: []
+        - demoBearer: []
+      parameters:
+        - $ref: "#/components/parameters/ConfiguratorModel"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfigurationRequest"
+      responses:
+        "200":
+          description: Result of the rule evaluation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfigurationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ErpUnavailable"
+  /api/v1/carts/current:
+    get:
+      tags: [carts]
+      operationId: getCurrentCart
+      summary: The signed-in buyer's cart, priced
+      responses:
+        "200":
+          description: The cart, created empty on first access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/carts/current/cartlines:
+    post:
+      tags: [carts]
+      operationId: addCartLine
+      summary: Add a line; a plain line for the same product and unit merges into the existing one
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCartLineRequest"
+      responses:
+        "201":
+          description: The line as stored (merged quantity when merged)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartLine"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/carts/current/cartlines/{id}:
+    patch:
+      tags: [carts]
+      operationId: updateCartLine
+      summary: Change the quantity of a line
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+        - $ref: "#/components/parameters/CartLineId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCartLineRequest"
+      responses:
+        "200":
+          description: The updated line
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CartLine"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [carts]
+      operationId: removeCartLine
+      summary: Remove a line
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+        - $ref: "#/components/parameters/CartLineId"
+      responses:
+        "204":
+          description: Removed
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/orders:
+    post:
+      tags: [orders]
+      operationId: submitOrder
+      summary: Submit the current cart as an order
+      description: |
+        Runs the order handler chain (validate cart, reprice from the ERP, apply PO rules, persist,
+        enqueue) and, in this milestone, dispatches the outbox entry to the ERP before answering, so
+        the response already carries the ERP order number. `Idempotency-Key` is required: a repeat
+        with the same key for the same customer returns the original order instead of a second one.
+        A PO number is required for every customer; some customers also need a job name (the
+        LAKESIDE rule lives in `src/Api/Extensions`). The cart is emptied on success.
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitOrderRequest"
+      responses:
+        "202":
+          description: Order accepted; status says how far it got
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderSubmitted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ErpUnavailable"
+    get:
+      tags: [orders]
+      operationId: listOrders
+      summary: Orders of the signed-in customer, newest first
+      responses:
+        "200":
+          description: Order summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/orders/{webOrderNumber}:
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: One order with its status timeline and ERP order number
+      parameters:
+        - name: webOrderNumber
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^W-[0-9]{6}$"
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /api/v1/ops/reset:
     post:
       tags: [ops]
       operationId: resetDemo
       summary: Return the database to its seed state
       description: |
-        Deletes all data and reseeds in one transaction. Later milestones extend the
-        same operation to clear ERP mock state, chaos settings, EDI folders and the agent
-        audit so that every demo beat has one recovery action. Requires the ops user's
+        Deletes all data (including carts, orders and the outbox) and reseeds in one
+        transaction, then clears the ERP mock's batches and orders. Later milestones extend the
+        same operation to chaos settings, EDI folders and the agent audit so that every demo beat
+        has one recovery action. Requires the ops user's
         session (with the anti-forgery header) or the startup admin bearer token.
       parameters:
         - $ref: "#/components/parameters/XsrfHeader"
@@ -175,6 +511,37 @@ components:
       scheme: bearer
       description: Startup-generated demo token (dealer-scoped or admin)
   parameters:
+    ProductId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 32
+    ConfiguratorModel:
+      name: model
+      in: path
+      required: true
+      description: Configurable model id; this milestone has one, `entry-door`
+      schema:
+        type: string
+        maxLength: 32
+    CartLineId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated key, unique per submit attempt from the user's point of view
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
     XsrfHeader:
       name: X-XSRF-TOKEN
       in: header
@@ -199,6 +566,18 @@ components:
             $ref: "#/components/schemas/Problem"
     Forbidden:
       description: Signed in, but not allowed for this customer or role
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: No such resource for this customer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    ErpUnavailable:
+      description: The ERP did not answer and no cached price exists
       content:
         application/problem+json:
           schema:
@@ -302,6 +681,589 @@ components:
               type: string
             name:
               type: string
+    ProductCategory:
+      type: string
+      enum: [entryDoors, siding, trim, accessories]
+    UnitOfMeasure:
+      type: object
+      description: A sellable unit. `factor` is how many base units one of this unit holds
+      required: [uom, label, factor]
+      properties:
+        uom:
+          type: string
+          enum: [EA, PK, CT]
+        label:
+          type: string
+          examples: ["Each", "Pack of 2", "Carton of 12"]
+        factor:
+          type: integer
+          minimum: 1
+    Product:
+      type: object
+      required: [id, name, category, description, baseUom, units, isConfigurable, attributes]
+      properties:
+        id:
+          type: string
+          description: The SKU
+        name:
+          type: string
+        category:
+          $ref: "#/components/schemas/ProductCategory"
+        description:
+          type: string
+        baseUom:
+          type: string
+          enum: [EA, PK, CT]
+        units:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitOfMeasure"
+        isConfigurable:
+          type: boolean
+        configuratorModel:
+          type: string
+          description: Present when the product is configured rather than stocked
+        attributes:
+          type: object
+          description: Display attributes for facets and the product page
+          additionalProperties:
+            type: string
+    ProductPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+    PricingLine:
+      type: object
+      required: [productId, uom, qty]
+      properties:
+        productId:
+          type: string
+        uom:
+          type: string
+          enum: [EA, PK, CT]
+        qty:
+          type: integer
+          minimum: 1
+          maximum: 9999
+    PricingRequest:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/PricingLine"
+    PriceSource:
+      type: string
+      enum: [live, cache, stale]
+    PriceBreak:
+      type: object
+      required: [minQty, unitPrice]
+      properties:
+        minQty:
+          type: integer
+        unitPrice:
+          type: number
+    PriceResult:
+      type: object
+      required: [productId, uom, qty, unitPrice, extendedPrice, currency, source, asOf]
+      properties:
+        productId:
+          type: string
+        uom:
+          type: string
+        qty:
+          type: integer
+        unitPrice:
+          type: number
+          description: Contract price for the unit at this quantity
+        extendedPrice:
+          type: number
+        listPrice:
+          type: number
+        currency:
+          type: string
+          examples: [USD]
+        source:
+          $ref: "#/components/schemas/PriceSource"
+        asOf:
+          type: string
+          format: date-time
+        breaks:
+          type: array
+          description: Quantity breaks the customer qualifies for, ascending
+          items:
+            $ref: "#/components/schemas/PriceBreak"
+    PricingResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceResult"
+    InventoryRequest:
+      type: object
+      required: [productIds]
+      properties:
+        productIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+    WarehouseAvailability:
+      type: object
+      required: [warehouseId, name, available, uom]
+      properties:
+        warehouseId:
+          type: string
+        name:
+          type: string
+        available:
+          type: integer
+        uom:
+          type: string
+    InventoryResult:
+      type: object
+      required: [productId, warehouses, source, asOf]
+      properties:
+        productId:
+          type: string
+        warehouses:
+          type: array
+          items:
+            $ref: "#/components/schemas/WarehouseAvailability"
+        source:
+          $ref: "#/components/schemas/PriceSource"
+        asOf:
+          type: string
+          format: date-time
+    InventoryResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryResult"
+    OptionValue:
+      type: object
+      required: [value, label]
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+    OptionDefinition:
+      type: object
+      required: [id, label, values, defaultValue]
+      properties:
+        id:
+          type: string
+          examples: [material, slabWidth, height, handing, swing, glass, sidelites, sideliteWidth, transom, jambDepth, bore, hingeType, finish, brickMold, fireRating]
+        label:
+          type: string
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/OptionValue"
+        defaultValue:
+          type: string
+    RuleKind:
+      type: string
+      enum: [excludes, requires, derived, adder]
+    RuleDefinition:
+      type: object
+      required: [id, kind, description]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: "#/components/schemas/RuleKind"
+        description:
+          type: string
+    ConfiguratorSchema:
+      type: object
+      required: [model, name, baseProductId, options, rules, constants]
+      properties:
+        model:
+          type: string
+        name:
+          type: string
+        baseProductId:
+          type: string
+          description: The catalog product the ERP prices for a configured unit
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/OptionDefinition"
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuleDefinition"
+        constants:
+          type: object
+          description: Named constants the derived rules use (inches), for the rules table in the docs
+          additionalProperties:
+            type: number
+    ConfigurationRequest:
+      type: object
+      required: [selections]
+      properties:
+        selections:
+          type: object
+          description: Option id to chosen value
+          additionalProperties:
+            type: string
+        qty:
+          type: integer
+          minimum: 1
+          default: 1
+    Violation:
+      type: object
+      required: [ruleId, message, optionIds]
+      properties:
+        ruleId:
+          type: string
+        message:
+          type: string
+          description: Plain-language reason shown in the UI
+        optionIds:
+          type: array
+          items:
+            type: string
+    BomLine:
+      type: object
+      required: [sku, description, qty]
+      properties:
+        sku:
+          type: string
+        description:
+          type: string
+        qty:
+          type: integer
+    PriceAdder:
+      type: object
+      required: [ruleId, label, amount]
+      properties:
+        ruleId:
+          type: string
+        label:
+          type: string
+        amount:
+          type: number
+    ConfiguredPrice:
+      type: object
+      required: [base, adders, contractAdjustment, total, currency, source, asOf]
+      properties:
+        base:
+          type: number
+          description: ERP list price of the base model
+        adders:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceAdder"
+        contractAdjustment:
+          type: number
+          description: Customer contract adjustment on the base, negative for a discount
+        total:
+          type: number
+        currency:
+          type: string
+        source:
+          $ref: "#/components/schemas/PriceSource"
+        asOf:
+          type: string
+          format: date-time
+    ConfigurationResult:
+      type: object
+      required: [model, valid, violations, derived, bom, leadTimeDays]
+      properties:
+        model:
+          type: string
+        valid:
+          type: boolean
+        violations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Violation"
+        derived:
+          type: object
+          description: Values computed by the derived rules, by name
+          additionalProperties:
+            type: string
+        bom:
+          type: array
+          items:
+            $ref: "#/components/schemas/BomLine"
+        price:
+          $ref: "#/components/schemas/ConfiguredPrice"
+        leadTimeDays:
+          type: integer
+    LineConfiguration:
+      type: object
+      description: A configured unit on a cart or order line
+      required: [model, selections, derived, adderTotal, leadTimeDays]
+      properties:
+        model:
+          type: string
+        selections:
+          type: object
+          additionalProperties:
+            type: string
+        derived:
+          type: object
+          additionalProperties:
+            type: string
+        adderTotal:
+          type: number
+        leadTimeDays:
+          type: integer
+    CartLine:
+      type: object
+      required: [id, productId, productName, uom, qty]
+      properties:
+        id:
+          type: string
+          format: uuid
+        productId:
+          type: string
+        productName:
+          type: string
+        uom:
+          type: string
+        qty:
+          type: integer
+        unitPrice:
+          type: number
+          description: Priced on read; absent when the ERP could not price the line
+        extendedPrice:
+          type: number
+        priceSource:
+          $ref: "#/components/schemas/PriceSource"
+        configuration:
+          $ref: "#/components/schemas/LineConfiguration"
+    Cart:
+      type: object
+      required: [id, customerId, shipToId, currency, lines, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+        shipToId:
+          type: string
+        currency:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartLine"
+        subtotal:
+          type: number
+          description: Sum of the priced lines; absent when any line is unpriced
+        priceAsOf:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AddCartLineRequest:
+      type: object
+      required: [productId, uom, qty]
+      properties:
+        productId:
+          type: string
+        uom:
+          type: string
+          enum: [EA, PK, CT]
+        qty:
+          type: integer
+          minimum: 1
+          maximum: 9999
+        configuration:
+          type: object
+          description: Required for a configurable product; the selections are validated again server-side
+          required: [model, selections]
+          properties:
+            model:
+              type: string
+            selections:
+              type: object
+              additionalProperties:
+                type: string
+    UpdateCartLineRequest:
+      type: object
+      required: [qty]
+      properties:
+        qty:
+          type: integer
+          minimum: 1
+          maximum: 9999
+    OrderSource:
+      type: string
+      enum: [web, edi, agent]
+    OrderStatus:
+      type: string
+      enum: [Queued, Submitted, Shipped, Invoiced, DeadLettered]
+    SubmitOrderRequest:
+      type: object
+      required: [poNumber]
+      properties:
+        poNumber:
+          type: string
+          minLength: 1
+          maxLength: 20
+        jobName:
+          type: string
+          maxLength: 30
+        shipToId:
+          type: string
+          description: Defaults to the customer's default ship-to
+        notes:
+          type: string
+          maxLength: 500
+    OrderSubmitted:
+      type: object
+      required: [webOrderNumber, status]
+      properties:
+        webOrderNumber:
+          type: string
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        erpOrderNumber:
+          type: string
+          description: Present once the ERP has confirmed the order
+        priceConfirmedAtDispatch:
+          type: boolean
+          description: True when a line kept a cached price because the ERP was unavailable
+    OrderSummary:
+      type: object
+      required: [webOrderNumber, status, poNumber, source, total, currency, submittedAt]
+      properties:
+        webOrderNumber:
+          type: string
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        poNumber:
+          type: string
+        jobName:
+          type: string
+        source:
+          $ref: "#/components/schemas/OrderSource"
+        erpOrderNumber:
+          type: string
+        total:
+          type: number
+        currency:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+    OrderLine:
+      type: object
+      required: [lineNumber, productId, productName, uom, qty, unitPrice, extendedPrice]
+      properties:
+        lineNumber:
+          type: integer
+        productId:
+          type: string
+        productName:
+          type: string
+        uom:
+          type: string
+        qty:
+          type: integer
+        unitPrice:
+          type: number
+        extendedPrice:
+          type: number
+        erpLineNumber:
+          type: string
+          description: The ERP's line number once the line reached the ERP
+        configuration:
+          $ref: "#/components/schemas/LineConfiguration"
+    TimelineEvent:
+      type: object
+      required: [at, step, message]
+      properties:
+        at:
+          type: string
+          format: date-time
+        step:
+          type: string
+          examples: [Received, Validated, Repriced, Persisted, Enqueued, HeadCreated, LinesAdded, Confirmed, Submitted]
+        message:
+          type: string
+        traceId:
+          type: string
+    Order:
+      type: object
+      required: [webOrderNumber, status, source, poNumber, customer, shipTo, lines, total, currency, submittedAt, timeline]
+      properties:
+        webOrderNumber:
+          type: string
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        source:
+          $ref: "#/components/schemas/OrderSource"
+        poNumber:
+          type: string
+        jobName:
+          type: string
+        notes:
+          type: string
+        customer:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        shipTo:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLine"
+        total:
+          type: number
+        currency:
+          type: string
+        erpOrderNumber:
+          type: string
+        erpBatchNumber:
+          type: string
+        priceConfirmedAtDispatch:
+          type: boolean
+        submittedAt:
+          type: string
+          format: date-time
+        timeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineEvent"
     ResetResult:
       type: object
       required: [resetAt, durationMs, counts]

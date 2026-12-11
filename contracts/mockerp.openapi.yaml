@@ -1,13 +1,33 @@
 openapi: 3.1.0
 info:
   title: MockErp
-  version: 0.1.0
-  summary: v0 contract for Milestone 0 (health, token endpoint, landing page)
+  version: 0.2.0
+  summary: v0.2 contract for Milestone 1 (MI-style execute endpoint, order inspection, reset) on top of the M0 surface
   description: |
     Unaffiliated mock of an MI-style ERP interface behind an API gateway. It is a
     stand-in for a system this project does not own and is labeled "Simulated"
-    everywhere it appears. The execute endpoint, chaos controls, order inspection
-    and ship events are added in later milestones.
+    everywhere it appears. Chaos controls and ship events are added in later milestones.
+
+    Execute endpoint: `GET /M3/m3api-rest/v2/execute/{program}/{transaction}` with the
+    transaction's input fields as query parameters, the path and envelope shape taken from
+    public examples (see docs/PLATFORM_NOTES.md). Field names follow the four-letter MI
+    convention. Names verified against public documentation are used as is; unverified
+    transactions and the one unverified output field carry the `Mock` prefix.
+
+    Programs and transactions:
+    - `OIS100MI`: `AddBatchHead`, `AddBatchLine`, `Confirm`, `GetBatchHead`, `GetHead`,
+      `GetLine`, `LstBatchLine` (verified names and verified input fields). There is no
+      server-side dedupe: a second `AddBatchHead` creates a second batch. `Confirm` on a batch
+      that is already confirmed fails inside the envelope and creates nothing (mock behaviour;
+      the public page documents no error list).
+    - `MockPricingMI`: `MockGetPrice` (inputs `CUNO`, `ITNO`, `ORQT`, `ALUN`, `WHLO`; outputs
+      `ITNO`, `ALUN`, `ORQT`, `SAPR` unit price, `LNAM` line net amount, `CUCD`, `MockListPrice`).
+    - `MockInventoryMI`: `MockGetAvailability` (input `ITNO`, optional `WHLO`; one record per
+      warehouse with `WHLO`, `ITNO`, `ALUN`, `MockAvailableQty`).
+
+    Business errors travel in the envelope with HTTP 200: `nrOfFailedTransactions` is 1 and
+    the result carries `errorMessage`, `errorCode` and `errorField`. HTTP 401 means a missing
+    or expired bearer token; HTTP 404 means an unknown program or transaction.
   license:
     name: MIT
 servers:
@@ -16,6 +36,8 @@ tags:
   - name: health
   - name: auth
   - name: landing
+  - name: execute
+  - name: inspection
 paths:
   /:
     get:
@@ -92,8 +114,379 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OAuthError"
+  /M3/m3api-rest/v2/execute/{program}/{transaction}:
+    get:
+      tags: [execute]
+      operationId: execute
+      summary: MI-style transaction call
+      security:
+        - erpBearer: []
+      parameters:
+        - name: program
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [OIS100MI, MockPricingMI, MockInventoryMI]
+        - name: transaction
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [AddBatchHead, AddBatchLine, Confirm, GetBatchHead, GetHead, GetLine, LstBatchLine, MockGetPrice, MockGetAvailability]
+        - name: CONO
+          in: query
+          description: Company; the mock accepts any value and echoes 1
+          schema:
+            type: string
+            maxLength: 3
+        - name: CUNO
+          in: query
+          description: Customer number (AddBatchHead mandatory, MockGetPrice)
+          schema:
+            type: string
+            maxLength: 10
+        - name: ORNO
+          in: query
+          description: Batch order number (AddBatchLine, Confirm, GetBatchHead, LstBatchLine) or customer order number (GetHead, GetLine)
+          schema:
+            type: string
+            maxLength: 10
+        - name: PONR
+          in: query
+          description: Line number (GetLine)
+          schema:
+            type: string
+            maxLength: 5
+        - name: ITNO
+          in: query
+          description: Item number
+          schema:
+            type: string
+            maxLength: 15
+        - name: ORQT
+          in: query
+          description: Ordered quantity
+          schema:
+            type: string
+            maxLength: 16
+        - name: ALUN
+          in: query
+          description: Alternate unit of measure
+          schema:
+            type: string
+            maxLength: 3
+        - name: SAPR
+          in: query
+          description: Sales price
+          schema:
+            type: string
+            maxLength: 18
+        - name: WHLO
+          in: query
+          description: Warehouse
+          schema:
+            type: string
+            maxLength: 3
+        - name: ORTP
+          in: query
+          description: Order type
+          schema:
+            type: string
+            maxLength: 3
+        - name: RLDT
+          in: query
+          description: Requested delivery date, yyyyMMdd
+          schema:
+            type: string
+            maxLength: 10
+        - name: DWDT
+          in: query
+          description: Requested delivery date on a line, yyyyMMdd
+          schema:
+            type: string
+            maxLength: 10
+        - name: CUOR
+          in: query
+          description: Customer's order number; the Api sends its web order number here
+          schema:
+            type: string
+            maxLength: 20
+        - name: OREF
+          in: query
+          description: Our reference
+          schema:
+            type: string
+            maxLength: 30
+        - name: YREF
+          in: query
+          description: Reference at customer; the Api sends the PO number here
+          schema:
+            type: string
+            maxLength: 30
+        - name: NREF
+          in: query
+          description: Reference number
+          schema:
+            type: string
+            maxLength: 20
+        - name: ADID
+          in: query
+          description: Delivery address id; the Api sends the ship-to id here
+          schema:
+            type: string
+            maxLength: 6
+        - name: CUCD
+          in: query
+          description: Currency code
+          schema:
+            type: string
+            maxLength: 3
+        - name: ITDS
+          in: query
+          description: Item description
+          schema:
+            type: string
+            maxLength: 30
+        - name: CTYP
+          in: query
+          description: Confirmation type (Confirm)
+          schema:
+            type: string
+            maxLength: 1
+      responses:
+        "200":
+          description: Envelope; business errors are inside it
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecuteEnvelope"
+        "401":
+          description: Missing, unknown or expired bearer token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Unknown program or transaction
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /_orders:
+    get:
+      tags: [inspection]
+      operationId: listOrders
+      summary: Inspection for tests and the ops console; batch heads and confirmed orders separately
+      security:
+        - erpBearer: []
+      responses:
+        "200":
+          description: Everything the mock holds
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrdersSnapshot"
+        "401":
+          description: Missing, unknown or expired bearer token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /_reset:
+    post:
+      tags: [inspection]
+      operationId: reset
+      summary: Forget every batch and order; tokens stay valid
+      security:
+        - erpBearer: []
+      responses:
+        "200":
+          description: Counts after the reset (all zero)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [batches, orders]
+                properties:
+                  batches:
+                    type: integer
+                  orders:
+                    type: integer
+        "401":
+          description: Missing, unknown or expired bearer token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 components:
+  securitySchemes:
+    erpBearer:
+      type: http
+      scheme: bearer
+      description: Token from POST /oauth/token
   schemas:
+    ExecuteResult:
+      type: object
+      required: [transaction, records]
+      properties:
+        transaction:
+          type: string
+        records:
+          type: array
+          description: Output fields of the transaction, string-valued as MI returns them
+          items:
+            type: object
+            additionalProperties:
+              type: string
+        errorMessage:
+          type: string
+        errorCode:
+          type: string
+          description: Mock codes `MISSING_FIELD`, `NOT_FOUND`, `ALREADY_CONFIRMED`, `EMPTY_BATCH`, `UNKNOWN_ITEM`, `UNKNOWN_CUSTOMER`
+        errorField:
+          type: string
+    ExecuteEnvelope:
+      type: object
+      required: [program, transaction, results, nrOfSuccessfullTransactions, nrOfFailedTransactions, nrOfNotProcessedTransactions, wasTerminated]
+      properties:
+        program:
+          type: string
+        transaction:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExecuteResult"
+        nrOfSuccessfullTransactions:
+          type: integer
+          description: Spelled as the modeled platform spells it
+        nrOfFailedTransactions:
+          type: integer
+        nrOfNotProcessedTransactions:
+          type: integer
+        wasTerminated:
+          type: boolean
+        terminationReason:
+          type: string
+        terminationErrorType:
+          type: string
+    BatchLine:
+      type: object
+      required: [ponr, itno, orqt, alun, sapr, whlo]
+      properties:
+        ponr:
+          type: string
+        itno:
+          type: string
+        itds:
+          type: string
+        orqt:
+          type: string
+        alun:
+          type: string
+        sapr:
+          type: string
+        whlo:
+          type: string
+        dwdt:
+          type: string
+    Batch:
+      type: object
+      description: A batch order head created by AddBatchHead
+      required: [orno, status, cuno, lines, createdAt]
+      properties:
+        orno:
+          type: string
+          description: Temporary batch order number, `B` followed by six digits
+        status:
+          type: string
+          enum: [Open, Confirmed]
+        cuno:
+          type: string
+        cuor:
+          type: string
+        oref:
+          type: string
+        yref:
+          type: string
+        nref:
+          type: string
+        adid:
+          type: string
+        whlo:
+          type: string
+        rldt:
+          type: string
+        ortp:
+          type: string
+        confirmedOrno:
+          type: string
+          description: The customer order number Confirm produced
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchLine"
+        createdAt:
+          type: string
+          format: date-time
+    ConfirmedOrder:
+      type: object
+      description: A customer order produced by Confirm
+      required: [orno, batchOrno, cuno, orst, orsl, lines, confirmedAt]
+      properties:
+        orno:
+          type: string
+          description: Customer order number, `CO` followed by six digits
+        batchOrno:
+          type: string
+        cuno:
+          type: string
+        cuor:
+          type: string
+        oref:
+          type: string
+        yref:
+          type: string
+        orst:
+          type: string
+          description: Highest status; `22` after Confirm, `66` after shipping (mock values)
+        orsl:
+          type: string
+          description: Lowest status
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchLine"
+        confirmedAt:
+          type: string
+          format: date-time
+    OrdersSnapshot:
+      type: object
+      required: [batches, orders]
+      properties:
+        batches:
+          type: array
+          items:
+            $ref: "#/components/schemas/Batch"
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfirmedOrder"
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        traceId:
+          type: string
     PasswordGrant:
       type: object
       required: [grant_type, username, password, client_id, client_secret]
