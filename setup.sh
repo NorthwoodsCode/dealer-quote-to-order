@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One-time network step: restore .NET tools, NuGet packages and npm packages.
-# Playwright browsers and the WebAssembly workload are installed by the
-# milestones that need them, not here.
+# The Playwright Chromium download (tests/e2e) is the one browser download and
+# happens here only. The WebAssembly workload is installed by the milestone
+# that needs it.
 set -euo pipefail
 
 # shellcheck source=scripts/lib/toolchain.sh
@@ -18,6 +19,11 @@ if [[ -f web/package-lock.json ]]; then
   npm ci --prefix web
 else
   die "web/package-lock.json is missing: the web app is not part of this checkout."
+fi
+
+if [[ -f tests/e2e/package-lock.json ]]; then
+  npm ci --prefix tests/e2e
+  npx --prefix tests/e2e playwright install chromium
 fi
 
 log "Setup complete."
