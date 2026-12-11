@@ -59,6 +59,7 @@ app.MapSettings();
 app.MapSessions();
 app.MapCatalog();
 app.MapPricing();
+app.MapConfigurator();
 app.MapOps();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())

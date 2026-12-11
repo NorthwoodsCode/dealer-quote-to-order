@@ -45,3 +45,47 @@ public sealed record InventoryResultDocument(string ProductId, List<WarehouseAva
 
 /// <summary>Wire shape of <c>InventoryResponse</c>.</summary>
 public sealed record InventoryResponseDocument(List<InventoryResultDocument> Results);
+
+/// <summary>Wire shape of <c>OptionValue</c>.</summary>
+public sealed record OptionValueDocument(string Value, string Label);
+
+/// <summary>Wire shape of <c>OptionDefinition</c>.</summary>
+public sealed record OptionDefinitionDocument(string Id, string Label, List<OptionValueDocument> Values, string DefaultValue);
+
+/// <summary>Wire shape of <c>RuleDefinition</c>.</summary>
+public sealed record RuleDefinitionDocument(string Id, string Kind, string Description);
+
+/// <summary>Wire shape of <c>ConfiguratorSchema</c>.</summary>
+public sealed record ConfiguratorSchemaDocument(
+    string Model,
+    string Name,
+    string BaseProductId,
+    List<OptionDefinitionDocument> Options,
+    List<RuleDefinitionDocument> Rules,
+    Dictionary<string, decimal> Constants);
+
+/// <summary>Wire shape of <c>Violation</c>.</summary>
+public sealed record ViolationDocument(string RuleId, string Message, List<string> OptionIds);
+
+/// <summary>Wire shape of <c>PriceAdder</c>.</summary>
+public sealed record PriceAdderDocument(string RuleId, string Label, decimal Amount);
+
+/// <summary>Wire shape of <c>ConfiguredPrice</c>.</summary>
+public sealed record ConfiguredPriceDocument(
+    decimal Base,
+    List<PriceAdderDocument> Adders,
+    decimal ContractAdjustment,
+    decimal Total,
+    string Currency,
+    string Source,
+    DateTimeOffset AsOf);
+
+/// <summary>Wire shape of <c>ConfigurationResult</c>.</summary>
+public sealed record ConfigurationResultDocument(
+    string Model,
+    bool Valid,
+    List<ViolationDocument> Violations,
+    Dictionary<string, string> Derived,
+    List<System.Text.Json.JsonElement> Bom,
+    ConfiguredPriceDocument? Price,
+    int LeadTimeDays);
