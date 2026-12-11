@@ -158,6 +158,31 @@ wait_for "MockErp" mockerp curl -fsS --max-time 2 "$MOCKERP_URL/health"
 wait_for "Api" api curl -fsS --max-time 2 "$API_URL/health"
 wait_for "web" web curl -s --max-time 2 -o /dev/null "$WEB_URL"
 
+print_dealer_tokens() {
+  local body line id name token first_token=""
+  body="$(curl -fsS --max-time 5 -H "Authorization: Bearer $DEMO_ADMIN_TOKEN" -H "Accept: application/json" \
+    "$API_URL/api/v1/ops/agent/tokens" 2>/dev/null)" || {
+    warn "could not read the dealer tokens from $API_URL/api/v1/ops/agent/tokens"
+    return 0
+  }
+  printf '\n  Dealer tokens (for the MCP server; derived from the admin token, never written to disk)\n'
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    id="$(printf '%s' "$line" | sed -n 's/.*"customerId":"\([^"]*\)".*/\1/p')"
+    name="$(printf '%s' "$line" | sed -n 's/.*"customerName":"\([^"]*\)".*/\1/p')"
+    token="$(printf '%s' "$line" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+    [[ -n "$id" && -n "$token" ]] || continue
+    printf '  %-11s %s  (%s)\n' "$id" "$token" "$name"
+    if [[ "$id" == "HOMETOWN" || -z "$first_token" ]]; then first_token="$token"; fi
+  done < <(printf '%s' "$body" | sed 's/},{/}\n{/g')
+  [[ -n "$first_token" ]] || return 0
+  printf '\n  MCP client configuration (stdio; the token below acts as Hometown Lumber):\n'
+  printf '    {"mcpServers": {"northwoods-storefront": {\n'
+  printf '      "command": "dotnet",\n'
+  printf '      "args": ["run", "--project", "%s/src/McpServer"],\n' "$REPO_ROOT"
+  printf '      "env": {"API_URL": "%s", "DEALER_TOKEN": "%s"}\n' "$API_URL" "$first_token"
+  printf '    }}}\n'
+}
+
 printf '\n'
 printf '  %-11s %s\n' "Storefront" "$WEB_URL"
 printf '  %-11s %s\n' "Api" "$API_URL"
@@ -166,6 +191,7 @@ printf '  %-11s %s  (also in .run/secrets.env)\n' "Admin token" "$DEMO_ADMIN_TOK
 printf '  %-11s %s\n' "EDI inbox" "$EDI_ROOT/inbox/<partner>/"
 printf '  %-11s %s\n' "EDI outbox" "$EDI_ROOT/outbox/<partner>/"
 printf '  %-11s %s\n' "Logs" ".run/logs/"
+print_dealer_tokens
 printf '\nPress Ctrl+C to stop.\n'
 
 while true; do

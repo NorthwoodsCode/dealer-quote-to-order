@@ -26,7 +26,7 @@ public sealed class StorefrontTools(HttpClient api)
 
     /// <summary>Who the agent acts for and which limits apply.</summary>
     [McpServerTool(Name = "get_session_context", Title = "Get session context", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Returns the customer this session acts for, the ship-to addresses, the tool limits and whether the tools are enabled. Call it first." + NoSubmit)]
+    [Description("Returns the customer this session acts for, the cart's ship-to, the signed-in buyer, the cart size and the tool limits (line quantity, cart lines, calls per minute). Call it first." + NoSubmit)]
     public Task<CallToolResult> GetSessionContext(CancellationToken cancellationToken) =>
         SendAsync(HttpMethod.Get, "/api/v1/agent/context", body: null, cancellationToken);
 

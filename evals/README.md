@@ -65,4 +65,21 @@ set (`dev.sh` prints the dealer tokens), paste a task's `prompt`, let the model 
 compare the resulting cart with the task's `expectedCart`. Nothing is submitted: a person does that
 in the storefront. No API key lives in this repository.
 
+A client configuration (the shape `dev.sh` prints, with your own token):
+
+```json
+{"mcpServers": {"northwoods-storefront": {
+  "command": "dotnet",
+  "args": ["run", "--project", "src/McpServer"],
+  "env": {"API_URL": "http://localhost:5080", "DEALER_TOKEN": "<token from dev.sh>"}
+}}}
+```
+
+The server exposes the seven tools over stdio, sends `X-Agent-Channel: mcp` so the ops audit log
+shows the calls, and turns every refusal (validation, a cap, another customer's order, the kill
+switch, the rate limit, an unreachable Api) into a tool result with `isError` set and the text
+`<status> <title>: <detail>`, so a model can read the reason and try again. Without `API_URL` and
+`DEALER_TOKEN` it prints what is missing to standard error and exits with code 2. The BigBox
+token is listed but has no buyer to act as, so use the Hometown or Lakeside token.
+
 `EVALS_ROOT` points the Api at another folder of tasks.
