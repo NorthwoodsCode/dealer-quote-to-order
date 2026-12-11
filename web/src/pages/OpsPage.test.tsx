@@ -215,7 +215,9 @@ describe('OpsPage', () => {
       }),
     )
     renderApp('/ops')
-    await userEvent.click(await screen.findByRole('checkbox', { name: /Pre-fix mode \(Demo/ }))
+    const prefix = await screen.findByRole('checkbox', { name: /Pre-fix mode \(Demo/ })
+    await vi.waitFor(() => expect(prefix).toBeEnabled())
+    await userEvent.click(prefix)
     await vi.waitFor(() => expect(body).toEqual({ naiveRetry: true }))
   })
 
