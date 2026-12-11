@@ -73,9 +73,12 @@
 }
 
 @media (max-width: 768px) {
+  /* A positioned scroll container: an absolutely positioned descendant (the cart's visually hidden
+     "Actions" heading) then scrolls with the table instead of widening the page past the screen. */
   .table {
     display: block;
     overflow-x: auto;
+    position: relative;
   }
 }
 
