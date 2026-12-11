@@ -3,6 +3,11 @@
   <!-- Catalog, pricing, configurator rules, cart, order and the handler chain. No I/O, no EF Core. -->
 
   <ItemGroup>
+    <!-- The preview runs the EDI pipeline against the seeded price book; Edi has no dependencies, so Domain stays I/O free. -->
+    <ProjectReference Include="../Edi/DealerQuoteToOrder.Edi.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Seed data is embedded once here and read by the Api seeder and, later, the preview build. -->
     <EmbeddedResource Include="Seed/*.json" LogicalName="seed/%(Filename)%(Extension)" />
   </ItemGroup>

@@ -25,7 +25,9 @@
 
   <ItemGroup>
     <ProjectReference Include="../Domain/DealerQuoteToOrder.Domain.csproj" />
+    <ProjectReference Include="../Edi/DealerQuoteToOrder.Edi.csproj" />
     <TrimmerRootAssembly Include="DealerQuoteToOrder.Domain" />
+    <TrimmerRootAssembly Include="DealerQuoteToOrder.Edi" />
   </ItemGroup>
 
 </Project>

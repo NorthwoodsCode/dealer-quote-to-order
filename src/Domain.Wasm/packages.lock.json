@@ -15,6 +15,12 @@
         "contentHash": "QY47bo6iO3kJJ5ZW56IHU1AcvCwtbnfde+6S47FsM5EZpYzE45gVrz8lYigr4Ra/T8NF0XaxrdJTc3jOVapWeQ=="
       },
       "dealerquotetoorder.domain": {
+        "type": "Project",
+        "dependencies": {
+          "DealerQuoteToOrder.Edi": "[1.0.0, )"
+        }
+      },
+      "dealerquotetoorder.edi": {
         "type": "Project"
       }
     },

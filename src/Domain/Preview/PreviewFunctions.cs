@@ -159,7 +159,7 @@ public static class PreviewFunctions
                 Math.Round(priceBreak.UnitPrice * factor, 2, MidpointRounding.ToEven)))];
     }
 
-    private static bool TryRead<T>(string json, JsonTypeInfo<T> info, [NotNullWhen(true)] out T? value, out string error)
+    internal static bool TryRead<T>(string json, JsonTypeInfo<T> info, [NotNullWhen(true)] out T? value, out string error)
         where T : class
     {
         try
@@ -187,7 +187,7 @@ public static class PreviewFunctions
         return false;
     }
 
-    private static string Fail(int status, string field, string message) =>
+    internal static string Fail(int status, string field, string message) =>
         JsonSerializer.Serialize(new PreviewError(new PreviewErrorBody(status, field, message)), PreviewJsonContext.Default.PreviewError);
 
     private sealed record Priced(Product Product, ContractPrice Price);
