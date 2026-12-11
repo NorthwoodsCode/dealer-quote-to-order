@@ -23,6 +23,14 @@ since forbid working around a network failure, so the four entries below are mar
 | 10 | .NET from JavaScript without Blazor | The `wasmbrowser` template with `[JSExport]` interop needs the `wasm-tools` workload (`wasm-experimental` optional), which distro-packaged SDKs do not ship (dotnet/core issue 10103); the Microsoft build in `~/.dotnet` is used for that reason. Learn page updated 2026-12-02: project uses `Sdk="Microsoft.NET.Sdk.WebAssembly"` with `AllowUnsafeBlocks`; templates package `Microsoft.NET.Runtime.WebAssembly.Templates.net10` 10.0.16 (the unsuffixed package stops at 8.0.34); publish output under `bin/Release/net10.0/publish`; set `WasmEnableHotReload=false` for bundler-compatible output. Workload install is deferred to M1P. | https://learn.microsoft.com/aspnet/core/client-side/dotnet-interop and https://github.com/dotnet/core/issues/10103 |
 | 11 | GitHub Pages from Actions | Current versions on 2026-12-10: `actions/checkout@v7.0.1`, `actions/setup-dotnet@v6.1.0`, `actions/setup-node@v7.2.0`, `gitleaks/gitleaks-action@v3.0.0`, `actions/configure-pages@v6.0.0`, `actions/upload-pages-artifact@v5.0.0`, `actions/deploy-pages@v5.0.1`. The first four are used in `.github/workflows/ci.yml`; the Pages trio waits for M1P (the GitHub Docs examples still show one major behind on each). A Pages workflow needs `permissions: pages: write` and `id-token: write` and the `github-pages` environment. The Pages source must be set to "GitHub Actions" once, by hand; `gh api repos/<owner>/<repo>/pages` reports it as `build_type: workflow`. | https://docs.github.com/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages |
 
+## WebAssembly build without the workload (M1P)
+
+Probed on 2026-12-10 with SDK 10.0.405. A project with `Sdk="Microsoft.NET.Sdk.WebAssembly"` does
+not need `dotnet workload install wasm-tools`: restore pulls the runtime pack from NuGet and
+`dotnet publish` succeeds, logging "Publishing without optimizations" (no ahead-of-time
+compilation, no native relinking). The publish folder is about 12 MB including the `.br` and `.gz`
+twins of each file. This resolves the deferral in row 10 above; the workload is not installed.
+
 ## MI field lookups for M1 (2026-12-10)
 
 Read from the public `OIS100MI` program pages before the MockErp contract v0.2.0 was written.

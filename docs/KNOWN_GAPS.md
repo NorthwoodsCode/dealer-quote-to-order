@@ -3,6 +3,27 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After M1P
+
+- **The preview does not run the order chain or the LAKESIDE extension.** It checks PO, job name
+  and notes lengths and stores the order. A LAKESIDE buyer can submit without a job name in
+  preview; the full version enforces it. The labels say the submission is simulated.
+- **Lighthouse is not run by the tool.** Brandon runs it by hand against the published URL and the
+  scores go in `docs/walkthrough/M1P.md`.
+- **The live-URL gate items wait for publishing.** The Pages URL, the first green `pages.yml` run,
+  the phone check and the CI `preview` job cannot be confirmed before the first push and deploy.
+- **The Pages URL is not in the README yet.** It is added after the first publish. The QR code in
+  `docs/preview-qr.svg` encodes the URL the repository name implies and must be regenerated if the
+  published URL differs.
+- **The WebAssembly bundle is large and unoptimized.** Without the `wasm-tools` workload the
+  publish is not ahead-of-time compiled or size-trimmed (about 12 MB including compressed twins);
+  it loads only on the configurator and configured pricing, and is cached by the service worker.
+- **The preview specs were written without a preview build to run them against.** They are
+  typechecked and formatted; their first run is the gate run (`scripts/build-preview.sh`, then
+  `./test.sh --e2e-preview`).
+- **Preview data lives in one browser.** Orders, cart and session are in `localStorage`; clearing
+  site data or switching browsers starts again from `P-000001`.
+
 ## After M1
 
 - **The handler chain's two zones were not hand-written.** The spec reserves `HandlerBase.NextAsync`

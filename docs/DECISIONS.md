@@ -256,6 +256,44 @@ decisions that deserve a page.
   Playwright Chromium build (the one network step); `E2E_BROWSER_CHANNEL=chrome` runs the suite
   on the machine's installed Chrome instead, which is how the suite runs without a browser download.
 
+## Preview (M1P)
+
+The contract is `docs/PREVIEW_MODE.md`; the reasoning is ADR-0005.
+
+- **Backend seam as a `baseQuery` swap.** One `Backend.request(method, path, body)` interface,
+  chosen at build time by `VITE_BACKEND`; pages and generated types are untouched. Simplest place
+  that covers every call and keeps the `http` behaviour byte-for-byte.
+- **Hash router only in preview.** Pages has no rewrite rule; full mode keeps the browser router so
+  its URLs stay clean.
+- **Base path defaults to `/`; Pages sets `/<repository-name>/`.** The workflow derives it from
+  `github.event.repository.name`, so a rename or fork needs no edit.
+- **Price `source` value is `simulated`.** Added to the storefront contract in v0.3.0 and approved
+  by Brandon on 2026-12-10; one constant on each side.
+- **Order numbers are `P-000001` and up, kept per browser.** The `P-` prefix cannot be mistaken
+  for a `W-` order that reached the ERP mock.
+- **Simulated submission scope.** The preview validates PO (1 to 20 characters), job name (at most
+  30) and notes (at most 500), stores the order and writes one `Simulated` timeline event. The
+  handler chain and the LAKESIDE extension run only in full mode.
+- **Service worker strategy.** Hand-written; precache the shell, seed and assets; cache-first for
+  same-origin `GET`; navigations fall back to the cached `index.html`; `_framework/*` cached on
+  first use; `.br` and `.gz` twins are not precached.
+- **Parity fixture normalization.** Comparison drops `price.asOf` and `price.source` only; every
+  other field must be equal, in the Api test, the Domain test and the browser test.
+- **Lighthouse is run by hand** against the published URL, and the scores are recorded in the
+  walkthrough; the tool does not run it.
+- **The QR code dependency (`qrcode`, dev only) was approved on 2026-12-10.** `npm --prefix web run
+  qr` writes `docs/preview-qr.svg`.
+- **The footer commit hash comes from the workflow, not a manual dispatch.** `VITE_COMMIT` is the
+  first seven characters of `github.sha` on every deploy; this replaces the kickoff note that it
+  would be written by a manual workflow dispatch.
+- **Pages deploys on push to `main` touching `web/`, `src/Domain/`, `src/Edi/` or
+  `src/Domain.Wasm/`, and on manual dispatch.** The Pages trio of actions is pinned to the
+  versions in `docs/PLATFORM_NOTES.md` row 11.
+- **The `preview` CI job builds with the Pages base path** so the preview tests run against the
+  same URL shape that is published.
+- **Preview specs use hash routes** (`#/cart`) resolved against the base URL, and a preview-only
+  support module; the full-mode helpers are not changed.
+
 ## Decided at kickoff for later milestones
 
 Recorded from the kickoff review on 2026-12-10 so they are not re-decided; each gets its full
