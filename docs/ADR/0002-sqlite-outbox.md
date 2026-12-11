@@ -1,6 +1,6 @@
 # ADR-0002: SQLite outbox instead of a message broker
 
-Status: draft (M1, 2026-12-10). Finalized in M5.
+Status: draft (M1, 2026-12-10). Finalized in M5. M2 moved dispatch from the submit request to a background service with backoff, dead-letter and resumable steps (ADR-0007).
 
 ## Context
 

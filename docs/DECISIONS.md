@@ -357,3 +357,24 @@ entry when its milestone starts.
 - MockErp (M2): `_orders` returns batch heads and confirmed orders separately.
 - Handler chain (M1): transient handlers, a fresh chain per call.
 - Short tiers get an "M5-lite" polish pass instead of the full M5.
+
+## Hardening (M2)
+
+Defaults chosen where the brief left room; each is the simplest honest option.
+
+- Control routes `/health`, `/_chaos` and `/_reset` on the mock are exempt from chaos, so chaos can always be cleared when a token exists. The error rate applies to `/M3` calls only.
+- `timeoutAfterCommit` is one-shot and consumed only when Confirm succeeded, so the order exists when the 504 is sent.
+- The mock aborts the request when a latency wait is cancelled; the in-process test server otherwise answers an empty 200.
+- Reads: 800 ms total, 350 ms per attempt, two retries (three attempts, as `ErpRetryTests` already expected), exponential backoff from 50 ms with jitter, breaker at 50 percent over 10 s with at least 4 calls, open 5 s.
+- Writes: 3 s per attempt, 10 s total, never retried by the HTTP layer; the dispatcher owns write retries.
+- Price key is customer, ship-to, warehouse, product, UOM, currency, quantity; currency is the constant USD. A null ship-to means the customer's default. Cache TTL is `Pricing:CacheTtlSeconds`, default 30.
+- Order of answers: fresh cache, live, stale cache. Old price rows are deleted by the migration because they lack ship-to and warehouse.
+- Reset warms HOMETOWN and LAKESIDE at quantity 1 in the base UOM plus all availability, in one transaction with logging suppressed, then deletes the log again.
+- SQLite runs in WAL mode because the dispatcher and the log write concurrently.
+- Outbox defaults: poll 500 ms, 5 attempts, backoff 2 s doubling to 30 s with plus or minus 20 percent jitter, stale lock 60 s. Only unavailable failures count as attempts; a business error dead-letters at once.
+- The dispatcher claims a row with a conditional update and runs one row per scope.
+- Resume: look up by reference before creating a batch, adopt lines by `CUOR` equal to `<web order>/<line>`, read the batch status before repeating Confirm (status 22 adopts `MockConfirmedOrno`). Pre-fix mode (`Demo:NaiveRetry`) skips all of it, to reproduce RCA-001.
+- Retry route answers 409 for a Done row and for a Dispatching row that is not stale; 404 for an unknown id.
+- The integration log uses its own short-lived context, swallows its own failures, uses a random trace id without an Activity, and caps detail at 500 characters.
+- The migration turns `ConfirmSent` into a `Step` column and copies the batch number onto the row.
+- Test host only: `FailAfterErpCalls`, `LoseResponseOfErpCall`, `WithSettings`, and `ErpDown=false` also closes the breakers.

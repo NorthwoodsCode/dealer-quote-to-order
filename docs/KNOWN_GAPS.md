@@ -3,6 +3,20 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After M2 (backend)
+
+- **The ERP token fetch is outside the 800 ms read budget.** The token client has its own 5 s
+  timeout; a cold or expired token with a slow ERP makes the first read slow. Warm tokens are the
+  normal case.
+- **Chaos `down` also blocks `/oauth/token`.** As the mock contract says, so an Api with no cached
+  token cannot clear chaos or reset the ERP while it is down; the cached token usually covers it, and
+  otherwise the mock needs a restart (see the runbook).
+- **Reset pre-warms the price and availability caches.** 122 price rows and 61 availability rows are
+  fetched in one transaction after the ERP reset, which keeps the stale-on-error demo working on a
+  cold start and costs a few seconds per reset.
+- **Two Api hosts on one database both dispatch.** Rows are claimed atomically so nothing is sent
+  twice, but a second host races the first for work; the tests pause one.
+
 ## After M1P
 
 - **The preview does not run the order chain or the LAKESIDE extension.** It checks PO, job name
@@ -39,21 +53,9 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   the rules spec shows the two fire-rating violations in the UI, the other eight only at Domain and
   Api level; the order-flow spec submits the default door. Enough for the gate wording, thin for
   regression; widen when the configurator UI settles.
-- **Order dispatch runs inline in the submit request.** The outbox row is written, then dispatched
-  before the 202 is sent (the staged dispatcher rule in `docs/DECISIONS.md`). M2 moves dispatch to
-  a background service with retries, dead-lettering and the chaos controls; the per-line progress
-  and the `ConfirmSent` point of no return are already recorded so that move changes no handler.
-- **Pricing `source` is never `cache`.** M1 answers `live` or `stale`; the short TTL cache that
-  produces `cache` arrives with M2.
-- **No integration log table yet.** ERP calls are logged to the JSON console only; the table the
-  ops console reads lands in M2.
-- **MockErp has no chaos controls and no ship events.** `/_chaos` is M2, `/_events/ship` is M3.
+- **MockErp has no ship events.** `/_events/ship` is M3.
 - **Playwright runs on the machine's Chrome unless `setup.sh` has installed the bundled
   Chromium.** The suite needs all three services; it is not part of `test.sh`'s default run.
-- **A `Confirm` whose outcome is unknown stays pending.** When the ERP times out after
-  `ConfirmSent` was saved, the dispatcher does not resend `Confirm`; M2 adds the
-  `MockLstBatchHeadByRef` lookup that resolves it, and the same lookup covers a retried
-  `AddBatchHead` that created a second batch.
 - **The ERP token refresh at expiry is untested.** The mock's token lifetime is fixed at an hour;
   the 401 refresh path is tested instead.
 - **Order detail queries log an EF Core split-query advisory.** Several collections load in one

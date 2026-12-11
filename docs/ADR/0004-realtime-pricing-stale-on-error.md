@@ -1,6 +1,6 @@
 # ADR-0004: Real-time pricing with stale-on-error
 
-Status: draft (M1, 2026-12-10). Finalized in M5.
+Status: draft (M1, 2026-12-10). Finalized in M5. M2 added the short TTL cache (`source: cache`), the per-call time budgets and the ERP circuit breaker.
 
 ## Context
 
