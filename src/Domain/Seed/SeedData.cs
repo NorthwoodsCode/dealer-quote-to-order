@@ -1,8 +1,10 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using DealerQuoteToOrder.Domain.Catalog;
 using DealerQuoteToOrder.Domain.Customers;
 using DealerQuoteToOrder.Domain.Inventory;
+using DealerQuoteToOrder.Domain.Pricing;
 using DealerQuoteToOrder.Domain.Settings;
 using DealerQuoteToOrder.Domain.Users;
 
@@ -28,7 +30,10 @@ public static class SeedData
             Read<List<Customer>>("seed/customers.json"),
             Read<List<DemoUser>>("seed/users.json"),
             Read<List<Warehouse>>("seed/warehouses.json"),
-            Read<StorefrontSettings>("seed/settings.json"));
+            Read<StorefrontSettings>("seed/settings.json"),
+            Read<List<Product>>("seed/products.json"),
+            Read<List<ContractPrice>>("seed/prices.json"),
+            Read<List<StockLevel>>("seed/inventory.json"));
 
         Validate(snapshot);
         return snapshot;
@@ -44,7 +49,10 @@ public static class SeedData
             ?? throw new InvalidDataException($"Embedded seed resource '{resourceName}' is empty.");
     }
 
-    private static void Validate(SeedSnapshot snapshot)
+    /// <summary>Checks the snapshot for contradictions between its parts.</summary>
+    /// <param name="snapshot">The snapshot to check.</param>
+    /// <exception cref="InvalidDataException">The data contradicts itself.</exception>
+    public static void Validate(SeedSnapshot snapshot)
     {
         HashSet<string> customerIds = [];
         HashSet<string> shipToIds = [];
@@ -94,6 +102,71 @@ public static class SeedData
         if (snapshot.Warehouses.Select(warehouse => warehouse.Id).Distinct().Count() != snapshot.Warehouses.Count)
         {
             throw new InvalidDataException("Warehouse ids must be unique.");
+        }
+
+        ValidateCatalog(snapshot, customerIds);
+    }
+
+    private static void ValidateCatalog(SeedSnapshot snapshot, HashSet<string> customerIds)
+    {
+        HashSet<string> productIds = [];
+        foreach (Product product in snapshot.Products)
+        {
+            if (!productIds.Add(product.Id))
+            {
+                throw new InvalidDataException($"Product id '{product.Id}' appears more than once.");
+            }
+
+            if (product.Units.Select(unit => unit.Uom).Distinct().Count() != product.Units.Count)
+            {
+                throw new InvalidDataException($"Product '{product.Id}' lists a unit more than once.");
+            }
+
+            if (!product.Units.Any(unit => unit.Uom == product.BaseUom && unit.Factor == 1))
+            {
+                throw new InvalidDataException($"Product '{product.Id}' has no base unit '{product.BaseUom}' with factor 1.");
+            }
+        }
+
+        HashSet<(string CustomerId, string ProductId)> priced = [];
+        foreach (ContractPrice price in snapshot.Prices)
+        {
+            if (!productIds.Contains(price.ProductId))
+            {
+                throw new InvalidDataException($"Price references unknown product '{price.ProductId}'.");
+            }
+
+            if (!customerIds.Contains(price.CustomerId))
+            {
+                throw new InvalidDataException($"Price references unknown customer '{price.CustomerId}'.");
+            }
+
+            priced.Add((price.CustomerId, price.ProductId));
+        }
+
+        foreach (string productId in productIds)
+        {
+            foreach (string customerId in customerIds)
+            {
+                if (!priced.Contains((customerId, productId)))
+                {
+                    throw new InvalidDataException($"Product '{productId}' has no price for customer '{customerId}'.");
+                }
+            }
+        }
+
+        HashSet<string> warehouseIds = snapshot.Warehouses.Select(warehouse => warehouse.Id).ToHashSet();
+        foreach (StockLevel level in snapshot.Inventory)
+        {
+            if (!productIds.Contains(level.ProductId))
+            {
+                throw new InvalidDataException($"Inventory references unknown product '{level.ProductId}'.");
+            }
+
+            if (!warehouseIds.Contains(level.WarehouseId))
+            {
+                throw new InvalidDataException($"Inventory references unknown warehouse '{level.WarehouseId}'.");
+            }
         }
     }
 }

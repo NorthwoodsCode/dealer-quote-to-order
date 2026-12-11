@@ -1,0 +1,902 @@
+[
+ {
+  "productId": "DR-ST-36-80-6P",
+  "warehouseId": "WI1",
+  "quantity": 57
+ },
+ {
+  "productId": "DR-ST-36-80-6P",
+  "warehouseId": "MN1",
+  "quantity": 110
+ },
+ {
+  "productId": "DR-ST-36-80-6P",
+  "warehouseId": "PA1",
+  "quantity": 163
+ },
+ {
+  "productId": "DR-ST-36-80-HL",
+  "warehouseId": "WI1",
+  "quantity": 94
+ },
+ {
+  "productId": "DR-ST-36-80-HL",
+  "warehouseId": "MN1",
+  "quantity": 147
+ },
+ {
+  "productId": "DR-ST-36-80-HL",
+  "warehouseId": "PA1",
+  "quantity": 20
+ },
+ {
+  "productId": "DR-ST-32-80-6P",
+  "warehouseId": "WI1",
+  "quantity": 131
+ },
+ {
+  "productId": "DR-ST-32-80-6P",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "DR-ST-32-80-6P",
+  "warehouseId": "PA1",
+  "quantity": 57
+ },
+ {
+  "productId": "DR-ST-32-80-HL",
+  "warehouseId": "WI1",
+  "quantity": 168
+ },
+ {
+  "productId": "DR-ST-32-80-HL",
+  "warehouseId": "MN1",
+  "quantity": 41
+ },
+ {
+  "productId": "DR-ST-32-80-HL",
+  "warehouseId": "PA1",
+  "quantity": 94
+ },
+ {
+  "productId": "DR-FG-36-80-6P",
+  "warehouseId": "WI1",
+  "quantity": 25
+ },
+ {
+  "productId": "DR-FG-36-80-6P",
+  "warehouseId": "MN1",
+  "quantity": 78
+ },
+ {
+  "productId": "DR-FG-36-80-6P",
+  "warehouseId": "PA1",
+  "quantity": 0
+ },
+ {
+  "productId": "DR-FG-36-80-HL",
+  "warehouseId": "WI1",
+  "quantity": 62
+ },
+ {
+  "productId": "DR-FG-36-80-HL",
+  "warehouseId": "MN1",
+  "quantity": 115
+ },
+ {
+  "productId": "DR-FG-36-80-HL",
+  "warehouseId": "PA1",
+  "quantity": 168
+ },
+ {
+  "productId": "DR-FG-32-80-6P",
+  "warehouseId": "WI1",
+  "quantity": 99
+ },
+ {
+  "productId": "DR-FG-32-80-6P",
+  "warehouseId": "MN1",
+  "quantity": 152
+ },
+ {
+  "productId": "DR-FG-32-80-6P",
+  "warehouseId": "PA1",
+  "quantity": 25
+ },
+ {
+  "productId": "DR-FG-32-80-HL",
+  "warehouseId": "WI1",
+  "quantity": 0
+ },
+ {
+  "productId": "DR-FG-32-80-HL",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "DR-FG-32-80-HL",
+  "warehouseId": "PA1",
+  "quantity": 0
+ },
+ {
+  "productId": "LAP-8-PINE",
+  "warehouseId": "WI1",
+  "quantity": 173
+ },
+ {
+  "productId": "LAP-8-PINE",
+  "warehouseId": "MN1",
+  "quantity": 46
+ },
+ {
+  "productId": "LAP-8-PINE",
+  "warehouseId": "PA1",
+  "quantity": 99
+ },
+ {
+  "productId": "LAP-8-SLATE",
+  "warehouseId": "WI1",
+  "quantity": 30
+ },
+ {
+  "productId": "LAP-8-SLATE",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "LAP-8-SLATE",
+  "warehouseId": "PA1",
+  "quantity": 136
+ },
+ {
+  "productId": "LAP-8-BIRCH",
+  "warehouseId": "WI1",
+  "quantity": 67
+ },
+ {
+  "productId": "LAP-8-BIRCH",
+  "warehouseId": "MN1",
+  "quantity": 120
+ },
+ {
+  "productId": "LAP-8-BIRCH",
+  "warehouseId": "PA1",
+  "quantity": 173
+ },
+ {
+  "productId": "TRIMBD-1X4-PN",
+  "warehouseId": "WI1",
+  "quantity": 104
+ },
+ {
+  "productId": "TRIMBD-1X4-PN",
+  "warehouseId": "MN1",
+  "quantity": 157
+ },
+ {
+  "productId": "TRIMBD-1X4-PN",
+  "warehouseId": "PA1",
+  "quantity": 30
+ },
+ {
+  "productId": "TRIMBD-1X6-PN",
+  "warehouseId": "WI1",
+  "quantity": 141
+ },
+ {
+  "productId": "TRIMBD-1X6-PN",
+  "warehouseId": "MN1",
+  "quantity": 194
+ },
+ {
+  "productId": "TRIMBD-1X6-PN",
+  "warehouseId": "PA1",
+  "quantity": 67
+ },
+ {
+  "productId": "STARTER-STRIP",
+  "warehouseId": "WI1",
+  "quantity": 178
+ },
+ {
+  "productId": "STARTER-STRIP",
+  "warehouseId": "MN1",
+  "quantity": 51
+ },
+ {
+  "productId": "STARTER-STRIP",
+  "warehouseId": "PA1",
+  "quantity": 104
+ },
+ {
+  "productId": "CORNER-POST-OS",
+  "warehouseId": "WI1",
+  "quantity": 35
+ },
+ {
+  "productId": "CORNER-POST-OS",
+  "warehouseId": "MN1",
+  "quantity": 88
+ },
+ {
+  "productId": "CORNER-POST-OS",
+  "warehouseId": "PA1",
+  "quantity": 141
+ },
+ {
+  "productId": "CORNER-POST-IS",
+  "warehouseId": "WI1",
+  "quantity": 72
+ },
+ {
+  "productId": "CORNER-POST-IS",
+  "warehouseId": "MN1",
+  "quantity": 125
+ },
+ {
+  "productId": "CORNER-POST-IS",
+  "warehouseId": "PA1",
+  "quantity": 0
+ },
+ {
+  "productId": "CASING-2-PINE",
+  "warehouseId": "WI1",
+  "quantity": 109
+ },
+ {
+  "productId": "CASING-2-PINE",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "CASING-2-PINE",
+  "warehouseId": "PA1",
+  "quantity": 35
+ },
+ {
+  "productId": "CASING-3-PINE",
+  "warehouseId": "WI1",
+  "quantity": 146
+ },
+ {
+  "productId": "CASING-3-PINE",
+  "warehouseId": "MN1",
+  "quantity": 199
+ },
+ {
+  "productId": "CASING-3-PINE",
+  "warehouseId": "PA1",
+  "quantity": 72
+ },
+ {
+  "productId": "BRKMOLD-PINE",
+  "warehouseId": "WI1",
+  "quantity": 183
+ },
+ {
+  "productId": "BRKMOLD-PINE",
+  "warehouseId": "MN1",
+  "quantity": 56
+ },
+ {
+  "productId": "BRKMOLD-PINE",
+  "warehouseId": "PA1",
+  "quantity": 109
+ },
+ {
+  "productId": "MULLPOST-3",
+  "warehouseId": "WI1",
+  "quantity": 40
+ },
+ {
+  "productId": "MULLPOST-3",
+  "warehouseId": "MN1",
+  "quantity": 93
+ },
+ {
+  "productId": "MULLPOST-3",
+  "warehouseId": "PA1",
+  "quantity": 146
+ },
+ {
+  "productId": "SILLNOSE-36",
+  "warehouseId": "WI1",
+  "quantity": 77
+ },
+ {
+  "productId": "SILLNOSE-36",
+  "warehouseId": "MN1",
+  "quantity": 130
+ },
+ {
+  "productId": "SILLNOSE-36",
+  "warehouseId": "PA1",
+  "quantity": 183
+ },
+ {
+  "productId": "SILLNOSE-48",
+  "warehouseId": "WI1",
+  "quantity": 114
+ },
+ {
+  "productId": "SILLNOSE-48",
+  "warehouseId": "MN1",
+  "quantity": 167
+ },
+ {
+  "productId": "SILLNOSE-48",
+  "warehouseId": "PA1",
+  "quantity": 40
+ },
+ {
+  "productId": "SLAB-ST-30-80",
+  "warehouseId": "WI1",
+  "quantity": 151
+ },
+ {
+  "productId": "SLAB-ST-30-80",
+  "warehouseId": "MN1",
+  "quantity": 24
+ },
+ {
+  "productId": "SLAB-ST-30-80",
+  "warehouseId": "PA1",
+  "quantity": 77
+ },
+ {
+  "productId": "SLAB-ST-30-96",
+  "warehouseId": "WI1",
+  "quantity": 188
+ },
+ {
+  "productId": "SLAB-ST-30-96",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "SLAB-ST-30-96",
+  "warehouseId": "PA1",
+  "quantity": 114
+ },
+ {
+  "productId": "SLAB-ST-32-80",
+  "warehouseId": "WI1",
+  "quantity": 45
+ },
+ {
+  "productId": "SLAB-ST-32-80",
+  "warehouseId": "MN1",
+  "quantity": 98
+ },
+ {
+  "productId": "SLAB-ST-32-80",
+  "warehouseId": "PA1",
+  "quantity": 151
+ },
+ {
+  "productId": "SLAB-ST-32-96",
+  "warehouseId": "WI1",
+  "quantity": 82
+ },
+ {
+  "productId": "SLAB-ST-32-96",
+  "warehouseId": "MN1",
+  "quantity": 135
+ },
+ {
+  "productId": "SLAB-ST-32-96",
+  "warehouseId": "PA1",
+  "quantity": 188
+ },
+ {
+  "productId": "SLAB-ST-34-80",
+  "warehouseId": "WI1",
+  "quantity": 119
+ },
+ {
+  "productId": "SLAB-ST-34-80",
+  "warehouseId": "MN1",
+  "quantity": 172
+ },
+ {
+  "productId": "SLAB-ST-34-80",
+  "warehouseId": "PA1",
+  "quantity": 0
+ },
+ {
+  "productId": "SLAB-ST-34-96",
+  "warehouseId": "WI1",
+  "quantity": 156
+ },
+ {
+  "productId": "SLAB-ST-34-96",
+  "warehouseId": "MN1",
+  "quantity": 29
+ },
+ {
+  "productId": "SLAB-ST-34-96",
+  "warehouseId": "PA1",
+  "quantity": 82
+ },
+ {
+  "productId": "SLAB-ST-36-80",
+  "warehouseId": "WI1",
+  "quantity": 193
+ },
+ {
+  "productId": "SLAB-ST-36-80",
+  "warehouseId": "MN1",
+  "quantity": 66
+ },
+ {
+  "productId": "SLAB-ST-36-80",
+  "warehouseId": "PA1",
+  "quantity": 119
+ },
+ {
+  "productId": "SLAB-ST-36-96",
+  "warehouseId": "WI1",
+  "quantity": 50
+ },
+ {
+  "productId": "SLAB-ST-36-96",
+  "warehouseId": "MN1",
+  "quantity": 103
+ },
+ {
+  "productId": "SLAB-ST-36-96",
+  "warehouseId": "PA1",
+  "quantity": 156
+ },
+ {
+  "productId": "SLAB-FG-30-80",
+  "warehouseId": "WI1",
+  "quantity": 87
+ },
+ {
+  "productId": "SLAB-FG-30-80",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "SLAB-FG-30-80",
+  "warehouseId": "PA1",
+  "quantity": 193
+ },
+ {
+  "productId": "SLAB-FG-30-96",
+  "warehouseId": "WI1",
+  "quantity": 124
+ },
+ {
+  "productId": "SLAB-FG-30-96",
+  "warehouseId": "MN1",
+  "quantity": 177
+ },
+ {
+  "productId": "SLAB-FG-30-96",
+  "warehouseId": "PA1",
+  "quantity": 50
+ },
+ {
+  "productId": "SLAB-FG-32-80",
+  "warehouseId": "WI1",
+  "quantity": 161
+ },
+ {
+  "productId": "SLAB-FG-32-80",
+  "warehouseId": "MN1",
+  "quantity": 34
+ },
+ {
+  "productId": "SLAB-FG-32-80",
+  "warehouseId": "PA1",
+  "quantity": 87
+ },
+ {
+  "productId": "SLAB-FG-32-96",
+  "warehouseId": "WI1",
+  "quantity": 198
+ },
+ {
+  "productId": "SLAB-FG-32-96",
+  "warehouseId": "MN1",
+  "quantity": 71
+ },
+ {
+  "productId": "SLAB-FG-32-96",
+  "warehouseId": "PA1",
+  "quantity": 124
+ },
+ {
+  "productId": "SLAB-FG-34-80",
+  "warehouseId": "WI1",
+  "quantity": 55
+ },
+ {
+  "productId": "SLAB-FG-34-80",
+  "warehouseId": "MN1",
+  "quantity": 108
+ },
+ {
+  "productId": "SLAB-FG-34-80",
+  "warehouseId": "PA1",
+  "quantity": 161
+ },
+ {
+  "productId": "SLAB-FG-34-96",
+  "warehouseId": "WI1",
+  "quantity": 92
+ },
+ {
+  "productId": "SLAB-FG-34-96",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "SLAB-FG-34-96",
+  "warehouseId": "PA1",
+  "quantity": 0
+ },
+ {
+  "productId": "SLAB-FG-36-80",
+  "warehouseId": "WI1",
+  "quantity": 129
+ },
+ {
+  "productId": "SLAB-FG-36-80",
+  "warehouseId": "MN1",
+  "quantity": 182
+ },
+ {
+  "productId": "SLAB-FG-36-80",
+  "warehouseId": "PA1",
+  "quantity": 55
+ },
+ {
+  "productId": "SLAB-FG-36-96",
+  "warehouseId": "WI1",
+  "quantity": 166
+ },
+ {
+  "productId": "SLAB-FG-36-96",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "SLAB-FG-36-96",
+  "warehouseId": "PA1",
+  "quantity": 0
+ },
+ {
+  "productId": "FRAME-4916",
+  "warehouseId": "WI1",
+  "quantity": 23
+ },
+ {
+  "productId": "FRAME-4916",
+  "warehouseId": "MN1",
+  "quantity": 76
+ },
+ {
+  "productId": "FRAME-4916",
+  "warehouseId": "PA1",
+  "quantity": 129
+ },
+ {
+  "productId": "FRAME-6916",
+  "warehouseId": "WI1",
+  "quantity": 60
+ },
+ {
+  "productId": "FRAME-6916",
+  "warehouseId": "MN1",
+  "quantity": 113
+ },
+ {
+  "productId": "FRAME-6916",
+  "warehouseId": "PA1",
+  "quantity": 166
+ },
+ {
+  "productId": "HINGE-STD-3",
+  "warehouseId": "WI1",
+  "quantity": 97
+ },
+ {
+  "productId": "HINGE-STD-3",
+  "warehouseId": "MN1",
+  "quantity": 150
+ },
+ {
+  "productId": "HINGE-STD-3",
+  "warehouseId": "PA1",
+  "quantity": 23
+ },
+ {
+  "productId": "HINGE-SPR-3",
+  "warehouseId": "WI1",
+  "quantity": 134
+ },
+ {
+  "productId": "HINGE-SPR-3",
+  "warehouseId": "MN1",
+  "quantity": 187
+ },
+ {
+  "productId": "HINGE-SPR-3",
+  "warehouseId": "PA1",
+  "quantity": 60
+ },
+ {
+  "productId": "BORE-SGL",
+  "warehouseId": "WI1",
+  "quantity": 171
+ },
+ {
+  "productId": "BORE-SGL",
+  "warehouseId": "MN1",
+  "quantity": 44
+ },
+ {
+  "productId": "BORE-SGL",
+  "warehouseId": "PA1",
+  "quantity": 97
+ },
+ {
+  "productId": "BORE-DBL",
+  "warehouseId": "WI1",
+  "quantity": 28
+ },
+ {
+  "productId": "BORE-DBL",
+  "warehouseId": "MN1",
+  "quantity": 81
+ },
+ {
+  "productId": "BORE-DBL",
+  "warehouseId": "PA1",
+  "quantity": 134
+ },
+ {
+  "productId": "GLS-HALF",
+  "warehouseId": "WI1",
+  "quantity": 65
+ },
+ {
+  "productId": "GLS-HALF",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "GLS-HALF",
+  "warehouseId": "PA1",
+  "quantity": 171
+ },
+ {
+  "productId": "GLS-FULL",
+  "warehouseId": "WI1",
+  "quantity": 102
+ },
+ {
+  "productId": "GLS-FULL",
+  "warehouseId": "MN1",
+  "quantity": 155
+ },
+ {
+  "productId": "GLS-FULL",
+  "warehouseId": "PA1",
+  "quantity": 28
+ },
+ {
+  "productId": "GLS-DECOR",
+  "warehouseId": "WI1",
+  "quantity": 139
+ },
+ {
+  "productId": "GLS-DECOR",
+  "warehouseId": "MN1",
+  "quantity": 192
+ },
+ {
+  "productId": "GLS-DECOR",
+  "warehouseId": "PA1",
+  "quantity": 65
+ },
+ {
+  "productId": "SIDELITE-12",
+  "warehouseId": "WI1",
+  "quantity": 176
+ },
+ {
+  "productId": "SIDELITE-12",
+  "warehouseId": "MN1",
+  "quantity": 49
+ },
+ {
+  "productId": "SIDELITE-12",
+  "warehouseId": "PA1",
+  "quantity": 102
+ },
+ {
+  "productId": "SIDELITE-14",
+  "warehouseId": "WI1",
+  "quantity": 33
+ },
+ {
+  "productId": "SIDELITE-14",
+  "warehouseId": "MN1",
+  "quantity": 86
+ },
+ {
+  "productId": "SIDELITE-14",
+  "warehouseId": "PA1",
+  "quantity": 0
+ },
+ {
+  "productId": "TRANSOM-14",
+  "warehouseId": "WI1",
+  "quantity": 70
+ },
+ {
+  "productId": "TRANSOM-14",
+  "warehouseId": "MN1",
+  "quantity": 123
+ },
+ {
+  "productId": "TRANSOM-14",
+  "warehouseId": "PA1",
+  "quantity": 176
+ },
+ {
+  "productId": "BRICKMOLD-SET",
+  "warehouseId": "WI1",
+  "quantity": 107
+ },
+ {
+  "productId": "BRICKMOLD-SET",
+  "warehouseId": "MN1",
+  "quantity": 160
+ },
+ {
+  "productId": "BRICKMOLD-SET",
+  "warehouseId": "PA1",
+  "quantity": 33
+ },
+ {
+  "productId": "FINISH-PAINT",
+  "warehouseId": "WI1",
+  "quantity": 144
+ },
+ {
+  "productId": "FINISH-PAINT",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "FINISH-PAINT",
+  "warehouseId": "PA1",
+  "quantity": 70
+ },
+ {
+  "productId": "FINISH-STAIN",
+  "warehouseId": "WI1",
+  "quantity": 181
+ },
+ {
+  "productId": "FINISH-STAIN",
+  "warehouseId": "MN1",
+  "quantity": 54
+ },
+ {
+  "productId": "FINISH-STAIN",
+  "warehouseId": "PA1",
+  "quantity": 107
+ },
+ {
+  "productId": "FIRE-20-KIT",
+  "warehouseId": "WI1",
+  "quantity": 38
+ },
+ {
+  "productId": "FIRE-20-KIT",
+  "warehouseId": "MN1",
+  "quantity": 91
+ },
+ {
+  "productId": "FIRE-20-KIT",
+  "warehouseId": "PA1",
+  "quantity": 144
+ },
+ {
+  "productId": "WSTRIP-SET",
+  "warehouseId": "WI1",
+  "quantity": 75
+ },
+ {
+  "productId": "WSTRIP-SET",
+  "warehouseId": "MN1",
+  "quantity": 128
+ },
+ {
+  "productId": "WSTRIP-SET",
+  "warehouseId": "PA1",
+  "quantity": 181
+ },
+ {
+  "productId": "SILL-ADJ",
+  "warehouseId": "WI1",
+  "quantity": 112
+ },
+ {
+  "productId": "SILL-ADJ",
+  "warehouseId": "MN1",
+  "quantity": 165
+ },
+ {
+  "productId": "SILL-ADJ",
+  "warehouseId": "PA1",
+  "quantity": 38
+ },
+ {
+  "productId": "LOCKSET-SATIN",
+  "warehouseId": "WI1",
+  "quantity": 149
+ },
+ {
+  "productId": "LOCKSET-SATIN",
+  "warehouseId": "MN1",
+  "quantity": 22
+ },
+ {
+  "productId": "LOCKSET-SATIN",
+  "warehouseId": "PA1",
+  "quantity": 75
+ },
+ {
+  "productId": "WEATHERSTRIP-CT",
+  "warehouseId": "WI1",
+  "quantity": 186
+ },
+ {
+  "productId": "WEATHERSTRIP-CT",
+  "warehouseId": "MN1",
+  "quantity": 59
+ },
+ {
+  "productId": "WEATHERSTRIP-CT",
+  "warehouseId": "PA1",
+  "quantity": 112
+ },
+ {
+  "productId": "CAULK-WHITE",
+  "warehouseId": "WI1",
+  "quantity": 43
+ },
+ {
+  "productId": "CAULK-WHITE",
+  "warehouseId": "MN1",
+  "quantity": 0
+ },
+ {
+  "productId": "CAULK-WHITE",
+  "warehouseId": "PA1",
+  "quantity": 149
+ },
+ {
+  "productId": "SCREW-DECK-PK",
+  "warehouseId": "WI1",
+  "quantity": 80
+ },
+ {
+  "productId": "SCREW-DECK-PK",
+  "warehouseId": "MN1",
+  "quantity": 133
+ },
+ {
+  "productId": "SCREW-DECK-PK",
+  "warehouseId": "PA1",
+  "quantity": 0
+ }
+]

@@ -1,0 +1,1386 @@
+[
+ {
+  "id": "ENTRY-DOOR-SYS",
+  "name": "Entry Door System (configurable)",
+  "category": "EntryDoors",
+  "description": "A made-to-order entry door system configured option by option.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": true,
+  "configuratorModel": "entry-door",
+  "attributes": {
+   "material": "steel or fiberglass",
+   "configurable": "yes"
+  }
+ },
+ {
+  "id": "DR-ST-36-80-6P",
+  "name": "Steel Entry Door 36 x 80 Six-Panel",
+  "category": "EntryDoors",
+  "description": "A prehung steel entry door, 36 by 80 inches, six-panel style.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "36",
+   "height": "80",
+   "style": "six-panel",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "DR-ST-36-80-HL",
+  "name": "Steel Entry Door 36 x 80 Half-Lite",
+  "category": "EntryDoors",
+  "description": "A prehung steel entry door, 36 by 80 inches, half-lite style.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "36",
+   "height": "80",
+   "style": "half-lite",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "DR-ST-32-80-6P",
+  "name": "Steel Entry Door 32 x 80 Six-Panel",
+  "category": "EntryDoors",
+  "description": "A prehung steel entry door, 32 by 80 inches, six-panel style.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "32",
+   "height": "80",
+   "style": "six-panel",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "DR-ST-32-80-HL",
+  "name": "Steel Entry Door 32 x 80 Half-Lite",
+  "category": "EntryDoors",
+  "description": "A prehung steel entry door, 32 by 80 inches, half-lite style.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "32",
+   "height": "80",
+   "style": "half-lite",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "DR-FG-36-80-6P",
+  "name": "Fiberglass Entry Door 36 x 80 Six-Panel",
+  "category": "EntryDoors",
+  "description": "A prehung fiberglass entry door, 36 by 80 inches, six-panel style.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "36",
+   "height": "80",
+   "style": "six-panel",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "DR-FG-36-80-HL",
+  "name": "Fiberglass Entry Door 36 x 80 Half-Lite",
+  "category": "EntryDoors",
+  "description": "A prehung fiberglass entry door, 36 by 80 inches, half-lite style.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "36",
+   "height": "80",
+   "style": "half-lite",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "DR-FG-32-80-6P",
+  "name": "Fiberglass Entry Door 32 x 80 Six-Panel",
+  "category": "EntryDoors",
+  "description": "A prehung fiberglass entry door, 32 by 80 inches, six-panel style.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "32",
+   "height": "80",
+   "style": "six-panel",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "DR-FG-32-80-HL",
+  "name": "Fiberglass Entry Door 32 x 80 Half-Lite",
+  "category": "EntryDoors",
+  "description": "A prehung fiberglass entry door, 32 by 80 inches, half-lite style.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "32",
+   "height": "80",
+   "style": "half-lite",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "LAP-8-PINE",
+  "name": "Lap Siding Panel 8in Pine",
+  "category": "Siding",
+  "description": "A twelve-foot lap siding panel with an 8 inch reveal in Pine.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Pine",
+   "reveal": "8 in",
+   "length": "12 ft"
+  }
+ },
+ {
+  "id": "LAP-8-SLATE",
+  "name": "Lap Siding Panel 8in Slate",
+  "category": "Siding",
+  "description": "A twelve-foot lap siding panel with an 8 inch reveal in Slate.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Slate",
+   "reveal": "8 in",
+   "length": "12 ft"
+  }
+ },
+ {
+  "id": "LAP-8-BIRCH",
+  "name": "Lap Siding Panel 8in Birch",
+  "category": "Siding",
+  "description": "A twelve-foot lap siding panel with an 8 inch reveal in Birch.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Birch",
+   "reveal": "8 in",
+   "length": "12 ft"
+  }
+ },
+ {
+  "id": "TRIMBD-1X4-PN",
+  "name": "Trim Board 1x4 Pine",
+  "category": "Siding",
+  "description": "A ten-foot primed trim board, one by four.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Pine",
+   "size": "1x4",
+   "length": "10 ft"
+  }
+ },
+ {
+  "id": "TRIMBD-1X6-PN",
+  "name": "Trim Board 1x6 Pine",
+  "category": "Siding",
+  "description": "A ten-foot primed trim board, one by six.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Pine",
+   "size": "1x6",
+   "length": "10 ft"
+  }
+ },
+ {
+  "id": "STARTER-STRIP",
+  "name": "Starter Strip",
+  "category": "Siding",
+  "description": "A ten-foot starter strip for the first siding course.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Slate",
+   "length": "10 ft"
+  }
+ },
+ {
+  "id": "CORNER-POST-OS",
+  "name": "Outside Corner Post",
+  "category": "Siding",
+  "description": "A ten-foot outside corner post for lap siding.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Slate",
+   "type": "outside"
+  }
+ },
+ {
+  "id": "CORNER-POST-IS",
+  "name": "Inside Corner Post",
+  "category": "Siding",
+  "description": "A ten-foot inside corner post for lap siding.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Slate",
+   "type": "inside"
+  }
+ },
+ {
+  "id": "CASING-2-PINE",
+  "name": "Door Casing 2in Pine",
+  "category": "Trim",
+  "description": "A seven-foot pine casing, two inches wide.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Pine",
+   "width": "2 in"
+  }
+ },
+ {
+  "id": "CASING-3-PINE",
+  "name": "Door Casing 3in Pine",
+  "category": "Trim",
+  "description": "A seven-foot pine casing, three inches wide.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Pine",
+   "width": "3 in"
+  }
+ },
+ {
+  "id": "BRKMOLD-PINE",
+  "name": "Brick Mold Stock Pine",
+  "category": "Trim",
+  "description": "Eight-foot pine brick mold stock sold by the stick.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Pine",
+   "length": "8 ft"
+  }
+ },
+ {
+  "id": "MULLPOST-3",
+  "name": "Mull Post 3in",
+  "category": "Trim",
+  "description": "A three-inch mull post for joining units.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Birch",
+   "width": "3 in"
+  }
+ },
+ {
+  "id": "SILLNOSE-36",
+  "name": "Sill Nosing 36in",
+  "category": "Trim",
+  "description": "A thirty-six inch sill nosing in primed pine.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Pine",
+   "length": "36 in"
+  }
+ },
+ {
+  "id": "SILLNOSE-48",
+  "name": "Sill Nosing 48in",
+  "category": "Trim",
+  "description": "A forty-eight inch sill nosing in primed pine.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "color": "Pine",
+   "length": "48 in"
+  }
+ },
+ {
+  "id": "SLAB-ST-30-80",
+  "name": "Steel Door Slab 30 x 80",
+  "category": "Accessories",
+  "description": "A steel door slab, 30 by 80 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "30",
+   "height": "80",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-ST-30-96",
+  "name": "Steel Door Slab 30 x 96",
+  "category": "Accessories",
+  "description": "A steel door slab, 30 by 96 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "30",
+   "height": "96",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-ST-32-80",
+  "name": "Steel Door Slab 32 x 80",
+  "category": "Accessories",
+  "description": "A steel door slab, 32 by 80 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "32",
+   "height": "80",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-ST-32-96",
+  "name": "Steel Door Slab 32 x 96",
+  "category": "Accessories",
+  "description": "A steel door slab, 32 by 96 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "32",
+   "height": "96",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-ST-34-80",
+  "name": "Steel Door Slab 34 x 80",
+  "category": "Accessories",
+  "description": "A steel door slab, 34 by 80 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "34",
+   "height": "80",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-ST-34-96",
+  "name": "Steel Door Slab 34 x 96",
+  "category": "Accessories",
+  "description": "A steel door slab, 34 by 96 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "34",
+   "height": "96",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-ST-36-80",
+  "name": "Steel Door Slab 36 x 80",
+  "category": "Accessories",
+  "description": "A steel door slab, 36 by 80 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "36",
+   "height": "80",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-ST-36-96",
+  "name": "Steel Door Slab 36 x 96",
+  "category": "Accessories",
+  "description": "A steel door slab, 36 by 96 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "steel",
+   "width": "36",
+   "height": "96",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-FG-30-80",
+  "name": "Fiberglass Door Slab 30 x 80",
+  "category": "Accessories",
+  "description": "A fiberglass door slab, 30 by 80 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "30",
+   "height": "80",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-FG-30-96",
+  "name": "Fiberglass Door Slab 30 x 96",
+  "category": "Accessories",
+  "description": "A fiberglass door slab, 30 by 96 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "30",
+   "height": "96",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-FG-32-80",
+  "name": "Fiberglass Door Slab 32 x 80",
+  "category": "Accessories",
+  "description": "A fiberglass door slab, 32 by 80 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "32",
+   "height": "80",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-FG-32-96",
+  "name": "Fiberglass Door Slab 32 x 96",
+  "category": "Accessories",
+  "description": "A fiberglass door slab, 32 by 96 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "32",
+   "height": "96",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-FG-34-80",
+  "name": "Fiberglass Door Slab 34 x 80",
+  "category": "Accessories",
+  "description": "A fiberglass door slab, 34 by 80 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "34",
+   "height": "80",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-FG-34-96",
+  "name": "Fiberglass Door Slab 34 x 96",
+  "category": "Accessories",
+  "description": "A fiberglass door slab, 34 by 96 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "34",
+   "height": "96",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-FG-36-80",
+  "name": "Fiberglass Door Slab 36 x 80",
+  "category": "Accessories",
+  "description": "A fiberglass door slab, 36 by 80 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "36",
+   "height": "80",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "SLAB-FG-36-96",
+  "name": "Fiberglass Door Slab 36 x 96",
+  "category": "Accessories",
+  "description": "A fiberglass door slab, 36 by 96 inches, for the entry door system.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "material": "fiberglass",
+   "width": "36",
+   "height": "96",
+   "finish": "primed"
+  }
+ },
+ {
+  "id": "FRAME-4916",
+  "name": "Door Frame Kit 4-9/16in",
+  "category": "Accessories",
+  "description": "A jamb and frame kit for a 4-9/16 inch wall.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "FRAME-6916",
+  "name": "Door Frame Kit 6-9/16in",
+  "category": "Accessories",
+  "description": "A jamb and frame kit for a 6-9/16 inch wall.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "HINGE-STD-3",
+  "name": "Standard Hinge Kit",
+  "category": "Accessories",
+  "description": "A three-hinge kit with standard hinges.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "HINGE-SPR-3",
+  "name": "Spring Hinge Kit",
+  "category": "Accessories",
+  "description": "A three-hinge kit with self-closing spring hinges.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "BORE-SGL",
+  "name": "Single Bore Prep",
+  "category": "Accessories",
+  "description": "Lock preparation for a single bore.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "BORE-DBL",
+  "name": "Double Bore Prep",
+  "category": "Accessories",
+  "description": "Lock preparation for a double bore.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "GLS-HALF",
+  "name": "Half-Lite Glass Insert",
+  "category": "Accessories",
+  "description": "An insulated half-lite glass insert with trim.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "GLS-FULL",
+  "name": "Full-Lite Glass Insert",
+  "category": "Accessories",
+  "description": "An insulated full-lite glass insert with trim.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "GLS-DECOR",
+  "name": "Decorative Glass Insert",
+  "category": "Accessories",
+  "description": "A decorative patterned glass insert with trim.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "SIDELITE-12",
+  "name": "Sidelite Panel 12in",
+  "category": "Accessories",
+  "description": "A twelve-inch glazed sidelite panel.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "SIDELITE-14",
+  "name": "Sidelite Panel 14in",
+  "category": "Accessories",
+  "description": "A fourteen-inch glazed sidelite panel.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "TRANSOM-14",
+  "name": "Transom 14in",
+  "category": "Accessories",
+  "description": "A fourteen-inch glazed transom unit.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "BRICKMOLD-SET",
+  "name": "Brick Mold Set",
+  "category": "Accessories",
+  "description": "A mitered brick mold set for one opening.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "FINISH-PAINT",
+  "name": "Paint Finish Kit",
+  "category": "Accessories",
+  "description": "A factory paint finish kit for one unit.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "FINISH-STAIN",
+  "name": "Stain Finish Kit",
+  "category": "Accessories",
+  "description": "A factory stain and sealer kit for one unit.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "FIRE-20-KIT",
+  "name": "Fire Label Kit 20 min",
+  "category": "Accessories",
+  "description": "A twenty-minute fire label and listing kit.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "WSTRIP-SET",
+  "name": "Weatherstrip Set",
+  "category": "Accessories",
+  "description": "A door weatherstrip set.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "SILL-ADJ",
+  "name": "Adjustable Sill",
+  "category": "Accessories",
+  "description": "An adjustable threshold sill.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "LOCKSET-SATIN",
+  "name": "Lockset Satin",
+  "category": "Accessories",
+  "description": "A satin finish entry lockset.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "WEATHERSTRIP-CT",
+  "name": "Weatherstrip Roll",
+  "category": "Accessories",
+  "description": "A fifteen-foot weatherstrip roll.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "CAULK-WHITE",
+  "name": "Exterior Caulk White",
+  "category": "Accessories",
+  "description": "A tube of exterior caulk in white.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "CT",
+    "label": "Carton of 12",
+    "factor": 12
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ },
+ {
+  "id": "SCREW-DECK-PK",
+  "name": "Exterior Screws",
+  "category": "Accessories",
+  "description": "A box of exterior trim screws.",
+  "baseUom": "EA",
+  "units": [
+   {
+    "uom": "EA",
+    "label": "Each",
+    "factor": 1
+   },
+   {
+    "uom": "PK",
+    "label": "Pack of 2",
+    "factor": 2
+   }
+  ],
+  "isConfigurable": false,
+  "configuratorModel": null,
+  "attributes": {
+   "kind": "accessory"
+  }
+ }
+]

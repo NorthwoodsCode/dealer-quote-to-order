@@ -1,0 +1,1817 @@
+[
+ {
+  "customerId": "HOMETOWN",
+  "productId": "ENTRY-DOOR-SYS",
+  "listPrice": 689.0,
+  "contractPrice": 634.0,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "ENTRY-DOOR-SYS",
+  "listPrice": 689.0,
+  "contractPrice": 606.0,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "ENTRY-DOOR-SYS",
+  "listPrice": 689.0,
+  "contractPrice": 585.0,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "DR-ST-36-80-6P",
+  "listPrice": 480.0,
+  "contractPrice": 441.6,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "DR-ST-36-80-6P",
+  "listPrice": 480.0,
+  "contractPrice": 422.4,
+  "breaks": [
+   {
+    "minQty": 4,
+    "unitPrice": 409.73
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "DR-ST-36-80-6P",
+  "listPrice": 480.0,
+  "contractPrice": 408.0,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 387.6
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "DR-ST-36-80-HL",
+  "listPrice": 570.0,
+  "contractPrice": 524.4,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "DR-ST-36-80-HL",
+  "listPrice": 570.0,
+  "contractPrice": 501.6,
+  "breaks": [
+   {
+    "minQty": 4,
+    "unitPrice": 486.55
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "DR-ST-36-80-HL",
+  "listPrice": 570.0,
+  "contractPrice": 484.5,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 460.28
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "DR-ST-32-80-6P",
+  "listPrice": 455.0,
+  "contractPrice": 418.6,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "DR-ST-32-80-6P",
+  "listPrice": 455.0,
+  "contractPrice": 400.4,
+  "breaks": [
+   {
+    "minQty": 4,
+    "unitPrice": 388.39
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "DR-ST-32-80-6P",
+  "listPrice": 455.0,
+  "contractPrice": 386.75,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 367.41
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "DR-ST-32-80-HL",
+  "listPrice": 545.0,
+  "contractPrice": 501.4,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "DR-ST-32-80-HL",
+  "listPrice": 545.0,
+  "contractPrice": 479.6,
+  "breaks": [
+   {
+    "minQty": 4,
+    "unitPrice": 465.21
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "DR-ST-32-80-HL",
+  "listPrice": 545.0,
+  "contractPrice": 463.25,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 440.09
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "DR-FG-36-80-6P",
+  "listPrice": 665.0,
+  "contractPrice": 611.8,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "DR-FG-36-80-6P",
+  "listPrice": 665.0,
+  "contractPrice": 585.2,
+  "breaks": [
+   {
+    "minQty": 4,
+    "unitPrice": 567.64
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "DR-FG-36-80-6P",
+  "listPrice": 665.0,
+  "contractPrice": 565.25,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 536.99
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "DR-FG-36-80-HL",
+  "listPrice": 755.0,
+  "contractPrice": 694.6,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "DR-FG-36-80-HL",
+  "listPrice": 755.0,
+  "contractPrice": 664.4,
+  "breaks": [
+   {
+    "minQty": 4,
+    "unitPrice": 644.47
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "DR-FG-36-80-HL",
+  "listPrice": 755.0,
+  "contractPrice": 641.75,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 609.66
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "DR-FG-32-80-6P",
+  "listPrice": 640.0,
+  "contractPrice": 588.8,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "DR-FG-32-80-6P",
+  "listPrice": 640.0,
+  "contractPrice": 563.2,
+  "breaks": [
+   {
+    "minQty": 4,
+    "unitPrice": 546.3
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "DR-FG-32-80-6P",
+  "listPrice": 640.0,
+  "contractPrice": 544.0,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 516.8
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "DR-FG-32-80-HL",
+  "listPrice": 730.0,
+  "contractPrice": 671.6,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "DR-FG-32-80-HL",
+  "listPrice": 730.0,
+  "contractPrice": 642.4,
+  "breaks": [
+   {
+    "minQty": 4,
+    "unitPrice": 623.13
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "DR-FG-32-80-HL",
+  "listPrice": 730.0,
+  "contractPrice": 620.5,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 589.48
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "LAP-8-PINE",
+  "listPrice": 18.4,
+  "contractPrice": 16.93,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 16.42
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "LAP-8-PINE",
+  "listPrice": 18.4,
+  "contractPrice": 16.19,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 15.87
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 15.38
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 14.73
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "LAP-8-PINE",
+  "listPrice": 18.4,
+  "contractPrice": 15.64,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 14.7
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 14.08
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "LAP-8-SLATE",
+  "listPrice": 18.4,
+  "contractPrice": 16.93,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 16.42
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "LAP-8-SLATE",
+  "listPrice": 18.4,
+  "contractPrice": 16.19,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 15.87
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 15.38
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 14.73
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "LAP-8-SLATE",
+  "listPrice": 18.4,
+  "contractPrice": 15.64,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 14.7
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 14.08
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "LAP-8-BIRCH",
+  "listPrice": 19.2,
+  "contractPrice": 17.66,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 17.13
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "LAP-8-BIRCH",
+  "listPrice": 19.2,
+  "contractPrice": 16.9,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 16.56
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 16.06
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 15.38
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "LAP-8-BIRCH",
+  "listPrice": 19.2,
+  "contractPrice": 16.32,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 15.34
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 14.69
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "TRIMBD-1X4-PN",
+  "listPrice": 9.75,
+  "contractPrice": 8.97,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 8.7
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "TRIMBD-1X4-PN",
+  "listPrice": 9.75,
+  "contractPrice": 8.58,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 8.41
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 8.15
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 7.81
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "TRIMBD-1X4-PN",
+  "listPrice": 9.75,
+  "contractPrice": 8.29,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 7.79
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 7.46
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "TRIMBD-1X6-PN",
+  "listPrice": 13.6,
+  "contractPrice": 12.51,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 12.13
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "TRIMBD-1X6-PN",
+  "listPrice": 13.6,
+  "contractPrice": 11.97,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 11.73
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 11.37
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 10.89
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "TRIMBD-1X6-PN",
+  "listPrice": 13.6,
+  "contractPrice": 11.56,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 10.87
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 10.4
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "STARTER-STRIP",
+  "listPrice": 6.35,
+  "contractPrice": 5.84,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 5.66
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "STARTER-STRIP",
+  "listPrice": 6.35,
+  "contractPrice": 5.59,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 5.48
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 5.31
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 5.09
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "STARTER-STRIP",
+  "listPrice": 6.35,
+  "contractPrice": 5.4,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 5.08
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 4.86
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "CORNER-POST-OS",
+  "listPrice": 22.9,
+  "contractPrice": 21.07,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 20.44
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "CORNER-POST-OS",
+  "listPrice": 22.9,
+  "contractPrice": 20.15,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 19.75
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 19.14
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 18.34
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "CORNER-POST-OS",
+  "listPrice": 22.9,
+  "contractPrice": 19.47,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 18.3
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 17.52
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "CORNER-POST-IS",
+  "listPrice": 17.8,
+  "contractPrice": 16.38,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 15.89
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "CORNER-POST-IS",
+  "listPrice": 17.8,
+  "contractPrice": 15.66,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 15.35
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 14.88
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 14.25
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "CORNER-POST-IS",
+  "listPrice": 17.8,
+  "contractPrice": 15.13,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 14.22
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 13.62
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "CASING-2-PINE",
+  "listPrice": 8.2,
+  "contractPrice": 7.54,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 7.31
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "CASING-2-PINE",
+  "listPrice": 8.2,
+  "contractPrice": 7.22,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 7.08
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 6.86
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 6.57
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "CASING-2-PINE",
+  "listPrice": 8.2,
+  "contractPrice": 6.97,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 6.55
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 6.27
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "CASING-3-PINE",
+  "listPrice": 11.45,
+  "contractPrice": 10.53,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 10.21
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "CASING-3-PINE",
+  "listPrice": 11.45,
+  "contractPrice": 10.08,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 9.88
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 9.58
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 9.17
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "CASING-3-PINE",
+  "listPrice": 11.45,
+  "contractPrice": 9.73,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 9.15
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 8.76
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "BRKMOLD-PINE",
+  "listPrice": 12.9,
+  "contractPrice": 11.87,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 11.51
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "BRKMOLD-PINE",
+  "listPrice": 12.9,
+  "contractPrice": 11.35,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 11.12
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 10.78
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 10.33
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "BRKMOLD-PINE",
+  "listPrice": 12.9,
+  "contractPrice": 10.97,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 10.31
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 9.87
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "MULLPOST-3",
+  "listPrice": 14.3,
+  "contractPrice": 13.16,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 12.77
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "MULLPOST-3",
+  "listPrice": 14.3,
+  "contractPrice": 12.58,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 12.33
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 11.95
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 11.45
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "MULLPOST-3",
+  "listPrice": 14.3,
+  "contractPrice": 12.16,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 11.43
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 10.94
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SILLNOSE-36",
+  "listPrice": 10.6,
+  "contractPrice": 9.75,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 9.46
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SILLNOSE-36",
+  "listPrice": 10.6,
+  "contractPrice": 9.33,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 9.14
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 8.86
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 8.49
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SILLNOSE-36",
+  "listPrice": 10.6,
+  "contractPrice": 9.01,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 8.47
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 8.11
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SILLNOSE-48",
+  "listPrice": 13.15,
+  "contractPrice": 12.1,
+  "breaks": [
+   {
+    "minQty": 10,
+    "unitPrice": 11.74
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SILLNOSE-48",
+  "listPrice": 13.15,
+  "contractPrice": 11.57,
+  "breaks": [
+   {
+    "minQty": 6,
+    "unitPrice": 11.34
+   },
+   {
+    "minQty": 24,
+    "unitPrice": 10.99
+   },
+   {
+    "minQty": 96,
+    "unitPrice": 10.53
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SILLNOSE-48",
+  "listPrice": 13.15,
+  "contractPrice": 11.18,
+  "breaks": [
+   {
+    "minQty": 50,
+    "unitPrice": 10.51
+   },
+   {
+    "minQty": 200,
+    "unitPrice": 10.06
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-ST-30-80",
+  "listPrice": 205.0,
+  "contractPrice": 188.6,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-ST-30-80",
+  "listPrice": 205.0,
+  "contractPrice": 180.4,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-ST-30-80",
+  "listPrice": 205.0,
+  "contractPrice": 174.25,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-ST-30-96",
+  "listPrice": 245.0,
+  "contractPrice": 225.4,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-ST-30-96",
+  "listPrice": 245.0,
+  "contractPrice": 215.6,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-ST-30-96",
+  "listPrice": 245.0,
+  "contractPrice": 208.25,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-ST-32-80",
+  "listPrice": 217.0,
+  "contractPrice": 199.64,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-ST-32-80",
+  "listPrice": 217.0,
+  "contractPrice": 190.96,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-ST-32-80",
+  "listPrice": 217.0,
+  "contractPrice": 184.45,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-ST-32-96",
+  "listPrice": 257.0,
+  "contractPrice": 236.44,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-ST-32-96",
+  "listPrice": 257.0,
+  "contractPrice": 226.16,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-ST-32-96",
+  "listPrice": 257.0,
+  "contractPrice": 218.45,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-ST-34-80",
+  "listPrice": 229.0,
+  "contractPrice": 210.68,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-ST-34-80",
+  "listPrice": 229.0,
+  "contractPrice": 201.52,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-ST-34-80",
+  "listPrice": 229.0,
+  "contractPrice": 194.65,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-ST-34-96",
+  "listPrice": 269.0,
+  "contractPrice": 247.48,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-ST-34-96",
+  "listPrice": 269.0,
+  "contractPrice": 236.72,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-ST-34-96",
+  "listPrice": 269.0,
+  "contractPrice": 228.65,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-ST-36-80",
+  "listPrice": 241.0,
+  "contractPrice": 221.72,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-ST-36-80",
+  "listPrice": 241.0,
+  "contractPrice": 212.08,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-ST-36-80",
+  "listPrice": 241.0,
+  "contractPrice": 204.85,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-ST-36-96",
+  "listPrice": 281.0,
+  "contractPrice": 258.52,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-ST-36-96",
+  "listPrice": 281.0,
+  "contractPrice": 247.28,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-ST-36-96",
+  "listPrice": 281.0,
+  "contractPrice": 238.85,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-FG-30-80",
+  "listPrice": 330.0,
+  "contractPrice": 303.6,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-FG-30-80",
+  "listPrice": 330.0,
+  "contractPrice": 290.4,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-FG-30-80",
+  "listPrice": 330.0,
+  "contractPrice": 280.5,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-FG-30-96",
+  "listPrice": 370.0,
+  "contractPrice": 340.4,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-FG-30-96",
+  "listPrice": 370.0,
+  "contractPrice": 325.6,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-FG-30-96",
+  "listPrice": 370.0,
+  "contractPrice": 314.5,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-FG-32-80",
+  "listPrice": 342.0,
+  "contractPrice": 314.64,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-FG-32-80",
+  "listPrice": 342.0,
+  "contractPrice": 300.96,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-FG-32-80",
+  "listPrice": 342.0,
+  "contractPrice": 290.7,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-FG-32-96",
+  "listPrice": 382.0,
+  "contractPrice": 351.44,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-FG-32-96",
+  "listPrice": 382.0,
+  "contractPrice": 336.16,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-FG-32-96",
+  "listPrice": 382.0,
+  "contractPrice": 324.7,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-FG-34-80",
+  "listPrice": 354.0,
+  "contractPrice": 325.68,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-FG-34-80",
+  "listPrice": 354.0,
+  "contractPrice": 311.52,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-FG-34-80",
+  "listPrice": 354.0,
+  "contractPrice": 300.9,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-FG-34-96",
+  "listPrice": 394.0,
+  "contractPrice": 362.48,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-FG-34-96",
+  "listPrice": 394.0,
+  "contractPrice": 346.72,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-FG-34-96",
+  "listPrice": 394.0,
+  "contractPrice": 334.9,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-FG-36-80",
+  "listPrice": 366.0,
+  "contractPrice": 336.72,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-FG-36-80",
+  "listPrice": 366.0,
+  "contractPrice": 322.08,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-FG-36-80",
+  "listPrice": 366.0,
+  "contractPrice": 311.1,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SLAB-FG-36-96",
+  "listPrice": 406.0,
+  "contractPrice": 373.52,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SLAB-FG-36-96",
+  "listPrice": 406.0,
+  "contractPrice": 357.28,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SLAB-FG-36-96",
+  "listPrice": 406.0,
+  "contractPrice": 345.1,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "FRAME-4916",
+  "listPrice": 55.0,
+  "contractPrice": 50.6,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "FRAME-4916",
+  "listPrice": 55.0,
+  "contractPrice": 48.4,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "FRAME-4916",
+  "listPrice": 55.0,
+  "contractPrice": 46.75,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "FRAME-6916",
+  "listPrice": 78.0,
+  "contractPrice": 71.76,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "FRAME-6916",
+  "listPrice": 78.0,
+  "contractPrice": 68.64,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "FRAME-6916",
+  "listPrice": 78.0,
+  "contractPrice": 66.3,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "HINGE-STD-3",
+  "listPrice": 21.5,
+  "contractPrice": 19.78,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "HINGE-STD-3",
+  "listPrice": 21.5,
+  "contractPrice": 18.92,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "HINGE-STD-3",
+  "listPrice": 21.5,
+  "contractPrice": 18.28,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "HINGE-SPR-3",
+  "listPrice": 64.0,
+  "contractPrice": 58.88,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "HINGE-SPR-3",
+  "listPrice": 64.0,
+  "contractPrice": 56.32,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "HINGE-SPR-3",
+  "listPrice": 64.0,
+  "contractPrice": 54.4,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "BORE-SGL",
+  "listPrice": 12.0,
+  "contractPrice": 11.04,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "BORE-SGL",
+  "listPrice": 12.0,
+  "contractPrice": 10.56,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "BORE-SGL",
+  "listPrice": 12.0,
+  "contractPrice": 10.2,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "BORE-DBL",
+  "listPrice": 24.0,
+  "contractPrice": 22.08,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "BORE-DBL",
+  "listPrice": 24.0,
+  "contractPrice": 21.12,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "BORE-DBL",
+  "listPrice": 24.0,
+  "contractPrice": 20.4,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "GLS-HALF",
+  "listPrice": 85.0,
+  "contractPrice": 78.2,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "GLS-HALF",
+  "listPrice": 85.0,
+  "contractPrice": 74.8,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "GLS-HALF",
+  "listPrice": 85.0,
+  "contractPrice": 72.25,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "GLS-FULL",
+  "listPrice": 120.0,
+  "contractPrice": 110.4,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "GLS-FULL",
+  "listPrice": 120.0,
+  "contractPrice": 105.6,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "GLS-FULL",
+  "listPrice": 120.0,
+  "contractPrice": 102.0,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "GLS-DECOR",
+  "listPrice": 190.0,
+  "contractPrice": 174.8,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "GLS-DECOR",
+  "listPrice": 190.0,
+  "contractPrice": 167.2,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "GLS-DECOR",
+  "listPrice": 190.0,
+  "contractPrice": 161.5,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SIDELITE-12",
+  "listPrice": 168.0,
+  "contractPrice": 154.56,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SIDELITE-12",
+  "listPrice": 168.0,
+  "contractPrice": 147.84,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SIDELITE-12",
+  "listPrice": 168.0,
+  "contractPrice": 142.8,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SIDELITE-14",
+  "listPrice": 184.0,
+  "contractPrice": 169.28,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SIDELITE-14",
+  "listPrice": 184.0,
+  "contractPrice": 161.92,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SIDELITE-14",
+  "listPrice": 184.0,
+  "contractPrice": 156.4,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "TRANSOM-14",
+  "listPrice": 150.0,
+  "contractPrice": 138.0,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "TRANSOM-14",
+  "listPrice": 150.0,
+  "contractPrice": 132.0,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "TRANSOM-14",
+  "listPrice": 150.0,
+  "contractPrice": 127.5,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "BRICKMOLD-SET",
+  "listPrice": 42.0,
+  "contractPrice": 38.64,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "BRICKMOLD-SET",
+  "listPrice": 42.0,
+  "contractPrice": 36.96,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "BRICKMOLD-SET",
+  "listPrice": 42.0,
+  "contractPrice": 35.7,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "FINISH-PAINT",
+  "listPrice": 75.0,
+  "contractPrice": 69.0,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "FINISH-PAINT",
+  "listPrice": 75.0,
+  "contractPrice": 66.0,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "FINISH-PAINT",
+  "listPrice": 75.0,
+  "contractPrice": 63.75,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "FINISH-STAIN",
+  "listPrice": 98.0,
+  "contractPrice": 90.16,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "FINISH-STAIN",
+  "listPrice": 98.0,
+  "contractPrice": 86.24,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "FINISH-STAIN",
+  "listPrice": 98.0,
+  "contractPrice": 83.3,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "FIRE-20-KIT",
+  "listPrice": 95.0,
+  "contractPrice": 87.4,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "FIRE-20-KIT",
+  "listPrice": 95.0,
+  "contractPrice": 83.6,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "FIRE-20-KIT",
+  "listPrice": 95.0,
+  "contractPrice": 80.75,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "WSTRIP-SET",
+  "listPrice": 18.0,
+  "contractPrice": 16.56,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "WSTRIP-SET",
+  "listPrice": 18.0,
+  "contractPrice": 15.84,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "WSTRIP-SET",
+  "listPrice": 18.0,
+  "contractPrice": 15.3,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SILL-ADJ",
+  "listPrice": 34.0,
+  "contractPrice": 31.28,
+  "breaks": []
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SILL-ADJ",
+  "listPrice": 34.0,
+  "contractPrice": 29.92,
+  "breaks": []
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SILL-ADJ",
+  "listPrice": 34.0,
+  "contractPrice": 28.9,
+  "breaks": []
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "LOCKSET-SATIN",
+  "listPrice": 46.0,
+  "contractPrice": 42.32,
+  "breaks": [
+   {
+    "minQty": 12,
+    "unitPrice": 40.63
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "LOCKSET-SATIN",
+  "listPrice": 46.0,
+  "contractPrice": 40.48,
+  "breaks": [
+   {
+    "minQty": 12,
+    "unitPrice": 38.46
+   },
+   {
+    "minQty": 48,
+    "unitPrice": 37.24
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "LOCKSET-SATIN",
+  "listPrice": 46.0,
+  "contractPrice": 39.1,
+  "breaks": [
+   {
+    "minQty": 24,
+    "unitPrice": 36.36
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "WEATHERSTRIP-CT",
+  "listPrice": 7.4,
+  "contractPrice": 6.81,
+  "breaks": [
+   {
+    "minQty": 12,
+    "unitPrice": 6.54
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "WEATHERSTRIP-CT",
+  "listPrice": 7.4,
+  "contractPrice": 6.51,
+  "breaks": [
+   {
+    "minQty": 12,
+    "unitPrice": 6.18
+   },
+   {
+    "minQty": 48,
+    "unitPrice": 5.99
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "WEATHERSTRIP-CT",
+  "listPrice": 7.4,
+  "contractPrice": 6.29,
+  "breaks": [
+   {
+    "minQty": 24,
+    "unitPrice": 5.85
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "CAULK-WHITE",
+  "listPrice": 5.9,
+  "contractPrice": 5.43,
+  "breaks": [
+   {
+    "minQty": 12,
+    "unitPrice": 5.21
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "CAULK-WHITE",
+  "listPrice": 5.9,
+  "contractPrice": 5.19,
+  "breaks": [
+   {
+    "minQty": 12,
+    "unitPrice": 4.93
+   },
+   {
+    "minQty": 48,
+    "unitPrice": 4.77
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "CAULK-WHITE",
+  "listPrice": 5.9,
+  "contractPrice": 5.02,
+  "breaks": [
+   {
+    "minQty": 24,
+    "unitPrice": 4.67
+   }
+  ]
+ },
+ {
+  "customerId": "HOMETOWN",
+  "productId": "SCREW-DECK-PK",
+  "listPrice": 9.2,
+  "contractPrice": 8.46,
+  "breaks": [
+   {
+    "minQty": 12,
+    "unitPrice": 8.12
+   }
+  ]
+ },
+ {
+  "customerId": "LAKESIDE",
+  "productId": "SCREW-DECK-PK",
+  "listPrice": 9.2,
+  "contractPrice": 8.1,
+  "breaks": [
+   {
+    "minQty": 12,
+    "unitPrice": 7.7
+   },
+   {
+    "minQty": 48,
+    "unitPrice": 7.45
+   }
+  ]
+ },
+ {
+  "customerId": "BIGBOX",
+  "productId": "SCREW-DECK-PK",
+  "listPrice": 9.2,
+  "contractPrice": 7.82,
+  "breaks": [
+   {
+    "minQty": 24,
+    "unitPrice": 7.27
+   }
+  ]
+ }
+]
