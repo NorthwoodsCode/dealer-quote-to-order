@@ -14,6 +14,13 @@ public static class SegmentReader
     private const int ElementSeparatorIndex = 3;
     private const int ComponentSeparatorIndex = 104;
     private const int SegmentTerminatorIndex = 105;
+    private const int ControlNumberIndex = 90;
+    private const int ControlNumberLength = 9;
+
+    // The 16 ISA elements have fixed widths (2, 10, 2, 10, 2, 15, 2, 15, 6, 4, 1, 5, 9, 1, 1, 1), so the separators sit at these indexes.
+    private static readonly int[] ElementSeparatorIndexes = [3, 6, 17, 20, 31, 34, 50, 53, 69, 76, 81, 83, 89, 99, 101, 103];
+
+    private static readonly System.Buffers.SearchValues<char> Digits = System.Buffers.SearchValues.Create("0123456789");
 
     /// <summary>Reads the delimiters an interchange declares, from the first 106 characters of its ISA segment.</summary>
     /// <param name="text">The interchange text, starting with <c>ISA</c>.</param>
@@ -38,7 +45,20 @@ public static class SegmentReader
             throw new EdiFormatException("The element, component and segment delimiters must be three distinct characters.", SegmentTerminatorIndex);
         }
 
-        return delimiters;
+        foreach (int index in ElementSeparatorIndexes)
+        {
+            if (text[index] != delimiters.Element)
+            {
+                throw new EdiFormatException($"The ISA segment is fixed width: an element separator is expected at position {index}, so the segment is not {IsaLength} characters wide.", index);
+            }
+        }
+
+        if (!text.AsSpan(ControlNumberIndex, ControlNumberLength).ContainsAnyExcept(Digits))
+        {
+            return delimiters;
+        }
+
+        throw new EdiFormatException($"ISA13 must be {ControlNumberLength} digits.", ControlNumberIndex);
     }
 
     /// <summary>Reads every segment of an interchange, taking the delimiters from its ISA segment.</summary>
