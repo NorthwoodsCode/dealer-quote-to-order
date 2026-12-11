@@ -132,27 +132,41 @@ public sealed class OutboxDispatcher(
 
     private async Task DeliverAsync(OrderEntity order, OutboxMessageEntity message, CancellationToken cancellationToken)
     {
-        if (demoMode.NaiveRetry && message.Attempts > 0)
+        bool naive = demoMode.NaiveRetry && message.Attempts > 0;
+        if (naive)
         {
             ForgetProgress(order, message);
         }
 
-        string batch = message.ErpBatchNumber ?? order.ErpBatchNumber ?? await CreateBatchAsync(order, message, cancellationToken);
-        message.ErpBatchNumber = batch;
-
-        foreach (OrderLineEntity line in order.Lines.Where(candidate => candidate.ErpLineNumber is null).OrderBy(candidate => candidate.LineNumber))
+        string? batch = message.ErpBatchNumber ?? order.ErpBatchNumber;
+        bool createdNow = false;
+        if (batch is null && !demoMode.NaiveRetry)
         {
-            line.ErpLineNumber = await erp.AddBatchLineAsync(
-                batch,
-                new ErpBatchLine(line.ProductId, line.Qty, line.Uom, line.UnitPrice, line.ProductName, $"{order.WebOrderNumber}/{line.LineNumber}"),
-                cancellationToken);
-            AddEvent(order, "AddBatchLine", $"Line {line.LineNumber} added to batch {batch} as ERP line {line.ErpLineNumber}");
-            await db.SaveChangesAsync(cancellationToken);
+            (batch, string? alreadyConfirmed) = await FindBatchByReferenceAsync(order, message, cancellationToken);
+            if (alreadyConfirmed is not null)
+            {
+                await FinishAsync(order, message, alreadyConfirmed, "adopted from the ERP", cancellationToken);
+                return;
+            }
         }
 
-        if (message.Step >= OutboxStep.ConfirmSent)
+        if (batch is null)
         {
-            throw new ErpUnavailableException("The outcome of Confirm is unknown and it is not repeated.");
+            batch = await CreateBatchAsync(order, message, cancellationToken);
+            createdNow = true;
+        }
+
+        message.ErpBatchNumber = batch;
+        await AddMissingLinesAsync(order, batch, lookUpFirst: !createdNow && !naive, cancellationToken);
+
+        if (message.Step >= OutboxStep.ConfirmSent && !naive)
+        {
+            ErpBatchStatus status = await erp.GetBatchHeadAsync(batch, cancellationToken);
+            if (status.IsConfirmed)
+            {
+                await FinishAsync(order, message, status.ConfirmedOrderNumber!, "found already confirmed after an unknown Confirm outcome", cancellationToken);
+                return;
+            }
         }
 
         message.Step = OutboxStep.LinesAdded;
@@ -160,13 +174,76 @@ public sealed class OutboxDispatcher(
         message.Step = OutboxStep.ConfirmSent;
         await db.SaveChangesAsync(cancellationToken);
 
-        order.ErpOrderNumber = await erp.ConfirmAsync(batch, cancellationToken);
+        string confirmed = await erp.ConfirmAsync(batch, cancellationToken);
+        await FinishAsync(order, message, confirmed, "confirmed", cancellationToken);
+    }
+
+    private async Task<(string? OpenBatch, string? ConfirmedOrderNumber)> FindBatchByReferenceAsync(OrderEntity order, OutboxMessageEntity message, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<ErpBatchStatus> found = await erp.ListBatchHeadsByReferenceAsync(order.WebOrderNumber, cancellationToken);
+        ErpBatchStatus? confirmed = found.FirstOrDefault(candidate => candidate.IsConfirmed);
+        if (confirmed is not null)
+        {
+            order.ErpBatchNumber = confirmed.BatchNumber;
+            message.ErpBatchNumber = confirmed.BatchNumber;
+            return (confirmed.BatchNumber, confirmed.ConfirmedOrderNumber);
+        }
+
+        ErpBatchStatus? open = found.FirstOrDefault();
+        if (open is null)
+        {
+            return (null, null);
+        }
+
+        order.ErpBatchNumber = open.BatchNumber;
+        message.ErpBatchNumber = open.BatchNumber;
+        message.Step = OutboxStep.HeadCreated;
+        AddEvent(order, "AdoptBatch", $"Batch {open.BatchNumber} already exists in the ERP for {order.WebOrderNumber}; continuing it");
+        await db.SaveChangesAsync(cancellationToken);
+        return (open.BatchNumber, null);
+    }
+
+    private async Task AddMissingLinesAsync(OrderEntity order, string batch, bool lookUpFirst, CancellationToken cancellationToken)
+    {
+        List<OrderLineEntity> missing = [.. order.Lines.Where(candidate => candidate.ErpLineNumber is null).OrderBy(candidate => candidate.LineNumber)];
+        if (missing.Count > 0 && lookUpFirst)
+        {
+            IReadOnlyList<ErpBatchLineRef> stored = await erp.ListBatchLinesAsync(batch, cancellationToken);
+            foreach (OrderLineEntity line in missing)
+            {
+                ErpBatchLineRef? match = stored.FirstOrDefault(candidate => candidate.Reference == LineReference(order, line));
+                if (match is not null)
+                {
+                    line.ErpLineNumber = match.LineNumber;
+                    AddEvent(order, "AdoptLine", $"Line {line.LineNumber} was already on batch {batch} as ERP line {match.LineNumber}");
+                }
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        foreach (OrderLineEntity line in missing.Where(candidate => candidate.ErpLineNumber is null))
+        {
+            line.ErpLineNumber = await erp.AddBatchLineAsync(
+                batch,
+                new ErpBatchLine(line.ProductId, line.Qty, line.Uom, line.UnitPrice, line.ProductName, LineReference(order, line)),
+                cancellationToken);
+            AddEvent(order, "AddBatchLine", $"Line {line.LineNumber} added to batch {batch} as ERP line {line.ErpLineNumber}");
+            await db.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private static string LineReference(OrderEntity order, OrderLineEntity line) => $"{order.WebOrderNumber}/{line.LineNumber}";
+
+    private async Task FinishAsync(OrderEntity order, OutboxMessageEntity message, string erpOrderNumber, string how, CancellationToken cancellationToken)
+    {
+        order.ErpOrderNumber = erpOrderNumber;
         order.Status = OrderStatus.Submitted;
         message.Status = OutboxStatus.Done;
         message.Step = OutboxStep.Confirmed;
         message.NextAttemptAt = null;
         message.LastError = null;
-        AddEvent(order, "Confirm", $"ERP order {order.ErpOrderNumber} confirmed");
+        AddEvent(order, "Confirm", $"ERP order {erpOrderNumber} {how}");
         await db.SaveChangesAsync(cancellationToken);
     }
 

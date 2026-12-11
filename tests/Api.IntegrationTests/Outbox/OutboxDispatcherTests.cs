@@ -144,7 +144,7 @@ public sealed class OutboxDispatcherTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Confirm_is_never_repeated_once_it_was_marked_sent()
+    public async Task A_row_marked_ConfirmSent_whose_batch_is_still_open_sends_Confirm_once_and_one_order_exists()
     {
         factory.ErpDown = false;
         await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
@@ -160,13 +160,37 @@ public sealed class OutboxDispatcherTests : IClassFixture<ApiFactory>
         row.Step = OutboxStep.ConfirmSent;
         await db.SaveChangesAsync(Ct);
         using HttpClient erp = await factory.CreateErpClientAsync();
-        int confirmedBefore = (await erp.GetOrdersAsync()).Orders.Count;
 
         DispatchOutcome outcome = await scope.ServiceProvider.GetRequiredService<OutboxDispatcher>().DispatchAsync(outboxId, Ct);
 
-        outcome.Status.ShouldBe(OrderStatus.Queued);
-        (await erp.GetOrdersAsync()).Orders.Count.ShouldBe(confirmedBefore);
-        (await db.Outbox.SingleAsync(m => m.Id == outboxId, Ct)).Status.ShouldBe(OutboxStatus.Pending);
-        (await db.OrderEvents.Where(e => e.OrderId == orderId).Select(e => e.Message).ToListAsync(Ct)).ShouldContain(message => message.Contains("outcome of Confirm is unknown", StringComparison.Ordinal));
+        outcome.Status.ShouldBe(OrderStatus.Submitted);
+        (await erp.GetOrdersAsync()).Orders.Count(candidate => candidate.Cuor == order.WebOrderNumber).ShouldBe(1);
+        (await db.Outbox.SingleAsync(m => m.Id == outboxId, Ct)).Step.ShouldBe(OutboxStep.Confirmed);
+    }
+
+    [Fact]
+    public async Task A_row_marked_ConfirmSent_whose_batch_is_already_confirmed_adopts_the_order_without_a_second_Confirm()
+    {
+        factory.ErpDown = false;
+        await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
+        (int orderId, int outboxId) = await StoreAsync(scope, Line(1));
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        IErpClient client = scope.ServiceProvider.GetRequiredService<IErpClient>();
+        OrderEntity order = await db.Orders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, Ct);
+        OutboxMessageEntity row = await db.Outbox.SingleAsync(m => m.Id == outboxId, Ct);
+        string batch = await client.AddBatchHeadAsync(new ErpBatchHead("HOMETOWN", order.WebOrderNumber, "PO-D-1", "Barn", "HOMETOWN-YARD", "WI1", "USD"), Ct);
+        order.Lines.Single().ErpLineNumber = await client.AddBatchLineAsync(batch, new ErpBatchLine("LAP-8-PINE", 2, "EA", 16.93m, "Lap siding", order.WebOrderNumber + "/1"), Ct);
+        order.ErpBatchNumber = batch;
+        row.ErpBatchNumber = batch;
+        row.Step = OutboxStep.ConfirmSent;
+        await db.SaveChangesAsync(Ct);
+        string confirmed = await client.ConfirmAsync(batch, Ct);
+        using HttpClient erp = await factory.CreateErpClientAsync();
+
+        DispatchOutcome outcome = await scope.ServiceProvider.GetRequiredService<OutboxDispatcher>().DispatchAsync(outboxId, Ct);
+
+        outcome.Status.ShouldBe(OrderStatus.Submitted);
+        outcome.ErpOrderNumber.ShouldBe(confirmed);
+        (await erp.GetOrdersAsync()).Orders.Count(candidate => candidate.Cuor == order.WebOrderNumber).ShouldBe(1);
     }
 }
