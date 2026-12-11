@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { describeProblem, useGetOrderQuery, type Order } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
@@ -20,7 +21,13 @@ function OrderDetails({ order }: { order: Order }) {
             ERP order {order.erpOrderNumber} <ErpTag />
           </span>
         )}
+        {order.status === 'Queued' && <span role="status">Queued: waiting for the ERP</span>}
       </p>
+      {order.status === 'DeadLettered' && (
+        <p role="alert">
+          The ERP did not take this order; an operator can retry it from the ops console.
+        </p>
+      )}
       <dl className={styles.facts}>
         <dt>PO number</dt>
         <dd>{order.poNumber}</dd>
@@ -100,7 +107,7 @@ function OrderDetails({ order }: { order: Order }) {
               <td>{event.step}</td>
               <td>{event.message}</td>
               <td>{formatDateTime(event.at)}</td>
-              <td>{event.traceId && <code>{event.traceId}</code>}</td>
+              <td>{event.traceId && <code title={event.traceId}>{event.traceId}</code>}</td>
             </tr>
           ))}
         </tbody>
@@ -111,7 +118,12 @@ function OrderDetails({ order }: { order: Order }) {
 
 export function OrderPage() {
   const { webOrderNumber = '' } = useParams()
-  const { data, isLoading, error } = useGetOrderQuery(webOrderNumber)
+  const [queued, setQueued] = useState(true)
+  const { data, isLoading, error } = useGetOrderQuery(webOrderNumber, {
+    pollingInterval: queued ? 1000 : 0,
+  })
+  const stillQueued = data?.status === 'Queued'
+  if (data && queued !== stillQueued) setQueued(stillQueued)
   return (
     <>
       {isLoading && <p>Loading order…</p>}

@@ -50,6 +50,59 @@ describe('OrderPage', () => {
     expect(screen.getByRole('link', { name: 'Keep shopping' })).toHaveAttribute('href', '/products')
   })
 
+  it('polls while Queued and shows the Submitted order once the ERP took it', async () => {
+    let calls = 0
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/orders/W-000123': () => {
+        calls += 1
+        return json(
+          calls < 2
+            ? { ...order, status: 'Queued', erpOrderNumber: undefined }
+            : { ...order, status: 'Submitted' },
+        )
+      },
+    })
+    renderApp('/orders/W-000123')
+    expect(await screen.findByText('Queued: waiting for the ERP')).toBeInTheDocument()
+    expect(await screen.findByText(/ERP order CO000123/, {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.queryByText('Queued: waiting for the ERP')).not.toBeInTheDocument()
+    const settled = calls
+    await new Promise((resolve) => setTimeout(resolve, 1300))
+    expect(calls).toBe(settled)
+  })
+
+  it('explains a dead-lettered order and shows retry and naive-retry events like any row', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/orders/W-000123': () =>
+        json({
+          ...order,
+          status: 'DeadLettered',
+          erpOrderNumber: undefined,
+          timeline: [
+            ...order.timeline,
+            { at: '2026-12-01T12:01:00Z', step: 'RetryRequested', message: 'Retry requested' },
+            {
+              at: '2026-12-01T12:01:01Z',
+              step: 'NaiveRetry',
+              message: 'NaiveRetry: restarting from AddBatchHead',
+            },
+          ],
+        }),
+    })
+    renderApp('/orders/W-000123')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The ERP did not take this order; an operator can retry it from the ops console.',
+    )
+    const timeline = screen.getAllByRole('table')[1]
+    expect(within(timeline).getByText('RetryRequested')).toBeInTheDocument()
+    expect(
+      within(timeline).getByText('NaiveRetry: restarting from AddBatchHead'),
+    ).toBeInTheDocument()
+    expect(within(timeline).getByText('abc123')).toHaveAttribute('title', 'abc123')
+  })
+
   it('shows the problem when the order is missing', async () => {
     stubFetch({
       ...signedInRoutes,
