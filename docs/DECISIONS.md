@@ -135,6 +135,36 @@ decisions that deserve a page.
 - **ERP-sourced widgets carry an "ERP: simulated" tag.** The storefront pages are Real; the tag
   says the number behind a price, an availability figure or an ERP order number came from the
   stand-in, which keeps the real-simulated-concept rule honest at the widget level.
+- **Reset succeeds even when the ERP mock is unreachable.** The local reseed is already
+  committed by then; the Api logs a warning instead of failing a demo reset over a mock that is down.
+- **Resilience values for the ERP client:** attempt timeout 3 s, total 10 s, two retries with a
+  300 ms base delay. Demo-sized, so an outage shows up in seconds; the defaults would stall a page
+  for half a minute.
+- **The ERP token provider is a singleton over a named `HttpClient`.** It caches the token until
+  60 s before expiry; a 401 invalidates it and retries once, a second 401 is "ERP unavailable".
+- **A request stops calling the ERP after its first failure** and answers the rest of its lines
+  from the cache, so a down ERP costs one retry cycle per request, not one per line.
+- **Configured line price = ERP unit price of the base product for the line's unit and quantity
+  plus the adder total**; extended price rounds half to even. The cart and `RepriceFromErp` share
+  that rule.
+- **Unknown product on `POST /carts/current/cartlines` is 404**, as the contract lists; bad unit,
+  quantity or configuration is 400. Pricing and inventory treat an unknown product as 400 because
+  they take a list.
+- **Configurator validate never answers 503.** A signed-in buyer gets a stale price from the cache
+  or no price block at all; the rule table still renders. The contract was corrected to match.
+- **Order numbers come from the autoincrement identity** (`W-` plus the id, six digits), set in
+  the same transaction as the insert; reset clears `sqlite_sequence` so `W-000001` and `CO000001`
+  restart together after a demo reset.
+- **Checks on `POST /orders` run in this order:** 401, 403 for a session without a customer,
+  `Idempotency-Key` shape, existing (customer, key) pair returns the original 202, body
+  validation, empty cart, then the chain. A concurrent duplicate-key insert is also answered with
+  the original order.
+- **Order timeline steps:** `Queued`, `AddBatchHead`, `AddBatchLine` per line, `Confirm`;
+  `DispatchPending` when the ERP is unavailable; `DeadLettered` on an ERP business rejection. Each
+  event stores the request's trace id.
+- **A dispatch that finds `ConfirmSent` already true does not send `Confirm` again.** The outcome
+  of the earlier `Confirm` is unknown, so the row stays pending with an event saying so; M2's
+  `MockLstBatchHeadByRef` recovery resolves it.
 
 ## MockErp
 
@@ -162,6 +192,9 @@ decisions that deserve a page.
   shape and the modeled platform publishes no code list, so a quantity that is not a whole number
   or a negative price is reported the same way as an absent mandatory field, with a message that
   says what is allowed.
+- **`MockLstPriceBreak` converts base-unit breaks to the requested unit**: minimum quantity is
+  the ceiling of the base quantity divided by the unit factor; the price is the break price times
+  the factor, rounded half to even.
 
 ## Web
 

@@ -20,6 +20,15 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
 - **MockErp has no chaos controls and no ship events.** `/_chaos` is M2, `/_events/ship` is M3.
 - **Playwright runs on the machine's Chrome unless `setup.sh` has installed the bundled
   Chromium.** The suite needs all three services; it is not part of `test.sh`'s default run.
+- **A `Confirm` whose outcome is unknown stays pending.** When the ERP times out after
+  `ConfirmSent` was saved, the dispatcher does not resend `Confirm`; M2 adds the
+  `MockLstBatchHeadByRef` lookup that resolves it, and the same lookup covers a retried
+  `AddBatchHead` that created a second batch.
+- **The ERP token refresh at expiry is untested.** The mock's token lifetime is fixed at an hour;
+  the 401 refresh path is tested instead.
+- **Order detail queries log an EF Core split-query advisory.** Several collections load in one
+  query; it is a log line, not a build warning, and `AsSplitQuery` is a one-line change if the
+  order grows.
 - **Code coverage is still not measured** (see "After M0").
 
 ## After M0
