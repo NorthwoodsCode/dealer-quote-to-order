@@ -22,7 +22,11 @@ export const routes: RouteObject[] = [
   {
     element: <Layout />,
     children: [
-      { path: '/', element: <HomePage />, handle: { demoClass: homeClass } },
+      {
+        path: '/',
+        element: <HomePage />,
+        handle: { demoClass: simulatedInPreview(homeClass, isPreview) },
+      },
       { path: '/products', element: <CatalogPage />, handle: { demoClass: catalogClass } },
       { path: '/products/:id', element: <ProductPage />, handle: { demoClass: productClass } },
       {
@@ -30,7 +34,11 @@ export const routes: RouteObject[] = [
         element: <ConfiguratorPage />,
         handle: { demoClass: configuratorClass },
       },
-      { path: '/cart', element: <CartPage />, handle: { demoClass: cartClass } },
+      {
+        path: '/cart',
+        element: <CartPage />,
+        handle: { demoClass: simulatedInPreview(cartClass, isPreview) },
+      },
       {
         path: '/orders',
         element: <OrdersPage />,

@@ -11,6 +11,7 @@ test('the banner and the Simulated labels are present and nothing claims a live 
 }) => {
   await openRoute(page, '/')
   await expect(page.getByText(bannerText)).toBeVisible()
+  await expect(page.getByText('Simulated').first()).toBeVisible()
   await expectNoLiveErpClaim(page)
 
   await openRoute(page, '/products')
@@ -18,6 +19,10 @@ test('the banner and the Simulated labels are present and nothing claims a live 
   await expectNoLiveErpClaim(page)
 
   await openRoute(page, '/sign-in')
+  await expect(page.getByText('Simulated').first()).toBeVisible()
+  await expectNoLiveErpClaim(page)
+
+  await openRoute(page, '/cart')
   await expect(page.getByText('Simulated').first()).toBeVisible()
   await expectNoLiveErpClaim(page)
 

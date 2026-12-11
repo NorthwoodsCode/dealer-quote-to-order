@@ -19,7 +19,7 @@ export function WhatIsRealPage({ preview = isPreview }: { preview?: boolean }) {
       <h1>What is real</h1>
       <p>
         {preview
-          ? 'This is the preview build. It runs entirely in your browser with the same catalog, rules and prices as the full version. The ERP, the order queue and the agent tools are not part of it, so sign-in and orders are simulated.'
+          ? 'This is the preview build. It runs entirely in your browser with the same catalog and the same configurator and pricing rules as the full version. The ERP, the order queue, the order handler chain and the agent tools are not part of it, so sign-in, the health card, checkout and orders are simulated.'
           : 'This is the full build. The storefront talks to the Api and the ERP mock on this machine.'}
       </p>
       <table className={shared.table}>

@@ -82,9 +82,11 @@ describe('WhatIsRealPage', () => {
     }
   })
 
-  it('marks sign-in, orders and order as simulated in preview mode', () => {
+  it('marks home, sign-in, cart, orders and order as simulated in preview mode', () => {
     renderPage(true)
     expect(screen.getByText(/preview build/)).toBeInTheDocument()
+    expect(classOf('Home')).toBe('Simulated')
+    expect(classOf('Cart')).toBe('Simulated')
     expect(classOf('Sign in')).toBe('Simulated')
     expect(classOf('Orders')).toBe('Simulated')
     expect(classOf('Order')).toBe('Simulated')
