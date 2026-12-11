@@ -8,6 +8,14 @@ on:
       - 'src/Domain/**'
       - 'src/Edi/**'
       - 'src/Domain.Wasm/**'
+      - 'scripts/**'
+      - 'contracts/**'
+      - 'tests/fixtures/**'
+      - 'global.json'
+      - '.nvmrc'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
