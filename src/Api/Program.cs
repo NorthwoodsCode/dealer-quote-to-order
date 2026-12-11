@@ -5,9 +5,13 @@ using DealerQuoteToOrder.Api.Catalog;
 using DealerQuoteToOrder.Api.Data;
 using DealerQuoteToOrder.Api.Endpoints;
 using DealerQuoteToOrder.Api.Erp;
+using DealerQuoteToOrder.Api.Extensions;
+using DealerQuoteToOrder.Api.Handlers;
 using DealerQuoteToOrder.Api.Http;
 using DealerQuoteToOrder.Api.Pricing;
 using DealerQuoteToOrder.Api.Security;
+using DealerQuoteToOrder.Domain.Handlers;
+using DealerQuoteToOrder.Domain.Orders;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
@@ -37,6 +41,8 @@ builder.Services.AddScoped<PriceService>();
 builder.Services.AddScoped<InventoryService>();
 builder.Services.AddScoped<CartRepository>();
 builder.Services.AddScoped<CartPresenter>();
+builder.Services.AddOrderPipeline();
+builder.Services.AddTransient<IHandler<SubmitOrderParameter, SubmitOrderResult>, RequireJobNameForLakeside>();
 builder.Services
     .AddAuthentication(DemoAuthenticationHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>(DemoAuthenticationHandler.SchemeName, displayName: null, configureOptions: null);
@@ -64,6 +70,7 @@ app.MapCatalog();
 app.MapPricing();
 app.MapConfigurator();
 app.MapCarts();
+app.MapOrders();
 app.MapOps();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())

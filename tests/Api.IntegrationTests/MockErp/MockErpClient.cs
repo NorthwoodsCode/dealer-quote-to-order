@@ -35,7 +35,7 @@ public sealed record BatchLineDocument(string Ponr, string Itno, string? Itds, s
 public sealed record BatchDocument(string Orno, string Status, string Cuno, string? Cuor, string? ConfirmedOrno, List<BatchLineDocument> Lines);
 
 /// <summary>Wire shape of a confirmed order in the inspection snapshot.</summary>
-public sealed record ConfirmedOrderDocument(string Orno, string BatchOrno, string Cuno, string Orst, string Orsl, List<BatchLineDocument> Lines);
+public sealed record ConfirmedOrderDocument(string Orno, string BatchOrno, string Cuno, string? Cuor, string? Yref, string? Oref, string Orst, string Orsl, List<BatchLineDocument> Lines);
 
 /// <summary>Wire shape of the inspection snapshot.</summary>
 public sealed record OrdersSnapshotDocument(List<BatchDocument> Batches, List<ConfirmedOrderDocument> Orders);

@@ -115,3 +115,52 @@ public sealed record CartDocument(
     decimal? Subtotal,
     DateTimeOffset? PriceAsOf,
     DateTimeOffset UpdatedAt);
+
+/// <summary>Wire shape of <c>OrderSubmitted</c>.</summary>
+public sealed record OrderSubmittedDocument(string WebOrderNumber, string Status, string? ErpOrderNumber, bool PriceConfirmedAtDispatch);
+
+/// <summary>Wire shape of <c>OrderSummary</c>.</summary>
+public sealed record OrderSummaryDocument(
+    string WebOrderNumber,
+    string Status,
+    string PoNumber,
+    string? JobName,
+    string Source,
+    string? ErpOrderNumber,
+    decimal Total,
+    string Currency,
+    DateTimeOffset SubmittedAt);
+
+/// <summary>Wire shape of <c>OrderLine</c>.</summary>
+public sealed record OrderLineDocument(
+    int LineNumber,
+    string ProductId,
+    string ProductName,
+    string Uom,
+    int Qty,
+    decimal UnitPrice,
+    decimal ExtendedPrice,
+    string? ErpLineNumber,
+    LineConfigurationDocument? Configuration);
+
+/// <summary>Wire shape of <c>TimelineEvent</c>.</summary>
+public sealed record TimelineEventDocument(DateTimeOffset At, string Step, string Message, string? TraceId);
+
+/// <summary>Wire shape of <c>Order</c>.</summary>
+public sealed record OrderDocument(
+    string WebOrderNumber,
+    string Status,
+    string Source,
+    string PoNumber,
+    string? JobName,
+    string? Notes,
+    NamedReferenceDocument Customer,
+    NamedReferenceDocument ShipTo,
+    List<OrderLineDocument> Lines,
+    decimal Total,
+    string Currency,
+    string? ErpOrderNumber,
+    string? ErpBatchNumber,
+    bool PriceConfirmedAtDispatch,
+    DateTimeOffset SubmittedAt,
+    List<TimelineEventDocument> Timeline);

@@ -38,6 +38,12 @@ public sealed class SubmitOrderResult
     /// <summary>Gets the names of the steps in the order they ran.</summary>
     public List<string> Timeline { get; } = [];
 
+    /// <summary>Gets the cart lines priced by the repricing step, numbered from 1, ready to persist.</summary>
+    public List<OrderLine> PricedLines { get; } = [];
+
+    /// <summary>Gets or sets the id of the outbox row that promises delivery of the order to the ERP.</summary>
+    public int? OutboxMessageId { get; set; }
+
     /// <summary>Gets a value indicating whether any step reported an error.</summary>
     public bool Failed => Errors.Count > 0;
 }
