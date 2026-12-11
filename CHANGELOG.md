@@ -51,9 +51,10 @@ skeptic: 33 raised, 22 confirmed, none blocking, all 22 fixed)
 - Dispatcher: the claim compares the last attempt time as well as the status, so a stale row
   cannot be taken twice; a cancelled dispatch releases its row; the loop survives any exception
   that is not its stop signal; pre-fix mode also restarts a manual retry.
-- Ops: the retry route resets the row with the same conditional update and answers 409 when the
-  row changed under it (new test); the integration log writes a row when reading the ERP's answer
-  fails.
+- Ops: the retry route resets the row with the same conditional update, in one transaction with
+  the order's status change, and answers 409 when the row changed under it (new test; the
+  transaction closes a race the pre-push audit hit once); the integration log writes a row when
+  reading the ERP's answer fails.
 - MockErp contract: the chaos-injected 500, 503 and 504 answers are declared; `latencyMs`
   names the exempt control routes; new tests for a failed Confirm leaving `timeoutAfterCommit`
   set and for latency sparing the control routes.

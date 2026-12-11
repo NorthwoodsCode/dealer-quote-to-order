@@ -8,6 +8,7 @@ using DealerQuoteToOrder.Api.Security;
 using DealerQuoteToOrder.Domain.Orders;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace DealerQuoteToOrder.Api.Endpoints;
 
@@ -179,6 +180,7 @@ public static class OpsEndpoints
 
         OutboxStatus seen = message.Status;
         DateTimeOffset? seenAttempt = message.LastAttemptAt;
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         int reset = await db.Outbox
             .Where(row => row.Id == id && row.Status == seen && row.LastAttemptAt == seenAttempt)
             .ExecuteUpdateAsync(
@@ -189,6 +191,7 @@ public static class OpsEndpoints
                 cancellationToken);
         if (reset == 0)
         {
+            await transaction.RollbackAsync(cancellationToken);
             return ProblemResults.Conflict($"Outbox row {id} is being dispatched right now.");
         }
 
@@ -203,6 +206,7 @@ public static class OpsEndpoints
             TraceId = System.Diagnostics.Activity.Current?.TraceId.ToString(),
         });
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         control.Wake();
         return TypedResults.Ok((await ToEntriesAsync([message], db, options, cancellationToken)).Single());
     }
