@@ -83,4 +83,22 @@ public static class StorefrontClient
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         return await response.ReadAsync<OrderDocument>();
     }
+
+    /// <summary>
+    /// Polls the order until it reaches the status, since the background dispatcher moves it on after the 202.
+    /// Fails the test with the last status when the timeout passes.
+    /// </summary>
+    public static async Task<OrderDocument> WaitForOrderAsync(this HttpClient client, string webOrderNumber, string status, TimeSpan? timeout = null)
+    {
+        DateTimeOffset deadline = DateTimeOffset.UtcNow + (timeout ?? TimeSpan.FromSeconds(10));
+        OrderDocument order = await client.GetOrderAsync(webOrderNumber);
+        while (order.Status != status && DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+            order = await client.GetOrderAsync(webOrderNumber);
+        }
+
+        order.Status.ShouldBe(status, $"order {webOrderNumber} did not reach {status} in time");
+        return order;
+    }
 }

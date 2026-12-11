@@ -10,47 +10,24 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DealerQuoteToOrder.Api.IntegrationTests.Outbox;
 
-public sealed class OutboxDispatcherTests(ApiFactory factory) : IClassFixture<ApiFactory>
+public sealed class OutboxDispatcherTests : IClassFixture<ApiFactory>
 {
-    private static int sequence = 800_000;
+    private readonly ApiFactory factory;
+
+    public OutboxDispatcherTests(ApiFactory factory)
+    {
+        this.factory = factory;
+        factory.Dispatcher.Paused = true;
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static OrderLineEntity Line(int number, string productId = "LAP-8-PINE", int qty = 2) => new()
-    {
-        LineNumber = number,
-        ProductId = productId,
-        ProductName = "Lap siding",
-        Uom = "EA",
-        Qty = qty,
-        UnitPrice = 16.93m,
-        ExtendedPrice = 16.93m * qty,
-    };
+    private static OrderLineEntity Line(int number, string productId = "LAP-8-PINE", int qty = 2) => OutboxTestData.Line(number, productId, qty);
 
-    private async Task<(int OrderId, int OutboxId)> StoreAsync(AsyncServiceScope scope, params OrderLineEntity[] lines)
+    private static async Task<(int OrderId, int OutboxId)> StoreAsync(AsyncServiceScope scope, params OrderLineEntity[] lines)
     {
-        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        OrderEntity order = new()
-        {
-            WebOrderNumber = WebOrderNumbers.Format(Interlocked.Increment(ref sequence)),
-            CustomerId = "HOMETOWN",
-            ShipToId = "HOMETOWN-YARD",
-            PoNumber = "PO-D-1",
-            JobName = "Barn",
-            Source = OrderSource.Web,
-            Status = OrderStatus.Queued,
-            Currency = "USD",
-            IdempotencyKey = "dispatch-" + Guid.NewGuid().ToString("N"),
-            UserEmail = "buyer@hometown.demo",
-            SubmittedAt = DateTimeOffset.UtcNow,
-        };
-        order.Lines.AddRange(lines);
-        db.Orders.Add(order);
-        await db.SaveChangesAsync(Ct);
-        OutboxMessageEntity message = new() { OrderId = order.Id, Kind = OutboxMessageEntity.SubmitOrderKind, Status = OutboxStatus.Pending, CreatedAt = DateTimeOffset.UtcNow };
-        db.Outbox.Add(message);
-        await db.SaveChangesAsync(Ct);
-        return (order.Id, message.Id);
+        (int orderId, int outboxId, _) = await OutboxTestData.StoreAsync(scope, lines);
+        return (orderId, outboxId);
     }
 
     [Fact]
@@ -71,7 +48,8 @@ public sealed class OutboxDispatcherTests(ApiFactory factory) : IClassFixture<Ap
         order.Events.Select(e => e.Step).ShouldBe(["AddBatchHead", "AddBatchLine", "AddBatchLine", "Confirm"]);
         OutboxMessageEntity message = await db.Outbox.SingleAsync(m => m.Id == outboxId, Ct);
         message.Status.ShouldBe(OutboxStatus.Done);
-        message.ConfirmSent.ShouldBeTrue();
+        message.Step.ShouldBe(OutboxStep.Confirmed);
+        message.ErpBatchNumber.ShouldBe(order.ErpBatchNumber);
         message.LastAttemptAt.ShouldNotBeNull();
     }
 
@@ -142,7 +120,7 @@ public sealed class OutboxDispatcherTests(ApiFactory factory) : IClassFixture<Ap
         OutboxMessageEntity message = await db.Outbox.SingleAsync(m => m.Id == outboxId, Ct);
         message.Status.ShouldBe(OutboxStatus.Done);
         message.Attempts.ShouldBe(1);
-        (await db.OrderEvents.Where(e => e.OrderId == orderId).Select(e => e.Message).ToListAsync(Ct)).ShouldContain("ERP unavailable; dispatch pending");
+        (await db.OrderEvents.Where(e => e.OrderId == orderId).Select(e => e.Message).ToListAsync(Ct)).ShouldContain(message => message.StartsWith("Attempt 1 of 3 failed", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -172,7 +150,14 @@ public sealed class OutboxDispatcherTests(ApiFactory factory) : IClassFixture<Ap
         await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
         (int orderId, int outboxId) = await StoreAsync(scope, Line(1));
         AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        (await db.Outbox.SingleAsync(m => m.Id == outboxId, Ct)).ConfirmSent = true;
+        IErpClient client = scope.ServiceProvider.GetRequiredService<IErpClient>();
+        OrderEntity order = await db.Orders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, Ct);
+        OutboxMessageEntity row = await db.Outbox.SingleAsync(m => m.Id == outboxId, Ct);
+        string batch = await client.AddBatchHeadAsync(new ErpBatchHead("HOMETOWN", order.WebOrderNumber, "PO-D-1", "Barn", "HOMETOWN-YARD", "WI1", "USD"), Ct);
+        order.Lines.Single().ErpLineNumber = await client.AddBatchLineAsync(batch, new ErpBatchLine("LAP-8-PINE", 2, "EA", 16.93m, "Lap siding", order.WebOrderNumber + "/1"), Ct);
+        order.ErpBatchNumber = batch;
+        row.ErpBatchNumber = batch;
+        row.Step = OutboxStep.ConfirmSent;
         await db.SaveChangesAsync(Ct);
         using HttpClient erp = await factory.CreateErpClientAsync();
         int confirmedBefore = (await erp.GetOrdersAsync()).Orders.Count;
@@ -182,6 +167,6 @@ public sealed class OutboxDispatcherTests(ApiFactory factory) : IClassFixture<Ap
         outcome.Status.ShouldBe(OrderStatus.Queued);
         (await erp.GetOrdersAsync()).Orders.Count.ShouldBe(confirmedBefore);
         (await db.Outbox.SingleAsync(m => m.Id == outboxId, Ct)).Status.ShouldBe(OutboxStatus.Pending);
-        (await db.OrderEvents.Where(e => e.OrderId == orderId).Select(e => e.Message).ToListAsync(Ct)).ShouldContain(message => message.Contains("already sent", StringComparison.Ordinal));
+        (await db.OrderEvents.Where(e => e.OrderId == orderId).Select(e => e.Message).ToListAsync(Ct)).ShouldContain(message => message.Contains("outcome of Confirm is unknown", StringComparison.Ordinal));
     }
 }

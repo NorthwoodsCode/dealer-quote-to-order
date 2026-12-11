@@ -17,6 +17,7 @@ public sealed class ResetClearsOrdersTests(ApiFactory factory) : IClassFixture<A
         using HttpClient buyer = await factory.SignedInAsync("buyer@hometown.demo");
         await buyer.AddLineAsync("LAP-8-PINE", qty: 2);
         OrderSubmittedDocument first = await buyer.SubmitOkAsync("reset-key-0001", new { poNumber = "PO-RESET-1" });
+        OrderDocument firstOrder = await buyer.WaitForOrderAsync(first.WebOrderNumber, "Submitted");
         await buyer.AddLineAsync("LAP-8-SLATE", qty: 1);
         using HttpClient erp = await factory.CreateErpClientAsync();
         (await erp.GetOrdersAsync()).Orders.ShouldNotBeEmpty();
@@ -48,7 +49,7 @@ public sealed class ResetClearsOrdersTests(ApiFactory factory) : IClassFixture<A
         await again.AddLineAsync("LAP-8-PINE");
         OrderSubmittedDocument next = await again.SubmitOkAsync("reset-key-0002", new { poNumber = "PO-RESET-2" });
         next.WebOrderNumber.ShouldBe(first.WebOrderNumber);
-        next.ErpOrderNumber.ShouldBe(first.ErpOrderNumber);
+        (await again.WaitForOrderAsync(next.WebOrderNumber, "Submitted")).ErpOrderNumber.ShouldBe(firstOrder.ErpOrderNumber);
     }
 
     [Fact]
@@ -61,6 +62,9 @@ public sealed class ResetClearsOrdersTests(ApiFactory factory) : IClassFixture<A
             using HttpResponseMessage reset = await ops.PostAsync(new Uri("/api/v1/ops/reset", UriKind.Relative), content: null, Ct);
 
             reset.StatusCode.ShouldBe(HttpStatusCode.OK);
+            ResetResultDocument result = await reset.ReadAsync<ResetResultDocument>();
+            result.Counts["priceCache"].ShouldBe(0);
+            result.Counts["inventoryCache"].ShouldBe(0);
         }
         finally
         {

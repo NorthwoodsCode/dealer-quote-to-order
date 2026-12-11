@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using DealerQuoteToOrder.Api.Data.Entities;
 using DealerQuoteToOrder.Api.Erp;
+using DealerQuoteToOrder.Api.Outbox;
 using DealerQuoteToOrder.Api.Pricing;
 using DealerQuoteToOrder.Domain.Customers;
 using DealerQuoteToOrder.Domain.Seed;
@@ -19,6 +20,7 @@ public sealed class DatabaseSeeder(
     AppDbContext db,
     IErpClient erp,
     IntegrationLog integrationLog,
+    DemoMode demoMode,
     PriceService prices,
     InventoryService inventory,
     CircuitBreakerManualControl breaker,
@@ -89,6 +91,7 @@ public sealed class DatabaseSeeder(
             ["orders"] = await db.Orders.CountAsync(cancellationToken),
             ["outbox"] = await db.Outbox.CountAsync(cancellationToken),
         };
+        demoMode.Reset();
         using (integrationLog.Suppress())
         {
             await ResetErpAsync(cancellationToken);

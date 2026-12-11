@@ -13,6 +13,10 @@ public static class ProblemResults
     public static ProblemHttpResult Forbidden(string detail) =>
         TypedResults.Problem(title: "Forbidden", detail: detail, statusCode: StatusCodes.Status403Forbidden);
 
+    /// <summary>409 for a request that conflicts with the current state of the resource.</summary>
+    public static ProblemHttpResult Conflict(string detail) =>
+        TypedResults.Problem(title: "Conflict", detail: detail, statusCode: StatusCodes.Status409Conflict);
+
     /// <summary>503 for an ERP that did not answer when no cached answer exists.</summary>
     public static ProblemHttpResult ErpUnavailable(string detail) =>
         TypedResults.Problem(title: "ERP unavailable", detail: detail, statusCode: StatusCodes.Status503ServiceUnavailable);

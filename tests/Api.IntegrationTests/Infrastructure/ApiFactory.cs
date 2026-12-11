@@ -1,4 +1,5 @@
 using DealerQuoteToOrder.Api.IntegrationTests.MockErp;
+using DealerQuoteToOrder.Api.Outbox;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -39,8 +40,12 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
         builder.UseSetting("Outbox:StaleLockSeconds", "2");
         builder.UseSetting("Demo:NaiveRetry", "false");
         builder.ConfigureTestServices(services =>
+        {
             services.ConfigureHttpClientDefaults(defaults => defaults.ConfigurePrimaryHttpMessageHandler(() =>
-                new ErpSwitchHandler(this) { InnerHandler = mockErp.Server.CreateHandler() })));
+                new ErpSwitchHandler(this) { InnerHandler = mockErp.Server.CreateHandler() }));
+            services.AddSingleton(this);
+            services.AddHostedService<BreakerRegistrar>();
+        });
     }
 
     private bool erpDown;
@@ -76,15 +81,58 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
             }
         });
 
-    /// <summary>Closes the circuit breaker of the ERP read client.</summary>
-    public void CloseErpBreaker() =>
-        Services.GetRequiredService<CircuitBreakerManualControl>().CloseAsync(CancellationToken.None).GetAwaiter().GetResult();
+    /// <summary>Closes the circuit breaker of the ERP read client in every host built from this factory.</summary>
+    public void CloseErpBreaker()
+    {
+        foreach (CircuitBreakerManualControl control in breakers.Keys)
+        {
+            control.CloseAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+    }
+
+    /// <summary>Remembers a host's breaker control; called by <see cref="BreakerRegistrar"/>.</summary>
+    public void RegisterBreaker(CircuitBreakerManualControl control) => breakers[control] = 0;
+
+    /// <summary>Forgets a stopped host's breaker control; called by <see cref="BreakerRegistrar"/>.</summary>
+    public void UnregisterBreaker(CircuitBreakerManualControl control) => breakers.TryRemove(control, out _);
 
     /// <summary>Number of upcoming ERP execute calls to answer with 401, to exercise the token refresh.</summary>
     public int RejectNextErpCalls { get; set; }
 
     /// <summary>Number of upcoming ERP execute calls to answer with a business-error envelope (UNKNOWN_ITEM).</summary>
     public int RejectNextErpCallsWithBusinessError { get; set; }
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<CircuitBreakerManualControl, byte> breakers = new();
+    private int erpCalls;
+
+    /// <summary>
+    /// Once this many M3 calls have passed since <see cref="ResetErpCalls"/>, every further one fails with a transport error
+    /// until it is cleared; it stands for a dispatcher that stopped after that many ERP calls.
+    /// </summary>
+    public int? FailAfterErpCalls { get; set; }
+
+    /// <summary>
+    /// The 1-based number, counted since <see cref="ResetErpCalls"/>, of the M3 call whose response is lost: the ERP processes it,
+    /// then the Api sees a transport error, as when a connection drops after the work was done.
+    /// </summary>
+    public int? LoseResponseOfErpCall { get; set; }
+
+    /// <summary>Starts the M3 call count at zero.</summary>
+    public void ResetErpCalls() => Interlocked.Exchange(ref erpCalls, 0);
+
+    /// <summary>Takes the next M3 call number; used by the switch handler.</summary>
+    public int NextErpCall() => Interlocked.Increment(ref erpCalls);
+
+    /// <summary>Clears the call cut-off and the lost response, and restarts the count.</summary>
+    public void ClearErpFaults()
+    {
+        FailAfterErpCalls = null;
+        LoseResponseOfErpCall = null;
+        ResetErpCalls();
+    }
+
+    /// <summary>The background dispatcher's control; tests that call the dispatcher directly pause it first.</summary>
+    public IOutboxControl Dispatcher => Services.GetRequiredService<IOutboxControl>();
 
     /// <summary>Every request the Api sent to the ERP's M3 routes, in order, as the absolute path; filled by the switch handler.</summary>
     public System.Collections.Concurrent.ConcurrentQueue<string> ErpRequests { get; } = new();

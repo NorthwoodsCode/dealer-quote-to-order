@@ -112,7 +112,7 @@ public sealed class SubmitOrderTests(ApiFactory factory) : IClassFixture<ApiFact
     }
 
     [Fact]
-    public async Task A_valid_submit_is_accepted_with_the_erp_number_and_empties_the_cart()
+    public async Task A_valid_submit_is_accepted_as_Queued_reaches_Submitted_with_the_erp_number_and_empties_the_cart()
     {
         using HttpClient client = await factory.SignedInAsync("buyer@hometown.demo");
         await client.AddLineAsync("LAP-8-PINE", qty: 3);
@@ -122,9 +122,10 @@ public sealed class SubmitOrderTests(ApiFactory factory) : IClassFixture<ApiFact
         response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         OrderSubmittedDocument submitted = await response.ReadAsync<OrderSubmittedDocument>();
         response.Headers.Location.ShouldNotBeNull().ToString().ShouldBe($"/api/v1/orders/{submitted.WebOrderNumber}");
-        submitted.Status.ShouldBe("Submitted");
-        submitted.ErpOrderNumber.ShouldNotBeNullOrWhiteSpace();
+        submitted.Status.ShouldBe("Queued");
+        submitted.ErpOrderNumber.ShouldBeNull();
         submitted.PriceConfirmedAtDispatch.ShouldBeFalse();
+        (await client.WaitForOrderAsync(submitted.WebOrderNumber, "Submitted")).ErpOrderNumber.ShouldNotBeNullOrWhiteSpace();
         using HttpResponseMessage cart = await client.GetAsync(StorefrontClient.Cart, Ct);
         (await cart.ReadAsync<CartDocument>()).Lines.ShouldBeEmpty();
     }

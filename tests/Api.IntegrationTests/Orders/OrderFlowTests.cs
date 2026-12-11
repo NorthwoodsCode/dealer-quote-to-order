@@ -31,13 +31,12 @@ public sealed class OrderFlowTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         submit.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         OrderSubmittedDocument submitted = await submit.ReadAsync<OrderSubmittedDocument>();
-        submitted.Status.ShouldBe("Submitted");
-        submitted.ErpOrderNumber.ShouldNotBeNullOrWhiteSpace();
+        submitted.Status.ShouldBe("Queued");
+        submitted.ErpOrderNumber.ShouldBeNull();
 
-        OrderDocument order = await client.GetOrderAsync(submitted.WebOrderNumber);
-        order.Status.ShouldBe("Submitted");
+        OrderDocument order = await client.WaitForOrderAsync(submitted.WebOrderNumber, "Submitted");
         order.Source.ShouldBe("web");
-        order.ErpOrderNumber.ShouldBe(submitted.ErpOrderNumber);
+        order.ErpOrderNumber.ShouldNotBeNullOrWhiteSpace();
         order.ErpBatchNumber.ShouldNotBeNullOrWhiteSpace();
         order.PoNumber.ShouldBe("PO-FLOW-1");
         order.JobName.ShouldBe("Maple Street");
@@ -78,7 +77,6 @@ public sealed class OrderFlowTests(ApiFactory factory) : IClassFixture<ApiFactor
         using HttpClient erp = await factory.CreateErpClientAsync();
         await client.AddLineAsync("LAP-8-PINE", qty: 2);
         OrderSubmittedDocument first = await client.SubmitOkAsync("resubmit-key-01", new { poNumber = "PO-R-1", jobName = "Cabin" });
-        int ordersAfterFirst = (await erp.GetOrdersAsync()).Orders.Count;
         await client.AddLineAsync("LAP-8-SLATE", qty: 1);
 
         using HttpResponseMessage again = await client.SubmitAsync("resubmit-key-01", new { poNumber = "PO-R-1", jobName = "Cabin" });
@@ -86,8 +84,8 @@ public sealed class OrderFlowTests(ApiFactory factory) : IClassFixture<ApiFactor
         again.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         OrderSubmittedDocument second = await again.ReadAsync<OrderSubmittedDocument>();
         second.WebOrderNumber.ShouldBe(first.WebOrderNumber);
-        second.ErpOrderNumber.ShouldBe(first.ErpOrderNumber);
-        (await erp.GetOrdersAsync()).Orders.Count.ShouldBe(ordersAfterFirst);
+        await client.WaitForOrderAsync(first.WebOrderNumber, "Submitted");
+        (await erp.GetOrdersAsync()).Orders.Count(order => order.Cuor == first.WebOrderNumber).ShouldBe(1);
         using HttpResponseMessage cart = await client.GetAsync(StorefrontClient.Cart, Ct);
         (await cart.ReadAsync<CartDocument>()).Lines.ShouldHaveSingleItem().ProductId.ShouldBe("LAP-8-SLATE");
         using HttpResponseMessage list = await client.GetAsync(StorefrontClient.Orders, Ct);
@@ -105,12 +103,14 @@ public sealed class OrderFlowTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         rejected.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await rejected.ReadProblemAsync()).Errors.ShouldNotBeNull()["jobName"].ShouldBe(["LAKESIDE orders need a job name."]);
-        accepted.Status.ShouldBe("Submitted");
+        accepted.Status.ShouldBe("Queued");
+        await lakeside.WaitForOrderAsync(accepted.WebOrderNumber, "Submitted");
 
         using HttpClient hometown = await factory.SignedInAsync("buyer@hometown.demo");
         await hometown.AddLineAsync("LAP-8-PINE");
         OrderSubmittedDocument noJob = await hometown.SubmitOkAsync("hometown-key-01", new { poNumber = "PO-H-1" });
-        noJob.Status.ShouldBe("Submitted");
+        noJob.Status.ShouldBe("Queued");
+        await hometown.WaitForOrderAsync(noJob.WebOrderNumber, "Submitted");
     }
 
     [Fact]

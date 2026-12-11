@@ -164,3 +164,41 @@ public sealed record OrderDocument(
     bool PriceConfirmedAtDispatch,
     DateTimeOffset SubmittedAt,
     List<TimelineEventDocument> Timeline);
+
+/// <summary>Wire shape of <c>IntegrationLogEntry</c>.</summary>
+public sealed record IntegrationLogEntryDocument(
+    int Id,
+    DateTimeOffset At,
+    string Direction,
+    string Program,
+    string Transaction,
+    string Path,
+    int? StatusCode,
+    string Outcome,
+    string? ErrorCode,
+    string? Detail,
+    int DurationMs,
+    string TraceId,
+    string? SpanId,
+    string? WebOrderNumber);
+
+/// <summary>Wire shape of <c>OutboxEntry</c>.</summary>
+public sealed record OutboxEntryDocument(
+    int Id,
+    string WebOrderNumber,
+    string CustomerId,
+    string OrderStatus,
+    string Status,
+    string Step,
+    int Attempts,
+    int MaxAttempts,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? LastAttemptAt,
+    DateTimeOffset? NextAttemptAt,
+    string? LastError,
+    string? ErpBatchNumber,
+    string? ErpOrderNumber,
+    string? TraceId);
+
+/// <summary>Wire shape of <c>DemoMode</c>.</summary>
+public sealed record DemoModeDocument(bool NaiveRetry);

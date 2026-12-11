@@ -11,7 +11,9 @@ public sealed class OrderQueryTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         using HttpClient client = await factory.SignedInAsync(email);
         await client.AddLineAsync("LAP-8-PINE", qty: 1);
-        return await client.SubmitOkAsync(key, new { poNumber = "PO-Q-" + key[^2..], jobName });
+        OrderSubmittedDocument submitted = await client.SubmitOkAsync(key, new { poNumber = "PO-Q-" + key[^2..], jobName });
+        await client.WaitForOrderAsync(submitted.WebOrderNumber, "Submitted");
+        return submitted;
     }
 
     [Fact]
@@ -48,7 +50,7 @@ public sealed class OrderQueryTests(ApiFactory factory) : IClassFixture<ApiFacto
         newest.Status.ShouldBe("Submitted");
         newest.Source.ShouldBe("web");
         newest.Total.ShouldBe(16.93m);
-        newest.ErpOrderNumber.ShouldBe(second.ErpOrderNumber);
+        newest.ErpOrderNumber.ShouldNotBeNullOrWhiteSpace();
         allList.Select(summary => summary.WebOrderNumber).Where(known.Contains).ShouldBe([second.WebOrderNumber, other.WebOrderNumber, first.WebOrderNumber]);
     }
 

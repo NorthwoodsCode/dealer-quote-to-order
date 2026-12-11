@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using DealerQuoteToOrder.Api.Data;
 using DealerQuoteToOrder.Api.Data.Entities;
+using DealerQuoteToOrder.Api.Outbox;
 using DealerQuoteToOrder.Domain.Handlers;
 using DealerQuoteToOrder.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
@@ -7,10 +9,10 @@ using Microsoft.EntityFrameworkCore;
 namespace DealerQuoteToOrder.Api.Handlers;
 
 /// <summary>
-/// Step 900: writes the pending outbox row and commits the transaction <see cref="PersistOrder"/> opened,
+/// Step 900: writes the pending outbox row (carrying the submit's trace id), commits the transaction <see cref="PersistOrder"/> opened,
 /// so the order, its lines, the emptied cart and the outbox row become visible together.
 /// </summary>
-public sealed class EnqueueOutbox(AppDbContext db, TimeProvider clock) : HandlerBase<SubmitOrderParameter, SubmitOrderResult>
+public sealed class EnqueueOutbox(AppDbContext db, TimeProvider clock, IOutboxControl outbox) : HandlerBase<SubmitOrderParameter, SubmitOrderResult>
 {
     /// <inheritdoc />
     public override int Order => 900;
@@ -32,6 +34,7 @@ public sealed class EnqueueOutbox(AppDbContext db, TimeProvider clock) : Handler
                 Kind = OutboxMessageEntity.SubmitOrderKind,
                 Status = OutboxStatus.Pending,
                 CreatedAt = clock.GetUtcNow(),
+                TraceId = Activity.Current?.TraceId.ToString(),
             };
             db.Outbox.Add(message);
             await db.SaveChangesAsync(ct);
@@ -41,6 +44,7 @@ public sealed class EnqueueOutbox(AppDbContext db, TimeProvider clock) : Handler
             }
 
             result.OutboxMessageId = message.Id;
+            outbox.Wake();
         }
 
         return await NextAsync(parameter, result, ct);

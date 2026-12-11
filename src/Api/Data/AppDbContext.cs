@@ -200,6 +200,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             outbox.HasKey(m => m.Id);
             outbox.Property(m => m.Kind).HasMaxLength(32);
             outbox.Property(m => m.Status).HasConversion<string>().HasMaxLength(16);
+            outbox.Property(m => m.Step).HasConversion<string>().HasMaxLength(16);
+            outbox.Property(m => m.ErpBatchNumber).HasMaxLength(16);
+            outbox.Property(m => m.TraceId).HasMaxLength(32);
             outbox.Property(m => m.LastError).HasMaxLength(500);
             outbox.HasIndex(m => m.Status);
             outbox.HasOne<OrderEntity>().WithMany().HasForeignKey(m => m.OrderId).OnDelete(DeleteBehavior.Cascade);

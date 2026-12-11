@@ -5,7 +5,6 @@ using DealerQuoteToOrder.Api.Data;
 using DealerQuoteToOrder.Api.Data.Entities;
 using DealerQuoteToOrder.Api.Erp;
 using DealerQuoteToOrder.Api.Http;
-using DealerQuoteToOrder.Api.Outbox;
 using DealerQuoteToOrder.Api.Security;
 using DealerQuoteToOrder.Domain.Carts;
 using DealerQuoteToOrder.Domain.Handlers;
@@ -44,7 +43,6 @@ public static class OrderEndpoints
         AppDbContext db,
         CartRepository carts,
         [FromServices] IEnumerable<IHandler<SubmitOrderParameter, SubmitOrderResult>> handlers,
-        OutboxDispatcher dispatcher,
         CancellationToken cancellationToken)
     {
         if (!CustomerScope.TryGet(principal, out string customerId))
@@ -110,12 +108,10 @@ public static class OrderEndpoints
             return TypedResults.ValidationProblem(GroupErrors(result.Errors));
         }
 
-        int outboxId = result.OutboxMessageId ?? throw new InvalidOperationException("The chain finished without an outbox entry.");
-        DispatchOutcome outcome = await dispatcher.DispatchAsync(outboxId, cancellationToken);
         Order order = result.Order ?? throw new InvalidOperationException("The chain finished without an order.");
         return TypedResults.Accepted(
             $"/api/v1/orders/{order.WebOrderNumber}",
-            new OrderSubmittedResponse(order.WebOrderNumber, outcome.Status.ToString(), outcome.ErpOrderNumber, result.PriceConfirmedAtDispatch));
+            new OrderSubmittedResponse(order.WebOrderNumber, OrderStatus.Queued.ToString(), null, result.PriceConfirmedAtDispatch));
     }
 
     private static async Task<Results<Ok<List<OrderSummaryResponse>>, ProblemHttpResult>> ListAsync(
