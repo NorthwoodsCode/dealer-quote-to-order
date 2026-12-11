@@ -25,6 +25,7 @@ import { RequireOps } from '../components/RequireOps'
 import shared from '../components/Shared.module.css'
 import { formatDateTime, formatMoney } from '../lib/format'
 import { useDebounced } from '../lib/useDebounced'
+import { OpsAgent } from './OpsAgent'
 import styles from './OpsPage.module.css'
 
 export const demoClass: DemoClass = 'real'
@@ -465,6 +466,7 @@ function OpsConsole() {
       <ErpOrders />
       <Chaos />
       <PrefixMode />
+      <OpsAgent />
       <ResetDemo />
     </RequireOps>
   )
@@ -478,7 +480,7 @@ export function OpsPage({ preview = isPreview }: { preview?: boolean }) {
       {preview ? (
         <p>
           The ops console needs the full version (<code>./dev.sh</code>). The preview has no ERP,
-          outbox or integration log.
+          outbox, integration log or agent tools.
         </p>
       ) : (
         <OpsConsole />
