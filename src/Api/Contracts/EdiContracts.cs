@@ -112,7 +112,7 @@ public sealed record EdiDocumentDetailResponse(
     EdiMapping? Mapping,
     IReadOnlyList<string>? Errors);
 
-/// <summary><c>EdiVarianceRow</c> in the storefront contract; the property names are the column names of the hand-written query.</summary>
+/// <summary><c>EdiVarianceRow</c> in the storefront contract; the property names are the column names of <c>reports/edi_price_variance.sql</c>.</summary>
 public sealed class EdiVarianceRowResponse
 {
     /// <summary>Partner id.</summary>

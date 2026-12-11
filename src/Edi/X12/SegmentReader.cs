@@ -71,8 +71,6 @@ public static class SegmentReader
         return Split(text, delimiters);
     }
 
-    // HAND-WRITTEN: Brandon Clark
-
     /// <summary>
     /// The core loop: splits <paramref name="text"/> into segments and elements using <paramref name="delimiters"/>.
     /// Walks the text once, character by character, without regular expressions and without <see cref="string.Split(char[])"/>.
@@ -91,5 +89,63 @@ public static class SegmentReader
     /// <param name="delimiters">The delimiters the ISA declared.</param>
     /// <returns>The segments in order.</returns>
     /// <exception cref="EdiFormatException">An unterminated or empty segment.</exception>
-    public static IReadOnlyList<Segment> Split(string text, Delimiters delimiters) => throw new NotImplementedException();
+    public static IReadOnlyList<Segment> Split(string text, Delimiters delimiters)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(delimiters);
+
+        List<Segment> segments = [];
+        List<string> elements = [];
+        System.Text.StringBuilder current = new();
+        bool inSegment = false;
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (!inSegment)
+            {
+                if (c is '\r' or '\n' or '\t' or ' ')
+                {
+                    continue;
+                }
+
+                if (c == delimiters.Segment)
+                {
+                    throw new EdiFormatException("Empty segment: a terminator with no segment before it.", i);
+                }
+
+                inSegment = true;
+            }
+
+            if (c == delimiters.Element)
+            {
+                elements.Add(current.ToString());
+                current.Clear();
+            }
+            else if (c == delimiters.Segment)
+            {
+                elements.Add(current.ToString());
+                current.Clear();
+                if (elements[0].Length == 0)
+                {
+                    throw new EdiFormatException("A segment has no id: it starts with an element separator.", i);
+                }
+
+                segments.Add(new Segment(segments.Count + 1, elements[0], elements.GetRange(1, elements.Count - 1)));
+                elements = [];
+                inSegment = false;
+            }
+            else
+            {
+                current.Append(c);
+            }
+        }
+
+        if (inSegment)
+        {
+            throw new EdiFormatException("The last segment has no terminator.", text.Length);
+        }
+
+        return segments;
+    }
 }

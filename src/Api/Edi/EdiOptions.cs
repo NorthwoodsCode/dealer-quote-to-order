@@ -20,7 +20,7 @@ public sealed class EdiOptions
     /// <summary>False keeps the watcher from starting.</summary>
     public required bool WatchInbox { get; init; }
 
-    /// <summary>Full path of the hand-written variance report query.</summary>
+    /// <summary>Full path of the variance report query, <c>reports/edi_price_variance.sql</c> by default.</summary>
     public required string VarianceSqlPath { get; init; }
 
     /// <summary>Folder of the partner profiles and item files.</summary>

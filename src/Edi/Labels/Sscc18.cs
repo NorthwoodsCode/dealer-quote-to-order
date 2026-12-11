@@ -48,8 +48,6 @@ public static class Sscc18
         && sscc.All(char.IsAsciiDigit)
         && CheckDigit(sscc.AsSpan(0, BodyLength)) == sscc[BodyLength] - '0';
 
-    // HAND-WRITTEN: Brandon Clark
-
     /// <summary>
     /// The GS1 mod-10 check digit of a digit string of any length (GTIN-8, -12, -13, -14, GLN, the 17-digit SSCC body).
     /// Starting from the rightmost digit and moving left, multiply the digits by 3, 1, 3, 1, ...; add the products;
@@ -60,5 +58,26 @@ public static class Sscc18
     /// <param name="digits">The digits without the check digit; at least one, all ASCII digits.</param>
     /// <returns>The check digit, 0 to 9.</returns>
     /// <exception cref="ArgumentException"><paramref name="digits"/> is empty or contains a character that is not a digit.</exception>
-    public static int CheckDigit(ReadOnlySpan<char> digits) => throw new NotImplementedException();
+    public static int CheckDigit(ReadOnlySpan<char> digits)
+    {
+        if (digits.IsEmpty)
+        {
+            throw new ArgumentException("At least one digit is needed.", nameof(digits));
+        }
+
+        int sum = 0;
+        int weight = 3;
+        for (int i = digits.Length - 1; i >= 0; i--)
+        {
+            if (!char.IsAsciiDigit(digits[i]))
+            {
+                throw new ArgumentException($"'{digits[i]}' is not a digit.", nameof(digits));
+            }
+
+            sum += (digits[i] - '0') * weight;
+            weight = weight == 3 ? 1 : 3;
+        }
+
+        return (10 - (sum % 10)) % 10;
+    }
 }

@@ -614,7 +614,7 @@ export interface paths {
         };
         /**
          * Price variance report with signed dollar impact
-         * @description Runs `reports/edi_price_variance.sql` (hand-written) against the variance rows the inbound
+         * @description Runs `reports/edi_price_variance.sql` as written against the variance rows the inbound
          *     pipeline records: one row per PO line whose price differed from the contract price, with
          *     the action the partner's policy took, the signed dollar impact `(PO price - contract
          *     price) x quantity`, and per-partner running and total impact from a window function.

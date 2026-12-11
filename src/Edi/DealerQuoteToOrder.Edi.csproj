@@ -3,8 +3,9 @@
   <!--
     X12 004010 for the EDI lane: segment reader, envelope validation, the 850 reader, the 997, 855,
     856 and 810 writers, partner profiles and mapping, SSCC-18. No I/O, no database, no package
-    references, so the browser preview (Domain.Wasm) can carry it. Test-first; two zones are
-    hand-written by Brandon Clark (SegmentReader.Split and Sscc18.CheckDigit).
+    references, so the browser preview (Domain.Wasm) can carry it. Test-first; SegmentReader.Split
+    and Sscc18.CheckDigit were planned as hand-written zones and written under the M3 waiver
+    recorded in docs/DECISIONS.md.
   -->
 
 </Project>

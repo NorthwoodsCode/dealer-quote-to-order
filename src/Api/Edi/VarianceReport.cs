@@ -10,7 +10,7 @@ public sealed class VarianceReportNotWrittenException(string message) : Exceptio
 
 /// <summary>
 /// Runs <c>reports/edi_price_variance.sql</c> as it is, with <c>@partnerId</c> (NULL for every partner), and maps its columns by name
-/// onto <see cref="EdiVarianceRowResponse"/>. The query itself is hand-written; this class only runs it.
+/// onto <see cref="EdiVarianceRowResponse"/>. The query is a plain SQL file an analyst can change without a build; this class only runs it.
 /// </summary>
 public sealed class VarianceReport(AppDbContext db, EdiOptions options)
 {

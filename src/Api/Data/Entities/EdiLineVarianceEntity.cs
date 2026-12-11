@@ -1,6 +1,6 @@
 namespace DealerQuoteToOrder.Api.Data.Entities;
 
-/// <summary>One PO line whose price differed from the contract price; the hand-written report reads these rows.</summary>
+/// <summary>One PO line whose price differed from the contract price; the variance report query reads these rows.</summary>
 public sealed class EdiLineVarianceEntity
 {
     /// <summary>Database identity.</summary>
