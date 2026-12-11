@@ -24,6 +24,7 @@ public sealed class Ois100Mi(ErpStore store) : IMiProgram
         "GetHead" => GetHead,
         "GetLine" => GetLine,
         "LstBatchLine" => LstBatchLine,
+        "MockLstBatchHeadByRef" => MockLstBatchHeadByRef,
         _ => null,
     };
 
@@ -53,6 +54,7 @@ public sealed class Ois100Mi(ErpStore store) : IMiProgram
             ["SAPR"] = line.Sapr,
             ["WHLO"] = line.Whlo,
             ["DWDT"] = line.Dwdt ?? string.Empty,
+            ["CUOR"] = line.Cuor ?? string.Empty,
         };
         return record;
     }
@@ -109,7 +111,7 @@ public sealed class Ois100Mi(ErpStore store) : IMiProgram
             return MiResult.Fail("MISSING_FIELD", "SAPR must be a non-negative decimal number.", "SAPR");
         }
 
-        BatchLineInput line = new(itno, orqt, input.Get("ALUN"), sapr, input.Get("WHLO"), input.Get("DWDT"), input.Get("ITDS"));
+        BatchLineInput line = new(itno, orqt, input.Get("ALUN"), sapr, input.Get("WHLO"), input.Get("DWDT"), input.Get("ITDS"), input.Get("CUOR"));
         StoreFailure failure = store.AddLine(orno, line, out string ponr);
         return failure == StoreFailure.None
             ? MiResult.Ok(new Dictionary<string, string> { ["ORNO"] = orno, ["PONR"] = ponr })
@@ -154,6 +156,7 @@ public sealed class Ois100Mi(ErpStore store) : IMiProgram
             ["CUOR"] = batch.Cuor ?? string.Empty,
             ["OREF"] = batch.Oref ?? string.Empty,
             ["YREF"] = batch.Yref ?? string.Empty,
+            ["MockConfirmedOrno"] = batch.ConfirmedOrno ?? string.Empty,
         });
     }
 
@@ -220,5 +223,24 @@ public sealed class Ois100Mi(ErpStore store) : IMiProgram
         return batch is null
             ? NotFound("ORNO", orno)
             : MiResult.Ok(batch.Lines.Select(line => (IReadOnlyDictionary<string, string>)LineRecord(batch.Orno, line)));
+    }
+
+    private MiResult MockLstBatchHeadByRef(MiInput input)
+    {
+        string? cuor = input.Get("CUOR");
+        if (cuor is null)
+        {
+            return Missing("CUOR");
+        }
+
+        return MiResult.Ok(store.FindBatchesByReference(cuor).Select(batch => (IReadOnlyDictionary<string, string>)new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ORNO"] = batch.Orno,
+            ["ORST"] = batch.Status == BatchStatus.Confirmed ? ConfirmedStatus : OpenStatus,
+            ["CUNO"] = batch.Cuno,
+            ["CUOR"] = batch.Cuor ?? string.Empty,
+            ["YREF"] = batch.Yref ?? string.Empty,
+            ["MockConfirmedOrno"] = batch.ConfirmedOrno ?? string.Empty,
+        }));
     }
 }

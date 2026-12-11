@@ -1,4 +1,5 @@
 using DealerQuoteToOrder.MockErp.Auth;
+using DealerQuoteToOrder.MockErp.Chaos;
 
 namespace DealerQuoteToOrder.MockErp.Orders;
 
@@ -7,7 +8,7 @@ namespace DealerQuoteToOrder.MockErp.Orders;
 /// <param name="Orders">Orders held; zero after a reset.</param>
 public sealed record ResetCounts(int Batches, int Orders);
 
-/// <summary><c>GET /_orders</c> and <c>POST /_reset</c>: inspection and reset for tests and the ops console.</summary>
+/// <summary><c>GET /_orders</c> and <c>POST /_reset</c>: inspection and reset (batches, orders and chaos) for tests and the ops console.</summary>
 public static class InspectionEndpoints
 {
     /// <summary>Maps both routes behind the bearer filter.</summary>
@@ -16,9 +17,10 @@ public static class InspectionEndpoints
         routes.MapGet("/_orders", (ErpStore store) => TypedResults.Ok(store.Snapshot()))
             .RequireBearer()
             .WithName("listOrders");
-        routes.MapPost("/_reset", (ErpStore store) =>
+        routes.MapPost("/_reset", (ErpStore store, ChaosState chaos) =>
             {
                 store.Reset();
+                chaos.Reset();
                 return TypedResults.Ok(new ResetCounts(0, 0));
             })
             .RequireBearer()

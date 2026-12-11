@@ -22,6 +22,7 @@ public enum BatchStatus
 /// <param name="Sapr">Sales price.</param>
 /// <param name="Whlo">Warehouse.</param>
 /// <param name="Dwdt">Requested delivery date on the line.</param>
+/// <param name="Cuor">The caller's reference for the line, when it sent one.</param>
 public sealed record BatchLine(
     string Ponr,
     string Itno,
@@ -30,7 +31,8 @@ public sealed record BatchLine(
     string Alun,
     string Sapr,
     string Whlo,
-    string? Dwdt);
+    string? Dwdt,
+    string? Cuor);
 
 /// <summary>A batch order head created by AddBatchHead.</summary>
 /// <param name="Orno">Batch number, <c>B</c> and six digits.</param>
@@ -122,7 +124,8 @@ public sealed record BatchHeadOptions(
 /// <param name="Whlo">Warehouse.</param>
 /// <param name="Dwdt">Requested delivery date on the line.</param>
 /// <param name="Itds">Item description.</param>
-public sealed record BatchLineInput(string Itno, string? Orqt, string? Alun, string? Sapr, string? Whlo, string? Dwdt, string? Itds);
+/// <param name="Cuor">The caller's reference for the line.</param>
+public sealed record BatchLineInput(string Itno, string? Orqt, string? Alun, string? Sapr, string? Whlo, string? Dwdt, string? Itds, string? Cuor);
 
 /// <summary>Why a store operation did not succeed.</summary>
 public enum StoreFailure

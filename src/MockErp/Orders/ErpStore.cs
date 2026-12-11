@@ -63,7 +63,8 @@ public sealed class ErpStore(TimeProvider clock)
                 input.Alun ?? "EA",
                 input.Sapr ?? "0",
                 input.Whlo ?? batch.Whlo ?? DefaultWarehouse,
-                input.Dwdt);
+                input.Dwdt,
+                input.Cuor);
             batches[orno] = batch with { Lines = [.. batch.Lines, line] };
             return StoreFailure.None;
         }
@@ -113,6 +114,15 @@ public sealed class ErpStore(TimeProvider clock)
         lock (gate)
         {
             return batches.GetValueOrDefault(orno);
+        }
+    }
+
+    /// <summary>Lists the batches whose customer order number equals the reference, newest first.</summary>
+    public IReadOnlyList<Batch> FindBatchesByReference(string cuor)
+    {
+        lock (gate)
+        {
+            return [.. batches.Values.Where(batch => string.Equals(batch.Cuor, cuor, StringComparison.Ordinal)).OrderByDescending(batch => batch.Orno, StringComparer.Ordinal)];
         }
     }
 

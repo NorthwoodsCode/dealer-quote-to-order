@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using DealerQuoteToOrder.Api.IntegrationTests.Infrastructure;
 
 namespace DealerQuoteToOrder.Api.IntegrationTests.MockErp;
@@ -29,7 +30,7 @@ public sealed record ExecuteEnvelopeDocument(
 }
 
 /// <summary>Wire shape of a batch line in the inspection snapshot.</summary>
-public sealed record BatchLineDocument(string Ponr, string Itno, string? Itds, string Orqt, string Alun, string Sapr, string Whlo, string? Dwdt);
+public sealed record BatchLineDocument(string Ponr, string Itno, string? Itds, string Orqt, string Alun, string Sapr, string Whlo, string? Dwdt, string? Cuor = null);
 
 /// <summary>Wire shape of a batch in the inspection snapshot.</summary>
 public sealed record BatchDocument(string Orno, string Status, string Cuno, string? Cuor, string? ConfirmedOrno, List<BatchLineDocument> Lines);
@@ -39,6 +40,9 @@ public sealed record ConfirmedOrderDocument(string Orno, string BatchOrno, strin
 
 /// <summary>Wire shape of the inspection snapshot.</summary>
 public sealed record OrdersSnapshotDocument(List<BatchDocument> Batches, List<ConfirmedOrderDocument> Orders);
+
+/// <summary>Wire shape of <c>ChaosSettings</c> in the MockErp contract.</summary>
+public sealed record ChaosDocument(int LatencyMs, double ErrorRate, bool Down, bool TimeoutAfterCommit);
 
 /// <summary>Wire shape of the reset result.</summary>
 public sealed record ResetCountsDocument(int Batches, int Orders);
@@ -92,4 +96,24 @@ public static class MockErpClient
     /// <summary>Posts the reset.</summary>
     public static Task<HttpResponseMessage> PostResetAsync(this HttpClient client) =>
         client.PostAsync(new Uri("/_reset", UriKind.Relative), content: null, TestContext.Current.CancellationToken);
+
+    /// <summary>Reads the chaos settings.</summary>
+    public static async Task<ChaosDocument> GetChaosAsync(this HttpClient client)
+    {
+        using HttpResponseMessage response = await client.GetAsync(new Uri("/_chaos", UriKind.Relative), TestContext.Current.CancellationToken);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return await response.ReadAsync<ChaosDocument>();
+    }
+
+    /// <summary>Posts a partial chaos change as JSON and returns the raw response.</summary>
+    public static Task<HttpResponseMessage> PostChaosAsync(this HttpClient client, object change) =>
+        client.PostAsJsonAsync(new Uri("/_chaos", UriKind.Relative), change, TestContext.Current.CancellationToken);
+
+    /// <summary>Posts a chaos change that must be accepted and returns the settings after it.</summary>
+    public static async Task<ChaosDocument> SetChaosAsync(this HttpClient client, object change)
+    {
+        using HttpResponseMessage response = await client.PostChaosAsync(change);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return await response.ReadAsync<ChaosDocument>();
+    }
 }

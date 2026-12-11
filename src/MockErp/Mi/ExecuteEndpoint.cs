@@ -1,4 +1,5 @@
 using DealerQuoteToOrder.MockErp.Auth;
+using DealerQuoteToOrder.MockErp.Chaos;
 
 namespace DealerQuoteToOrder.MockErp.Mi;
 
@@ -16,7 +17,7 @@ public static class ExecuteEndpoint
         return routes;
     }
 
-    private static IResult Execute(string program, string transaction, HttpRequest request, IEnumerable<IMiProgram> programs)
+    private static IResult Execute(string program, string transaction, HttpRequest request, IEnumerable<IMiProgram> programs, ChaosState chaos)
     {
         IMiProgram? found = programs.FirstOrDefault(candidate => string.Equals(candidate.Name, program, StringComparison.Ordinal));
         if (found is null)
@@ -38,8 +39,19 @@ public static class ExecuteEndpoint
             result = MiResult.Ok(result.Records.Select(record => WithCompany(record, company)));
         }
 
+        if (result.IsSuccess && IsConfirm(program, transaction) && chaos.TryConsumeTimeoutAfterCommit())
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status504GatewayTimeout,
+                title: "Gateway timeout",
+                detail: "Gateway timeout: the response was lost after the order was created");
+        }
+
         return TypedResults.Ok(ExecuteEnvelope.From(program, transaction, result));
     }
+
+    private static bool IsConfirm(string program, string transaction) =>
+        string.Equals(program, "OIS100MI", StringComparison.Ordinal) && string.Equals(transaction, "Confirm", StringComparison.Ordinal);
 
     private static Dictionary<string, string> WithCompany(IReadOnlyDictionary<string, string> record, string company)
     {

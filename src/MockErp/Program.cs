@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using DealerQuoteToOrder.MockErp;
 using DealerQuoteToOrder.MockErp.Auth;
+using DealerQuoteToOrder.MockErp.Chaos;
 using DealerQuoteToOrder.MockErp.Http;
 using DealerQuoteToOrder.MockErp.Landing;
 using DealerQuoteToOrder.MockErp.Mi;
@@ -24,6 +25,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<ErpStore>();
+builder.Services.AddSingleton<ChaosState>();
 builder.Services.AddSingleton<MockCatalog>();
 builder.Services.AddMiProgram<Ois100Mi>();
 builder.Services.AddMiProgram<MockPricingMi>();
@@ -31,15 +33,20 @@ builder.Services.AddMiProgram<MockInventoryMi>();
 
 WebApplication app = builder.Build();
 
-app.UseExceptionHandler();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception => exception is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError,
+});
 app.UseStatusCodePages();
 app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseMiddleware<ChaosMiddleware>();
 
 app.MapLanding();
 app.MapHealth();
 app.MapOAuth();
 app.MapExecute();
 app.MapInspection();
+app.MapChaos();
 
 StartupBanner.Print(Console.Out, credentials);
 await app.RunAsync();
