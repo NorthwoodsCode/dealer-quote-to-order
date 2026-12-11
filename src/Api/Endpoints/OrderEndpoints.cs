@@ -94,6 +94,12 @@ public static class OrderEndpoints
         }
         catch (DbUpdateException)
         {
+            if (db.Database.CurrentTransaction is { } open)
+            {
+                await open.RollbackAsync(CancellationToken.None);
+                await open.DisposeAsync();
+            }
+
             db.ChangeTracker.Clear();
             OrderEntity? raced = await FindByKeyAsync(db, customerId, key, cancellationToken);
             return raced is null ? throw new InvalidOperationException("The order could not be stored.") : Accepted(raced);
