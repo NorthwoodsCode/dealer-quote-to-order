@@ -16,7 +16,7 @@ namespace DealerQuoteToOrder.Domain.Preview;
 /// </summary>
 public static class PreviewFunctions
 {
-    /// <summary>The <c>source</c> every preview price carries; the storefront contract has no seed-sourced value yet.</summary>
+    /// <summary>The <c>source</c> every preview price carries: the storefront contract value reserved for the browser-only preview.</summary>
     public const string PriceSource = "simulated";
 
     private const int MaxQuantity = 9999;
