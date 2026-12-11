@@ -31,3 +31,6 @@ web/test-results/
 *.mov
 *.mkv
 .DS_Store
+
+# Git worktrees the coding assistant creates for isolated agents
+.claude/worktrees/
