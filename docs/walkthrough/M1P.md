@@ -1,6 +1,8 @@
 # Milestone 1P walkthrough: public preview (browser only)
 
-Branch `m1p-preview`. Local gate passed on 2026-12-11; the two live-URL items wait for the publish.
+Branch `m1p-preview`, merged to `main` and published on 2026-12-11. Live preview:
+https://northwoodscode.github.io/dealer-quote-to-order/ (also in `docs/preview-qr.svg`). Gate
+complete except the Lighthouse scores, which Brandon records by hand.
 
 The storefront built to run entirely in the browser and published to GitHub Pages, so a phone or
 tablet can open it with no install and no server. Browsing, configuring, pricing, the cart and
@@ -106,6 +108,13 @@ page.
 ./test.sh --e2e-preview                  # Playwright preview suite against web/dist
 ```
 
+Or open the published preview on a phone (scan `docs/preview-qr.svg`) and run the same suite
+against it:
+
+```
+E2E_PREVIEW_URL=https://northwoodscode.github.io/dealer-quote-to-order/ npm --prefix tests/e2e run test:preview
+```
+
 ## Gate evidence
 
 - `./test.sh --e2e-preview` on 2026-12-11, one run, all green: 425 .NET tests (Domain and Api,
@@ -122,7 +131,20 @@ page.
   labels and docs), each finding verified by a skeptic; 17 confirmed, none blocking; 16 fixed in
   the commits after `bbfb442` and one recorded (a deploy while a tab is open). Four independent
   verifiers then confirmed each fix.
-- `scripts/audit.sh --no-tests`: clean tree, no leaks (gitleaks), no work markers, labels
-  consistent; banned terms fails closed on Brandon's empty list.
-- Pending the publish: the live URL, the first green `pages.yml` run, the phone check and the
-  Lighthouse scores.
+- `scripts/audit.sh` with tests before the publish: all six checks pass, banned terms on the
+  filled list.
+- Published on 2026-12-11: repository `NorthwoodsCode/dealer-quote-to-order` (public). The first
+  `pages.yml` run failed at `configure-pages` (404: Pages not enabled); Pages was then enabled with
+  the GitHub Actions source on Brandon's say-so. Run 48821519158 deployed `2374109` (deploy job
+  53 s, artifact 2.2 MiB compressed) and run 48824708381 deployed `97d3d27`; the footer shows the
+  deployed commit. CI runs 48820779932 and 48824708411 green; the first CI run, on `6d8516d`,
+  failed one Api test that depended on test order, fixed in `2374109`.
+- Live gate run against https://northwoodscode.github.io/dealer-quote-to-order/ (`E2E_PREVIEW_URL`): the
+  six specs green at the desktop size on the first deploy; the phone-profile run of the order flow
+  then failed on the cart page. The cart table's visually hidden "Actions" heading is absolutely
+  positioned and escaped the table's scroll area, widening the page to 504 px at a 412 px
+  viewport; mobile Chrome grew the layout viewport and the tap on "Place order" hit the form.
+  Fixed in `97d3d27` (the table is a positioned scroll container at narrow widths), with the
+  `phone` project added in `ff130c8`; after the redeploy all seven tests pass live (25.8 s), and
+  the full local gate after the fix is 425 .NET tests, 114 Vitest tests and 7 preview tests green.
+- Still Brandon's: the Lighthouse scores (`docs/KNOWN_GAPS.md`) and a look on a real phone.

@@ -8,13 +8,9 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
 - **The preview does not run the order chain or the LAKESIDE extension.** It checks PO, job name
   and notes lengths and stores the order. A LAKESIDE buyer can submit without a job name in
   preview; the full version enforces it. The labels say the submission is simulated.
-- **Lighthouse is not run by the tool.** Brandon runs it by hand against the published URL and the
-  scores go in `docs/walkthrough/M1P.md`.
-- **The live-URL gate items wait for publishing.** The Pages URL, the first green `pages.yml` run,
-  the phone check and the CI `preview` job cannot be confirmed before the first push and deploy.
-- **The Pages URL is not in the README yet.** It is added after the first publish. The QR code in
-  `docs/preview-qr.svg` encodes the URL the repository name implies and must be regenerated if the
-  published URL differs.
+- **Lighthouse is not run by the tool.** Brandon runs it by hand against
+  https://northwoodscode.github.io/dealer-quote-to-order/ and the scores go in
+  `docs/walkthrough/M1P.md`.
 - **The WebAssembly bundle is large and unoptimized.** Without the `wasm-tools` workload the
   publish is not ahead-of-time compiled or size-trimmed (about 12 MB including compressed twins);
   it loads on the first call into the rules (a signed-in catalog or product page price, or the
@@ -80,11 +76,6 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   M2 adds the resilience tests that make this cheap.
 - **`docs/ARCHITECTURE.md`, `RUNBOOK.md`, `SECURITY.md`, `AGENT_SAFETY.md`, `AZURE_MAPPING.md`,
   `DEMO_SCRIPT.md` and `RCA-001.md`** are written by the milestones that produce their content.
-- **CI has not run on GitHub.** The workflow was validated locally (YAML parsed, every step run
-  by hand through `test.sh` and `scripts/audit.sh`). It is confirmed green at the first publish,
-  which only happens when Brandon's prompt says to push.
-- **The banned-terms list is empty.** `docs/private/banned-terms.txt` exists and is git-ignored;
-  `scripts/audit.sh` fails closed until Brandon fills it in.
 - **`dev.sh` Ctrl+C handling is only verifiable from a terminal or a launcher that leaves SIGINT
   at its default.** A background job started from a non-interactive shell ignores SIGINT by
   design; SIGTERM cleanup and SIGINT through a Python launcher were both verified.

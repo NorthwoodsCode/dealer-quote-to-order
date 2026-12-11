@@ -3,7 +3,7 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
-## M1P: Public preview (local gate passed 2026-12-11 on `m1p-preview`; publishing pending)
+## M1P: Public preview (2026-12-11, branch `m1p-preview`, published from `main`)
 
 Added
 
@@ -35,12 +35,25 @@ skeptic: 17 confirmed, none blocking, 16 fixed and one recorded in `docs/KNOWN_G
   Playwright config reads `VITE_BASE_PATH`, Prettier ignores the published runtime, and the
   toolchain guard puts the nvm-selected Node ahead of stale PATH entries.
 
+Changed at the publish (2026-12-11)
+
+- Tables stay inside the screen on narrow widths (`97d3d27`): the cart's visually hidden "Actions"
+  heading is absolutely positioned and escaped the table's scroll area, so the cart page was wider
+  than a phone screen and the phone-profile tap on "Place order" hit the form. Found by the live
+  gate run.
+- The preview suite runs the order flow a second time in a `phone` Playwright project (Pixel 7
+  profile), so it is seven tests (`ff130c8`).
+- The Api order-flow test selects the ERP order by its own web order number; CI ran the class in
+  another order than the local run and the single-order assertion failed (`2374109`).
+- `scripts/audit.sh` no longer exports `TOOLCHAIN_HELPERS_ONLY` into the `./test.sh` it runs
+  (`6d8516d`).
+
 Gate
 
-- [ ] A phone-sized browser can complete sign in, configure, add to cart and submit against the
-      published preview URL, with no request to another origin. Waits for the publish; the same
-      flow passes locally in `tests/e2e/preview/order-flow.spec.ts` with a request listener that
-      fails on any foreign origin.
+- [x] A phone-sized browser can complete sign in, configure, add to cart and submit against the
+      published preview URL, with no request to another origin: `order-flow.spec.ts` in the
+      `phone` project (Pixel 7 profile) against the live URL on 2026-12-11, after the narrow-width
+      fix above; its request listener fails on any foreign origin.
 - [x] The WebAssembly runtime is not fetched while browsing the catalog signed out or opening the
       cart (`no-wasm-on-catalog-and-cart.spec.ts`, 2026-12-11). A signed-in catalog visit loads
       it for per-customer prices; the deviation from the planned check is in
@@ -53,14 +66,18 @@ Gate
       `ignoreVary` fix).
 - [x] The twenty shared configurations give identical results in the Api, the Domain and the
       browser (`SharedConfigurationTests`, `PreviewFunctionsTests`, `parity.spec.ts`).
-- [ ] The Pages workflow deploys from `main` and the URL, build size and Lighthouse scores are
-      recorded in the walkthrough. Waits for the publish.
+- [ ] The Pages workflow deploys from `main` (runs 48821519158 and 48824708381 green on
+      2026-12-11) and the URL and build size are in the walkthrough. Only the Lighthouse scores
+      remain; Brandon runs it by hand and adds them.
 
-Evidence on 2026-12-11: `./test.sh --e2e-preview` green in one run (425 .NET tests, 114 Vitest
-tests, 6 preview Playwright specs); `scripts/audit.sh --no-tests` passes every check except
-banned terms, which fails closed until Brandon fills `docs/private/banned-terms.txt`. Build:
-`web/dist` 5.92 MiB, of which `_framework` 5.43 MiB in 20 files (17 `.wasm`, 5.07 MiB) and the
-shell 498 KiB.
+Evidence on 2026-12-11: `./test.sh --e2e-preview` green in one run at the local gate (425 .NET
+tests, 114 Vitest tests, 6 preview Playwright specs) and again after the narrow-width fix (7
+preview tests); `scripts/audit.sh` with tests passes every check, banned terms included, on the
+filled list. Build: `web/dist` 5.92 MiB, of which `_framework` 5.43 MiB in 20 files (17 `.wasm`,
+5.07 MiB) and the shell 498 KiB; the deployed Pages artifact is 2.2 MiB compressed. Published
+from `main` (`2374109`, then `97d3d27`) at https://northwoodscode.github.io/dealer-quote-to-order/;
+the seven preview tests pass against the live URL (`E2E_PREVIEW_URL`); CI runs 48820779932 and
+48824708411 green.
 
 ## M1: Spine (2026-12-10, branch `m1-spine`)
 
@@ -127,6 +144,6 @@ Gate
       under 60 s. Measured 13.3 s cold (fresh `.run/`, includes a 5.5 s build) on 2026-12-10.
 - [x] `./test.sh` green locally: 48 .NET tests (10 Domain, 38 Api and MockErp integration) and
       14 Vitest tests, plus ESLint, Prettier and `tsc`. The CI workflow is validated locally (YAML
-      parsed, every step run by hand); it is confirmed green at the first publish.
+      parsed, every step run by hand); confirmed green on GitHub at the first publish, 2026-12-11.
 - [x] Reset returns the database to seed in under 5 s. Measured 181 ms through `./demo-reset.sh`;
       the integration test asserts both the reported and the wall-clock duration.

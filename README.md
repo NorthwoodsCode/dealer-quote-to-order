@@ -4,7 +4,7 @@
 
 A small, runnable proof of concept of one slice of a B2B building-materials dealer platform: **configure → quote → order → ERP**, plus an EDI lane and an AI-agent lane that share the same order pipeline. Runs offline on one laptop with one command.
 
-Status: Milestones 0 and 1 complete; Milestone 1P (the browser-only preview) is built and tested locally and waits for its first publish. Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order that the Api pushes to the ERP mock through the handler chain and the outbox. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
+Status: Milestones 0, 1 and 1P complete; the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order that the Api pushes to the ERP mock through the handler chain and the outbox. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
 
 ## Quick start (Linux)
 
@@ -43,8 +43,9 @@ scripts/build-preview.sh
 npm --prefix web run preview:serve   # http://localhost:4173/dealer-quote-to-order/
 ```
 
-The public Pages URL is added here after the first publish. The full version is the three-service
-stack started by `./dev.sh`. In preview, the sign-in picker, the prices and availability, and
+The published preview is at <https://northwoodscode.github.io/dealer-quote-to-order/> (GitHub Pages, deployed
+from `main` by `.github/workflows/pages.yml`; `docs/preview-qr.svg` encodes the same URL for a
+phone). The full version is the three-service stack started by `./dev.sh`. In preview, the sign-in picker, the prices and availability, and
 order submission (numbers `P-000001` and up) are **Simulated** and labelled so; the screens that
 only describe the full system are listed on the in-app "What is real" page.
 

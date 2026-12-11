@@ -331,6 +331,13 @@ The contract is `docs/PREVIEW_MODE.md`; the reasoning is ADR-0005.
   same URL shape that is published.
 - **Preview specs use hash routes** (`#/cart`) resolved against the base URL, and a preview-only
   support module; the full-mode helpers are not changed.
+- **Pages was enabled with the GitHub Actions source through the API, on Brandon's approval**
+  (2026-12-11). The first `pages.yml` run failed at `configure-pages` because the site did not
+  exist yet; the workflow keeps `enablement` off, so a run never changes a repository setting by
+  itself.
+- **The phone check is one spec in a second Playwright project.** `order-flow.spec.ts` runs again
+  under the Pixel 7 profile; the other specs stay at the desktop size, so the preview job grows by
+  one test instead of doubling.
 
 ## Decided at kickoff for later milestones
 
