@@ -67,4 +67,38 @@ describe('ProductPage', () => {
     expect(body).toEqual({ productId: 'TRIM-PINE-1X4', uom: 'EA', qty: 1 })
     expect(xsrf).toBe('tok-1')
   })
+
+  it('waits for the typed quantity to settle before adding it to the cart', async () => {
+    let body: unknown
+    stubFetch({
+      ...signedInRoutes,
+      ...productRoutes,
+      'POST /api/v1/realtimepricing': async (request) => {
+        const { lines } = (await request.json()) as { lines: { qty: number }[] }
+        return json({ results: [priceResult('TRIM-PINE-1X4', 4.5, { qty: lines[0].qty })] })
+      },
+      'POST /api/v1/carts/current/cartlines': async (request) => {
+        body = await request.json()
+        return json(cartLine, 201)
+      },
+    })
+    renderApp('/products/TRIM-PINE-1X4')
+    const button = await screen.findByRole('button', { name: 'Add to cart' })
+    expect(button).toBeEnabled()
+
+    const user = userEvent.setup()
+    const qty = screen.getByLabelText('Quantity')
+    await user.clear(qty)
+    await user.type(qty, '12')
+    expect(button).toBeDisabled()
+    await expect.poll(() => button.hasAttribute('disabled'), { timeout: 2000 }).toBe(false)
+
+    await user.click(button)
+    expect(await screen.findByRole('link', { name: 'Go to cart' })).toBeInTheDocument()
+    expect(body).toEqual({ productId: 'TRIM-PINE-1X4', uom: 'EA', qty: 12 })
+
+    await user.clear(qty)
+    await user.type(qty, '3')
+    expect(screen.queryByRole('link', { name: 'Go to cart' })).not.toBeInTheDocument()
+  })
 })

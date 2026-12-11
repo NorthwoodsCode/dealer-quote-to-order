@@ -185,7 +185,7 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
   const [qtyText, setQtyText] = useState('1')
   const qty = Number(qtyText)
   const qtyValid = Number.isInteger(qty) && qty >= 1 && qty <= 9999
-  const [addToCart, { isLoading: adding, isSuccess: added, error: addError }] =
+  const [addToCart, { isLoading: adding, isSuccess: added, error: addError, reset: resetAdd }] =
     useAddCartLineMutation()
 
   const invalidOptions = new Set(data?.violations.flatMap((v) => v.optionIds))
@@ -206,6 +206,7 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
             value={selections[option.id]}
             invalid={invalidOptions.has(option.id)}
             onChange={(value) => {
+              resetAdd()
               setOverrides((current) => ({ ...current, [option.id]: value }))
             }}
           />
@@ -223,7 +224,10 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
               min={1}
               max={9999}
               value={qtyText}
-              onChange={(e) => setQtyText(e.target.value)}
+              onChange={(e) => {
+                resetAdd()
+                setQtyText(e.target.value)
+              }}
             />
           </label>
           <button

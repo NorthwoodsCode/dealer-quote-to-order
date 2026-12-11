@@ -119,7 +119,7 @@ function ProductDetails({ product }: { product: Product }) {
   const qtyNumber = Number(qtyText)
   const qtyValid = Number.isInteger(qtyNumber) && qtyNumber >= 1 && qtyNumber <= 9999
   const debouncedQty = useDebounced(qtyValid ? qtyNumber : 1, 250)
-  const [addToCart, { isLoading: adding, isSuccess: added, error: addError }] =
+  const [addToCart, { isLoading: adding, isSuccess: added, error: addError, reset: resetAdd }] =
     useAddCartLineMutation()
 
   return (
@@ -138,7 +138,13 @@ function ProductDetails({ product }: { product: Product }) {
       <div className={shared.row}>
         <label>
           Unit{' '}
-          <select value={uom} onChange={(e) => setUom(e.target.value as Product['baseUom'])}>
+          <select
+            value={uom}
+            onChange={(e) => {
+              resetAdd()
+              setUom(e.target.value as Product['baseUom'])
+            }}
+          >
             {product.units.map((u) => (
               <option key={u.uom} value={u.uom}>
                 {u.label}
@@ -155,13 +161,16 @@ function ProductDetails({ product }: { product: Product }) {
             step={1}
             value={qtyText}
             aria-invalid={!qtyValid}
-            onChange={(e) => setQtyText(e.target.value)}
+            onChange={(e) => {
+              resetAdd()
+              setQtyText(e.target.value)
+            }}
           />
         </label>
       </div>
       {!qtyValid && <p role="alert">Enter a whole quantity from 1 to 9999.</p>}
       <Availability productId={product.id} />
-      {signedIn && <Pricing product={product} uom={uom} qty={debouncedQty} />}
+      {signedIn && qtyValid && <Pricing product={product} uom={uom} qty={debouncedQty} />}
       {!signedIn && !sessionLoading && (
         <p>
           <Link to="/sign-in">Sign in to see prices</Link> and add this product to your cart.
@@ -179,7 +188,7 @@ function ProductDetails({ product }: { product: Product }) {
             <button
               type="button"
               className={shared.primary}
-              disabled={!qtyValid || adding}
+              disabled={!qtyValid || adding || debouncedQty !== qtyNumber}
               onClick={() => void addToCart({ productId: product.id, uom, qty: qtyNumber })}
             >
               Add to cart
