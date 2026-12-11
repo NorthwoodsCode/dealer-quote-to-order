@@ -461,6 +461,9 @@ components:
           type: string
         dwdt:
           type: string
+        cuor:
+          type: string
+          description: The caller's line reference from AddBatchLine, when it sent one
     Batch:
       type: object
       description: A batch order head created by AddBatchHead

@@ -393,7 +393,7 @@ export interface paths {
          * @description Resets the attempt counter, puts the order back to `Queued`, records a `RetryRequested`
          *     event on its timeline and wakes the dispatcher. The recorded step, batch number and line
          *     numbers are kept, so the retry resumes where the last attempt stopped. A row that is
-         *     already `Done` is refused with 409.
+         *     already `Done`, or one a dispatcher is working on right now, is refused with 409.
          */
         post: operations["retryOutbox"];
         delete?: never;
