@@ -82,6 +82,7 @@ export function Layout() {
           <NavLink to="/configure/entry-door">Configure a door</NavLink>
           <CartLink />
           <NavLink to="/orders">Orders</NavLink>
+          <NavLink to="/ops">Ops</NavLink>
           <NavLink to="/sign-in">Sign in</NavLink>
           <NavLink to="/what-is-real">What is real</NavLink>
         </nav>

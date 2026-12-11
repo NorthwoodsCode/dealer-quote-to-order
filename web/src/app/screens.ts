@@ -20,6 +20,7 @@ export const screens: Screen[] = [
   { name: 'Cart', path: '/cart', full: 'real', preview: 'simulated' },
   { name: 'Orders', path: '/orders', full: 'real', preview: 'simulated' },
   { name: 'Order', path: '/orders/:webOrderNumber', full: 'real', preview: 'simulated' },
+  { name: 'Ops console', path: '/ops', full: 'real', preview: 'simulated' },
   { name: 'Sign in', path: '/sign-in', full: 'real', preview: 'simulated' },
   { name: 'What is real', path: '/what-is-real', full: 'real', preview: 'real' },
 ]

@@ -15,6 +15,7 @@ import { OrdersPage, demoClass as ordersClass } from '../pages/OrdersPage'
 import { ConfiguratorPage, demoClass as configuratorClass } from '../pages/ConfiguratorPage'
 import { demoClass as homeClass, HomePage } from '../pages/HomePage'
 import { demoClass as notFoundClass, NotFoundPage } from '../pages/NotFoundPage'
+import { OpsPage, demoClass as opsClass } from '../pages/OpsPage'
 import { demoClass as signInClass, SignInPage } from '../pages/SignInPage'
 import { demoClass as whatIsRealClass, WhatIsRealPage } from '../pages/WhatIsRealPage'
 
@@ -48,6 +49,11 @@ export const routes: RouteObject[] = [
         path: '/orders/:webOrderNumber',
         element: <OrderPage />,
         handle: { demoClass: simulatedInPreview(orderClass, isPreview) },
+      },
+      {
+        path: '/ops',
+        element: <OpsPage />,
+        handle: { demoClass: simulatedInPreview(opsClass, isPreview) },
       },
       {
         path: '/sign-in',
