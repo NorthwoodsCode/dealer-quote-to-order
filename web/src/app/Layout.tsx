@@ -1,3 +1,4 @@
+import { useWebMcpTools } from '../agent/webmcp'
 import { Link, NavLink, Outlet, useMatches } from 'react-router'
 import {
   useDeleteSessionMutation,
@@ -64,6 +65,7 @@ function CartLink() {
 
 export function Layout() {
   const demoClass = useMatchedDemoClass()
+  useWebMcpTools()
   return (
     <div className={styles.shell}>
       {isPreview && <PreviewBanner />}
