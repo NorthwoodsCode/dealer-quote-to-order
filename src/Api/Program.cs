@@ -5,6 +5,7 @@ using DealerQuoteToOrder.Api.Data;
 using DealerQuoteToOrder.Api.Endpoints;
 using DealerQuoteToOrder.Api.Erp;
 using DealerQuoteToOrder.Api.Http;
+using DealerQuoteToOrder.Api.Pricing;
 using DealerQuoteToOrder.Api.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,8 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(databas
 builder.Services.AddErpClient(erp);
 builder.Services.AddScoped<DatabaseSeeder>();
 builder.Services.AddScoped<ProductCatalog>();
+builder.Services.AddScoped<PriceService>();
+builder.Services.AddScoped<InventoryService>();
 builder.Services
     .AddAuthentication(DemoAuthenticationHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>(DemoAuthenticationHandler.SchemeName, displayName: null, configureOptions: null);
@@ -55,6 +58,7 @@ app.MapHealth();
 app.MapSettings();
 app.MapSessions();
 app.MapCatalog();
+app.MapPricing();
 app.MapOps();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
