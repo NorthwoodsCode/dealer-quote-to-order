@@ -1,0 +1,13 @@
+.preview {
+  width: 100%;
+  max-width: 22rem;
+  height: auto;
+  background: #fff;
+  border: 1px solid #ccd3cd;
+  border-radius: 6px;
+}
+
+.label {
+  font-size: 12px;
+  fill: #2f3a33;
+}
