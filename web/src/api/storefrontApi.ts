@@ -64,6 +64,34 @@ export type EdiDocumentDetail = components['schemas']['EdiDocumentDetail']
 export type EdiVarianceRow = components['schemas']['EdiVarianceRow']
 export type EdiInboxDrop = components['schemas']['EdiInboxDrop']
 export type EdiInboxDropped = components['schemas']['EdiInboxDropped']
+export type AgentChannel = components['schemas']['AgentChannel']
+export type AgentTool = components['schemas']['AgentTool']
+export type AgentCaps = components['schemas']['AgentCaps']
+export type AgentContext = components['schemas']['AgentContext']
+export type AgentProductSearch = components['schemas']['AgentProductSearch']
+export type AgentCartChange = components['schemas']['AgentCartChange']
+export type SetCartLinesRequest = components['schemas']['SetCartLinesRequest']
+export type AgentReplayStatus = components['schemas']['AgentReplayStatus']
+export type AgentStatus = components['schemas']['AgentStatus']
+export type AgentSettings = components['schemas']['AgentSettings']
+export type AgentSettingsUpdate = components['schemas']['AgentSettingsUpdate']
+export type AgentAuditOutcome = components['schemas']['AgentAuditOutcome']
+export type AgentAuditEntry = components['schemas']['AgentAuditEntry']
+export type DealerToken = components['schemas']['DealerToken']
+export type AgentReplayTask = components['schemas']['AgentReplayTask']
+export type AgentReplayStarted = components['schemas']['AgentReplayStarted']
+
+/** The audit log filter; `limit` caps the rows the Api returns. */
+export interface AgentAuditFilter {
+  outcome?: AgentAuditOutcome
+  tool?: AgentTool
+  channel?: AgentChannel
+  customerId?: string
+  limit?: number
+}
+
+/** The header the storefront's WebMCP tools send so the audit log can tell the channels apart. */
+const WEBMCP_CHANNEL = { 'X-Agent-Channel': 'webmcp' }
 
 export interface EdiDocumentFilter {
   partnerId?: string
@@ -94,7 +122,7 @@ const baseQuery = createBackendBaseQuery(backend)
 export const storefrontApi = createApi({
   reducerPath: 'storefrontApi',
   baseQuery,
-  tagTypes: ['Session', 'Cart', 'Orders', 'Ops', 'Outbox', 'Chaos', 'DemoMode', 'Edi'],
+  tagTypes: ['Session', 'Cart', 'Orders', 'Ops', 'Outbox', 'Chaos', 'DemoMode', 'Edi', 'Agent'],
   endpoints: (build) => ({
     getHealth: build.query<Health, void>({ query: () => 'health' }),
     getSettings: build.query<Settings, void>({ query: () => 'api/v1/settings' }),
@@ -235,7 +263,17 @@ export const storefrontApi = createApi({
     }),
     resetDemo: build.mutation<ResetResult, void>({
       query: () => ({ url: 'api/v1/ops/reset', method: 'POST' }),
-      invalidatesTags: ['Session', 'Cart', 'Orders', 'Ops', 'Outbox', 'Chaos', 'DemoMode', 'Edi'],
+      invalidatesTags: [
+        'Session',
+        'Cart',
+        'Orders',
+        'Ops',
+        'Outbox',
+        'Chaos',
+        'DemoMode',
+        'Edi',
+        'Agent',
+      ],
     }),
     shipErpOrder: build.mutation<ShipOrderOutcome, string>({
       query: (orderNo) => ({
@@ -278,6 +316,57 @@ export const storefrontApi = createApi({
       }),
       invalidatesTags: ['Edi'],
     }),
+    getAgentStatus: build.query<AgentStatus, void>({
+      query: () => 'api/v1/agent/status',
+      providesTags: ['Agent'],
+    }),
+    getAgentSettings: build.query<AgentSettings, void>({
+      query: () => 'api/v1/ops/agent/settings',
+      providesTags: ['Agent'],
+    }),
+    setAgentSettings: build.mutation<AgentSettings, AgentSettingsUpdate>({
+      query: (body) => ({ url: 'api/v1/ops/agent/settings', method: 'PUT', body }),
+      invalidatesTags: ['Agent'],
+    }),
+    listAgentAudit: build.query<AgentAuditEntry[], AgentAuditFilter>({
+      query: (params) => ({ url: 'api/v1/ops/agent/audit', params }),
+      providesTags: ['Agent'],
+    }),
+    listDealerTokens: build.query<DealerToken[], void>({
+      query: () => 'api/v1/ops/agent/tokens',
+      providesTags: ['Agent'],
+    }),
+    listAgentReplayTasks: build.query<AgentReplayTask[], void>({
+      query: () => 'api/v1/ops/agent/replay-tasks',
+      providesTags: ['Agent'],
+    }),
+    startAgentReplay: build.mutation<AgentReplayStarted, string>({
+      query: (taskId) => ({ url: 'api/v1/ops/agent/replay', method: 'POST', body: { taskId } }),
+      invalidatesTags: ['Agent'],
+    }),
+    // The four routes below are what the WebMCP tools call; they send the webmcp channel header.
+    getAgentContext: build.query<AgentContext, void>({
+      query: () => ({ url: 'api/v1/agent/context', headers: WEBMCP_CHANNEL }),
+    }),
+    searchAgentProducts: build.query<AgentProductSearch, { q: string; limit?: number }>({
+      query: ({ q, limit }) => ({
+        url: 'api/v1/agent/products',
+        params: { q, limit },
+        headers: WEBMCP_CHANNEL,
+      }),
+    }),
+    getAgentCart: build.query<Cart, void>({
+      query: () => ({ url: 'api/v1/agent/cart', headers: WEBMCP_CHANNEL }),
+    }),
+    setAgentCartLines: build.mutation<Cart, SetCartLinesRequest>({
+      query: (body) => ({
+        url: 'api/v1/agent/cart/lines',
+        method: 'PUT',
+        body,
+        headers: WEBMCP_CHANNEL,
+      }),
+      invalidatesTags: ['Cart', 'Agent'],
+    }),
   }),
 })
 
@@ -318,6 +407,13 @@ export const {
   useGetEdiDocumentQuery,
   useGetEdiVarianceReportQuery,
   useDropEdiDocumentMutation,
+  useGetAgentStatusQuery,
+  useGetAgentSettingsQuery,
+  useSetAgentSettingsMutation,
+  useListAgentAuditQuery,
+  useListDealerTokensQuery,
+  useListAgentReplayTasksQuery,
+  useStartAgentReplayMutation,
 } = storefrontApi
 
 /** The problem body of a failed request, when the Api answered with one. */
