@@ -2,7 +2,6 @@ using DealerQuoteToOrder.Domain.Customers;
 using DealerQuoteToOrder.Domain.Seed;
 using DealerQuoteToOrder.Domain.Settings;
 using DealerQuoteToOrder.Domain.Users;
-using Shouldly;
 
 namespace DealerQuoteToOrder.Domain.Tests.Seed;
 

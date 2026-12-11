@@ -35,6 +35,7 @@ public sealed partial class ProblemDetailsTests(ApiFactory factory) : IClassFixt
     public async Task A_wrong_method_is_a_problem_document()
     {
         using HttpClient client = factory.CreateClient();
+        await client.PrimeAntiForgeryAsync();
 
         using HttpResponseMessage response = await client.DeleteAsync(new Uri("/api/v1/settings", UriKind.Relative), TestContext.Current.CancellationToken);
 

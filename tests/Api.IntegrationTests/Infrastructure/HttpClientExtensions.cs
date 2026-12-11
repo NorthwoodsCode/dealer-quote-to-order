@@ -79,10 +79,10 @@ public static class HttpClientExtensions
 
     /// <summary>Reads a JSON body into the given wire shape.</summary>
     public static async Task<T> ReadAsync<T>(this HttpResponseMessage response)
+        where T : class
     {
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/json");
         T? body = await response.Content.ReadFromJsonAsync<T>(Json.Web, TestContext.Current.CancellationToken);
-        body.ShouldNotBeNull();
-        return body;
+        return body.ShouldNotBeNull();
     }
 }

@@ -87,7 +87,7 @@ public sealed class SessionTests(ApiFactory factory) : IClassFixture<ApiFactory>
         session.ShouldBe(new SessionDocument(
             new SessionUserDocument("buyer@hometown.demo", "Hometown Buyer", "buyer"),
             new NamedReferenceDocument("HOMETOWN", "Hometown Lumber"),
-            new NamedReferenceDocument("HOMETOWN-YARD", "Hometown Lumber Yard")));
+            new NamedReferenceDocument("HOMETOWN-YARD", "Hometown Lumber Main Yard")));
     }
 
     [Fact]

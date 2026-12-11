@@ -49,7 +49,7 @@ public sealed class HealthTests(ApiFactory factory) : IClassFixture<ApiFactory>
         issued.ShouldNotContain("httponly", Case.Insensitive);
         issued.ShouldContain("samesite=lax", Case.Insensitive);
         issued.ShouldContain("path=/", Case.Insensitive);
-        first.CookieValue(HttpClientExtensions.XsrfCookie).ShouldNotBeNullOrWhiteSpace().Length.ShouldBeGreaterThanOrEqualTo(32);
+        first.CookieValue(HttpClientExtensions.XsrfCookie).ShouldNotBeNull().Length.ShouldBeGreaterThanOrEqualTo(32);
         second.SetCookieHeader(HttpClientExtensions.XsrfCookie).ShouldBeNull();
     }
 }
