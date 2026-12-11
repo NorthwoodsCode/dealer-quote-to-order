@@ -16,7 +16,9 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
+      // `reload` skips the HTTP cache, so the bytes stored under this version are this build's and
+      // not a copy the browser kept from the previous deploy.
+      .then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   )
 })
@@ -40,11 +42,9 @@ async function answer(request) {
   const cache = await caches.open(CACHE)
   const cached = await cache.match(request, MATCH)
   if (cached) return cached
+  let response
   try {
-    const response = await fetch(request)
-    // Anything not precached (the _framework runtime, for one) is kept after its first use.
-    if (response.ok) await cache.put(request, response.clone())
-    return response
+    response = await fetch(request)
   } catch (error) {
     if (request.mode === 'navigate') {
       const shell = await cache.match(INDEX, MATCH)
@@ -52,6 +52,16 @@ async function answer(request) {
     }
     throw error
   }
+  // Anything not precached (the _framework runtime, for one) is kept after its first use. A put
+  // that fails (storage quota, a partial response) must not turn a good answer into an error.
+  if (response.ok && response.status === 200) {
+    try {
+      await cache.put(request, response.clone())
+    } catch {
+      // The response is still returned below.
+    }
+  }
+  return response
 }
 
 self.addEventListener('fetch', (event) => {
