@@ -149,8 +149,9 @@ export interface paths {
          * Prices for product lines from the ERP, scoped to the signed-in customer
          * @description Ship-to, warehouse and currency come from the session. Each result says where the price
          *     came from: `live` (ERP answered now), `cache` (recent ERP answer), `stale` (older cached
-         *     answer kept because the ERP failed). The Api never invents a price: with no cached price
-         *     and no ERP it answers 503.
+         *     answer kept because the ERP failed), `simulated` (preview mode: computed in the browser
+         *     from the seed contract prices; the Api itself never answers this). The Api never invents
+         *     a price: with no cached price and no ERP it answers 503.
          */
         post: operations["getRealTimePricing"];
         delete?: never;
@@ -443,8 +444,11 @@ export interface components {
         PricingRequest: {
             lines: components["schemas"]["PricingLine"][];
         };
-        /** @enum {string} */
-        PriceSource: "live" | "cache" | "stale";
+        /**
+         * @description Where a price came from; `simulated` is only ever produced by the browser-only preview build
+         * @enum {string}
+         */
+        PriceSource: "live" | "cache" | "stale" | "simulated";
         PriceBreak: {
             minQty: number;
             unitPrice: number;

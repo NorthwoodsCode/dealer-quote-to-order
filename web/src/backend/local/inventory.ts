@@ -41,7 +41,7 @@ export function getInventory(ctx: LocalContext, body: unknown): BackendResponse 
             ]
           : []
       }),
-      source: 'live',
+      source: 'simulated',
       asOf,
     }
   })
