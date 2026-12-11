@@ -33,6 +33,6 @@ Ops routes need the ops user's session or the admin bearer token; the ops consol
 ## Price mismatch
 
 - Symptom: a buyer's price differs from the ERP's.
-- Look: the price `source` (`live`, `cache`, `stale`); the cache key includes customer, ship-to, UOM and quantity.
+- Look: the price `source` (`live`, `cache`, `stale`); the cache key is customer, ship-to, warehouse, product, UOM, currency and quantity, so a different ship-to or quantity is a different price.
 - Do: a stale answer means the ERP was unreachable; check the log. After ERP recovery the next read is live.
-- Verify: `source` is `live` and matches `/_orders`-side price rules.
+- Verify: `source` is `live` and the amount equals what `POST /api/v1/realtimepricing` returns for the same customer, ship-to, product, UOM and quantity once the ERP answers again.

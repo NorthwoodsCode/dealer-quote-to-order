@@ -30,7 +30,7 @@ Added
   ("Price as of HH:MM, confirmed at checkout.", "(cached)", "Live price"); the cart's stale-price
   line; the order page polls while `Queued` and explains a dead letter; a W3C `traceparent` on
   every request and the trace id in every error alert.
-- Tests: 89 new .NET tests (514 in all), 22 new Vitest tests (136), two new Playwright flows (16):
+- Tests: 93 new .NET tests (518 in all), 26 new Vitest tests (140), two new Playwright flows (16):
   the correlation id through the ops console and the ERP-down queue.
 - Docs: ADR-0007 resumable dispatch, RCA-001, the runbook, M2 decisions and gaps, walkthrough M2,
   README status and label rows, Mock-prefixed names in the platform notes, status lines on
@@ -44,6 +44,23 @@ Changed
   carry ship-to, warehouse and currency (the migration deletes the old rows); SQLite runs in WAL
   mode.
 - Dispatcher calls run under the trace id of the browser request that placed the order.
+
+Changed after the gate review (read-only review by five lenses, each finding verified by a
+skeptic: 33 raised, 22 confirmed, none blocking, all 22 fixed)
+
+- Dispatcher: the claim compares the last attempt time as well as the status, so a stale row
+  cannot be taken twice; a cancelled dispatch releases its row; the loop survives any exception
+  that is not its stop signal; pre-fix mode also restarts a manual retry.
+- Ops: the retry route resets the row with the same conditional update and answers 409 when the
+  row changed under it (new test); the integration log writes a row when reading the ERP's answer
+  fails.
+- MockErp contract: the chaos-injected 500, 503 and 504 answers are declared; `latencyMs`
+  names the exempt control routes; new tests for a failed Confirm leaving `timeoutAfterCommit`
+  set and for latency sparing the control routes.
+- Web: the log filter no longer re-renders every 250 ms and withholds a transaction over 40
+  characters; the order page stops polling after an error (new test); a retry refreshes the log
+  and ERP panels; alerts show a trace id only when the problem carries one (new tests).
+- Docs: runbook price-mismatch steps, six new M2 decisions, walkthrough wording.
 
 Gate
 

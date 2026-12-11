@@ -372,7 +372,12 @@ Defaults chosen where the brief left room; each is the simplest honest option.
 - Reset warms HOMETOWN and LAKESIDE at quantity 1 in the base UOM plus all availability, in one transaction with logging suppressed, then deletes the log again.
 - SQLite runs in WAL mode because the dispatcher and the log write concurrently.
 - Outbox defaults: poll 500 ms, 5 attempts, backoff 2 s doubling to 30 s with plus or minus 20 percent jitter, stale lock 60 s. Only unavailable failures count as attempts; a business error dead-letters at once.
-- The dispatcher claims a row with a conditional update and runs one row per scope.
+- The dispatcher claims a row with a conditional update on the status and the last attempt time it read, so two hosts that both see a stale `Dispatching` row cannot both take it; it runs one row per scope. The retry route resets a row with the same conditional update and answers 409 when the row changed under it.
+- A dispatch cancelled by a stopping host puts the row back to `Pending` with its recorded progress before the cancellation propagates; the stale lock remains the recovery for a host that dies without stopping.
+- The dispatcher loop survives any exception that is not its own stop signal: it logs and waits one poll interval, since a worker that dies silently is worse than one that retries.
+- Pre-fix mode restarts from `AddBatchHead` whenever a row has recorded progress, so a manual retry of a dead letter repeats the defect too; only a first delivery is clean.
+- A cancelled ERP attempt is logged as `timeout` whatever cancelled it: inside the pipeline the attempt timeout and a caller's cancellation are the same token, and a cancelled read of the answer body is logged the same way.
+- Error alerts in the storefront show a trace id only when the problem body carries one. The brief's fallback to the last header sent was dropped: with polling, that id belongs to another request.
 - Resume: look up by reference before creating a batch, adopt lines by `CUOR` equal to `<web order>/<line>`, read the batch status before repeating Confirm (status 22 adopts `MockConfirmedOrno`). Pre-fix mode (`Demo:NaiveRetry`) skips all of it, to reproduce RCA-001.
 - Retry route answers 409 for a Done row and for a Dispatching row that is not stale; 404 for an unknown id.
 - The integration log uses its own short-lived context, swallows its own failures, uses a random trace id without an Activity, and caps detail at 500 characters.
