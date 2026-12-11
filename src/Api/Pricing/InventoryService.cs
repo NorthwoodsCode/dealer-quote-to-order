@@ -6,8 +6,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DealerQuoteToOrder.Api.Pricing;
 
-/// <summary>Availability per warehouse through the ERP, with the same live-then-stale rule as prices.</summary>
-public sealed class InventoryService(IErpClient erp, AppDbContext db, TimeProvider clock, ILogger<InventoryService> logger)
+/// <summary>Availability per warehouse through the ERP, with the same cache, live and stale rules as prices (the TTL is shared).</summary>
+public sealed class InventoryService(IErpClient erp, AppDbContext db, TimeProvider clock, PricingOptions options, ILogger<InventoryService> logger)
 {
     private readonly Dictionary<string, ErpBusinessException> rejections = new(StringComparer.Ordinal);
     private bool erpUnavailable;
@@ -15,9 +15,15 @@ public sealed class InventoryService(IErpClient erp, AppDbContext db, TimeProvid
     /// <summary>Gets the ERP business error that made <see cref="TryGetAsync"/> return null for a product, or null when the ERP gave none.</summary>
     public ErpBusinessException? RejectionFor(string productId) => rejections.GetValueOrDefault(productId);
 
-    /// <summary>Gets live availability, else the cached answer, else null.</summary>
+    /// <summary>Gets cached availability younger than the TTL, else live availability, else the stale cached answer, else null.</summary>
     public async Task<InventoryResultResponse?> TryGetAsync(string productId, IReadOnlyDictionary<string, string> warehouseNames, CancellationToken cancellationToken)
     {
+        InventoryCacheEntity? row = await db.InventoryCache.SingleOrDefaultAsync(cached => cached.ProductId == productId, cancellationToken);
+        if (row is not null && clock.GetUtcNow() - row.AsOf < options.CacheTtl)
+        {
+            return new InventoryResultResponse(productId, JsonColumns.Read<List<WarehouseAvailabilityResponse>>(row.WarehousesJson), AnswerSource.Cache, row.AsOf);
+        }
+
         if (!erpUnavailable)
         {
             try
@@ -44,7 +50,6 @@ public sealed class InventoryService(IErpClient erp, AppDbContext db, TimeProvid
             }
         }
 
-        InventoryCacheEntity? row = await db.InventoryCache.SingleOrDefaultAsync(cached => cached.ProductId == productId, cancellationToken);
         return row is null
             ? null
             : new InventoryResultResponse(productId, JsonColumns.Read<List<WarehouseAvailabilityResponse>>(row.WarehousesJson), AnswerSource.Stale, row.AsOf);

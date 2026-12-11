@@ -102,7 +102,7 @@ public sealed class OutboxDispatcherTests(ApiFactory factory) : IClassFixture<Ap
         AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         OrderEntity order = await db.Orders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId, Ct);
         order.ErpBatchNumber = await erp.AddBatchHeadAsync(new ErpBatchHead("HOMETOWN", order.WebOrderNumber, "PO-D-1", "Barn", "HOMETOWN-YARD", "WI1", "USD"), Ct);
-        order.Lines.Single(line => line.LineNumber == 1).ErpLineNumber = await erp.AddBatchLineAsync(order.ErpBatchNumber, new ErpBatchLine("LAP-8-PINE", 2, "EA", 16.93m, "Lap siding"), Ct);
+        order.Lines.Single(line => line.LineNumber == 1).ErpLineNumber = await erp.AddBatchLineAsync(order.ErpBatchNumber, new ErpBatchLine("LAP-8-PINE", 2, "EA", 16.93m, "Lap siding", order.WebOrderNumber + "/1"), Ct);
         await db.SaveChangesAsync(Ct);
         using HttpClient inspector = await factory.CreateErpClientAsync();
         int batchesBefore = (await inspector.GetOrdersAsync()).Batches.Count;

@@ -39,8 +39,9 @@ public sealed class ResetClearsOrdersTests(ApiFactory factory) : IClassFixture<A
             (await db.CartLines.CountAsync(Ct)).ShouldBe(0);
             (await db.OrderLines.CountAsync(Ct)).ShouldBe(0);
             (await db.OrderEvents.CountAsync(Ct)).ShouldBe(0);
-            (await db.PriceCache.CountAsync(Ct)).ShouldBe(0);
-            (await db.InventoryCache.CountAsync(Ct)).ShouldBe(0);
+            (await db.PriceCache.CountAsync(row => row.Qty != 1, Ct)).ShouldBe(0);
+            (await db.PriceCache.CountAsync(Ct)).ShouldBe(result.Counts["priceCache"]);
+            (await db.InventoryCache.CountAsync(Ct)).ShouldBe(result.Counts["inventoryCache"]);
         }
 
         using HttpClient again = await factory.SignedInAsync("buyer@hometown.demo");

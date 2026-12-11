@@ -39,6 +39,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options
     // A unique-index conflict is handled where it happens (cache upserts, idempotent submits);
     // the exception handler still logs anything that escapes.
     .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.SaveChangesFailed)));
+builder.Services.AddSingleton(PricingOptions.From(builder.Configuration));
 builder.Services.AddErpClient(erp);
 builder.Services.AddScoped<DatabaseSeeder>();
 builder.Services.AddScoped<ProductCatalog>();

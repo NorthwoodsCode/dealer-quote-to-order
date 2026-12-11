@@ -63,7 +63,7 @@ public sealed class ErpClientTests(ApiFactory factory) : IClassFixture<ApiFactor
         IErpClient erp = Client();
         string batch = await erp.AddBatchHeadAsync(new ErpBatchHead("HOMETOWN", "W-000777", "PO-1", "Lake house", "HOMETOWN-YARD", "WI1", "USD"), Ct);
 
-        string ponr = await erp.AddBatchLineAsync(batch, new ErpBatchLine("LAP-8-PINE", 3, "EA", 16.93m, "Lap siding"), Ct);
+        string ponr = await erp.AddBatchLineAsync(batch, new ErpBatchLine("LAP-8-PINE", 3, "EA", 16.93m, "Lap siding", "W-000001/1"), Ct);
         string orderNumber = await erp.ConfirmAsync(batch, Ct);
         ErpHead head = await erp.GetHeadAsync(orderNumber, Ct);
 
@@ -79,7 +79,7 @@ public sealed class ErpClientTests(ApiFactory factory) : IClassFixture<ApiFactor
     {
         IErpClient erp = Client();
         string batch = await erp.AddBatchHeadAsync(new ErpBatchHead("HOMETOWN", "W-000778", "PO-2", null, "HOMETOWN-YARD", "WI1", "USD"), Ct);
-        await erp.AddBatchLineAsync(batch, new ErpBatchLine("LAP-8-PINE", 1, "EA", 16.93m, "Lap siding"), Ct);
+        await erp.AddBatchLineAsync(batch, new ErpBatchLine("LAP-8-PINE", 1, "EA", 16.93m, "Lap siding", "W-000001/1"), Ct);
         await erp.ConfirmAsync(batch, Ct);
 
         await erp.ResetAsync(Ct);

@@ -101,7 +101,7 @@ public static class CartEndpoints
         CartLine stored = check.Configuration is null
             ? cart.Lines.First(line => line.Configuration is null && line.ProductId == added.ProductId && line.Uom == added.Uom)
             : added;
-        CartLineResponse response = await presenter.PresentLineAsync(customerId, stored, cancellationToken);
+        CartLineResponse response = await presenter.PresentLineAsync(customerId, entity.ShipToId, stored, cancellationToken);
         return TypedResults.Created($"/api/v1/carts/current/cartlines/{stored.Id}", response);
     }
 
@@ -132,7 +132,7 @@ public static class CartEndpoints
 
         cart = cart.ChangeQty(id, request.Qty);
         await carts.SaveAsync(entity, cart, cancellationToken);
-        return TypedResults.Ok(await presenter.PresentLineAsync(customerId, cart.Lines.Single(line => line.Id == id), cancellationToken));
+        return TypedResults.Ok(await presenter.PresentLineAsync(customerId, entity.ShipToId, cart.Lines.Single(line => line.Id == id), cancellationToken));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> RemoveAsync(

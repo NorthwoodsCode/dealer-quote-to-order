@@ -2,18 +2,24 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Polly;
 
 namespace DealerQuoteToOrder.Api.Erp;
 
-/// <summary>Speaks the MI-style execute protocol of the ERP mock over a typed, resilient HTTP client.</summary>
-public sealed class MiErpClient(HttpClient http, ErpTokenProvider tokens) : IErpClient
+/// <summary>
+/// Speaks the MI-style execute protocol of the ERP mock. Reads go through the <see cref="ErpClientNames.Read"/> client
+/// (short budget, retry, circuit breaker), writes through <see cref="ErpClientNames.Write"/> (never retried).
+/// </summary>
+public sealed class MiErpClient(IHttpClientFactory httpClients, ErpTokenProvider tokens) : IErpClient
 {
     private const string PricingProgram = "MockPricingMI";
     private const string InventoryProgram = "MockInventoryMI";
     private const string OrderProgram = "OIS100MI";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions WriteOptions = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+    private static readonly HashSet<string> WriteTransactions = new(["AddBatchHead", "AddBatchLine", "Confirm"], StringComparer.Ordinal);
 
     /// <inheritdoc />
     public async Task<ErpPrice> GetPriceAsync(string customerId, string productId, string uom, int qty, CancellationToken cancellationToken)
@@ -84,6 +90,7 @@ public sealed class MiErpClient(HttpClient http, ErpTokenProvider tokens) : IErp
                 ("ALUN", line.Uom),
                 ("SAPR", line.UnitPrice.ToString("0.00", CultureInfo.InvariantCulture)),
                 ("ITDS", line.ProductName),
+                ("CUOR", line.Reference),
             ],
             cancellationToken)).Single();
         return Field(record, "PONR");
@@ -102,9 +109,60 @@ public sealed class MiErpClient(HttpClient http, ErpTokenProvider tokens) : IErp
     }
 
     /// <inheritdoc />
+    public async Task<ErpBatchStatus> GetBatchHeadAsync(string batchNumber, CancellationToken cancellationToken) =>
+        ToStatus((await ExecuteAsync(OrderProgram, "GetBatchHead", [("ORNO", batchNumber)], cancellationToken)).Single());
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ErpBatchStatus>> ListBatchHeadsByReferenceAsync(string reference, CancellationToken cancellationToken) =>
+        [.. (await ExecuteAsync(OrderProgram, "MockLstBatchHeadByRef", [("CUOR", reference)], cancellationToken)).Select(ToStatus)];
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ErpBatchLineRef>> ListBatchLinesAsync(string batchNumber, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Record> records = await ExecuteAsync(OrderProgram, "LstBatchLine", [("ORNO", batchNumber)], cancellationToken);
+        return [.. records.Select(record => new ErpBatchLineRef(Field(record, "PONR"), Field(record, "ITNO"), ParseInt(record, "ORQT"), Optional(record, "CUOR")))];
+    }
+
+    /// <inheritdoc />
+    public async Task<ChaosSettings> GetChaosAsync(CancellationToken cancellationToken) =>
+        await ReadJsonAsync<ChaosSettings>(() => new HttpRequestMessage(HttpMethod.Get, new Uri("/_chaos", UriKind.Relative)), ErpClientNames.Read, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<ChaosSettings> SetChaosAsync(ChaosSettings change, CancellationToken cancellationToken) =>
+        await ReadJsonAsync<ChaosSettings>(
+            () => new HttpRequestMessage(HttpMethod.Post, new Uri("/_chaos", UriKind.Relative)) { Content = JsonContent.Create(change, options: WriteOptions) },
+            ErpClientNames.Write,
+            cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<ErpOrdersSnapshot> GetOrdersSnapshotAsync(CancellationToken cancellationToken) =>
+        await ReadJsonAsync<ErpOrdersSnapshot>(() => new HttpRequestMessage(HttpMethod.Get, new Uri("/_orders", UriKind.Relative)), ErpClientNames.Read, cancellationToken);
+
+    /// <inheritdoc />
     public async Task ResetAsync(CancellationToken cancellationToken)
     {
-        await SendAsync(() => new HttpRequestMessage(HttpMethod.Post, new Uri("/_reset", UriKind.Relative)), cancellationToken);
+        using HttpResponseMessage response = await SendAsync(ErpClientNames.Write, () => new HttpRequestMessage(HttpMethod.Post, new Uri("/_reset", UriKind.Relative)), cancellationToken);
+    }
+
+    private static ErpBatchStatus ToStatus(Record record) =>
+        new(Field(record, "ORNO"), Field(record, "ORST"), Optional(record, "CUOR"), Optional(record, "MockConfirmedOrno"));
+
+    private static string? Optional(Record record, string name) =>
+        record.TryGetValue(name, out string? value) && !string.IsNullOrEmpty(value) ? value : null;
+
+    private async Task<T> ReadJsonAsync<T>(Func<HttpRequestMessage> build, string clientName, CancellationToken cancellationToken)
+        where T : class
+    {
+        using HttpResponseMessage response = await SendAsync(clientName, build, cancellationToken);
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
+                ?? throw new ErpUnavailableException("The ERP answer is empty.");
+        }
+        catch (JsonException exception)
+        {
+            throw new ErpUnavailableException("The ERP answer is not valid JSON.", exception);
+        }
     }
 
     private static string Format(int value) => value.ToString(CultureInfo.InvariantCulture);
@@ -128,7 +186,8 @@ public sealed class MiErpClient(HttpClient http, ErpTokenProvider tokens) : IErp
     {
         string query = string.Join('&', inputs.Select(input => $"{Uri.EscapeDataString(input.Name)}={Uri.EscapeDataString(input.Value)}"));
         Uri uri = new($"/M3/m3api-rest/v2/execute/{program}/{transaction}?{query}", UriKind.Relative);
-        using HttpResponseMessage response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, uri), cancellationToken);
+        string clientName = WriteTransactions.Contains(transaction) ? ErpClientNames.Write : ErpClientNames.Read;
+        using HttpResponseMessage response = await SendAsync(clientName, () => new HttpRequestMessage(HttpMethod.Get, uri), cancellationToken);
 
         Envelope? envelope;
         try
@@ -150,9 +209,10 @@ public sealed class MiErpClient(HttpClient http, ErpTokenProvider tokens) : IErp
         return result.Records ?? [];
     }
 
-    private async Task<HttpResponseMessage> SendAsync(Func<HttpRequestMessage> build, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendAsync(string clientName, Func<HttpRequestMessage> build, CancellationToken cancellationToken)
     {
-        HttpResponseMessage response = await SendOnceAsync(build, cancellationToken);
+        HttpClient http = httpClients.CreateClient(clientName);
+        HttpResponseMessage response = await SendOnceAsync(http, build, cancellationToken);
         if (response.StatusCode != HttpStatusCode.Unauthorized)
         {
             return Checked(response);
@@ -161,7 +221,7 @@ public sealed class MiErpClient(HttpClient http, ErpTokenProvider tokens) : IErp
         string rejected = response.RequestMessage?.Headers.Authorization?.Parameter ?? string.Empty;
         response.Dispose();
         await tokens.InvalidateAsync(rejected, cancellationToken);
-        return Checked(await SendOnceAsync(build, cancellationToken));
+        return Checked(await SendOnceAsync(http, build, cancellationToken));
     }
 
     private static HttpResponseMessage Checked(HttpResponseMessage response)
@@ -176,7 +236,7 @@ public sealed class MiErpClient(HttpClient http, ErpTokenProvider tokens) : IErp
         throw new ErpUnavailableException($"The ERP answered HTTP {(int)status}.");
     }
 
-    private async Task<HttpResponseMessage> SendOnceAsync(Func<HttpRequestMessage> build, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendOnceAsync(HttpClient http, Func<HttpRequestMessage> build, CancellationToken cancellationToken)
     {
         string token = await tokens.GetTokenAsync(cancellationToken);
         using HttpRequestMessage request = build();

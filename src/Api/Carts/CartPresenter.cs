@@ -19,7 +19,7 @@ public sealed class CartPresenter(ProductCatalog catalog, PriceService prices)
         List<DateTimeOffset> asOf = [];
         foreach (CartLine line in cart.Lines)
         {
-            (CartLineResponse response, DateTimeOffset? priceTime) = await PriceLineAsync(cart.CustomerId, line, products[line.ProductId], cancellationToken);
+            (CartLineResponse response, DateTimeOffset? priceTime) = await PriceLineAsync(cart.CustomerId, cart.ShipToId, line, products[line.ProductId], cancellationToken);
             lines.Add(response);
             if (priceTime is not null)
             {
@@ -40,16 +40,16 @@ public sealed class CartPresenter(ProductCatalog catalog, PriceService prices)
     }
 
     /// <summary>Prices one line and shapes its document.</summary>
-    public async Task<CartLineResponse> PresentLineAsync(string customerId, CartLine line, CancellationToken cancellationToken)
+    public async Task<CartLineResponse> PresentLineAsync(string customerId, string shipToId, CartLine line, CancellationToken cancellationToken)
     {
         Product product = await catalog.FindAsync(line.ProductId, cancellationToken)
             ?? throw new InvalidOperationException($"Cart line {line.Id} names unknown product '{line.ProductId}'.");
-        return (await PriceLineAsync(customerId, line, product, cancellationToken)).Response;
+        return (await PriceLineAsync(customerId, shipToId, line, product, cancellationToken)).Response;
     }
 
-    private async Task<(CartLineResponse Response, DateTimeOffset? AsOf)> PriceLineAsync(string customerId, CartLine line, Product product, CancellationToken cancellationToken)
+    private async Task<(CartLineResponse Response, DateTimeOffset? AsOf)> PriceLineAsync(string customerId, string shipToId, CartLine line, Product product, CancellationToken cancellationToken)
     {
-        PriceOutcome? price = await prices.TryGetAsync(customerId, line.ProductId, line.Uom, line.Qty, cancellationToken);
+        PriceOutcome? price = await prices.TryGetAsync(customerId, shipToId, line.ProductId, line.Uom, line.Qty, cancellationToken);
         decimal? unitPrice = price is null ? null : price.UnitPrice + (line.Configuration?.AdderTotal ?? 0m);
         decimal? extended = unitPrice is null ? null : Math.Round(unitPrice.Value * line.Qty, 2, MidpointRounding.ToEven);
         return (

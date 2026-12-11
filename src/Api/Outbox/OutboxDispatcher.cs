@@ -80,7 +80,7 @@ public sealed class OutboxDispatcher(AppDbContext db, IErpClient erp, TimeProvid
         {
             line.ErpLineNumber = await erp.AddBatchLineAsync(
                 order.ErpBatchNumber,
-                new ErpBatchLine(line.ProductId, line.Qty, line.Uom, line.UnitPrice, line.ProductName),
+                new ErpBatchLine(line.ProductId, line.Qty, line.Uom, line.UnitPrice, line.ProductName, $"{order.WebOrderNumber}/{line.LineNumber}"),
                 cancellationToken);
             AddEvent(order, "AddBatchLine", $"Line {line.LineNumber} added to batch {order.ErpBatchNumber} as ERP line {line.ErpLineNumber}");
             await db.SaveChangesAsync(cancellationToken);

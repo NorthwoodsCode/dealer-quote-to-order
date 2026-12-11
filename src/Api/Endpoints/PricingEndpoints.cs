@@ -54,7 +54,7 @@ public static class PricingEndpoints
         for (int index = 0; index < lines.Count; index++)
         {
             PricingLineRequest line = lines[index];
-            PriceOutcome? outcome = await prices.TryGetAsync(customerId, line.ProductId!, line.Uom!, line.Qty, cancellationToken);
+            PriceOutcome? outcome = await prices.TryGetAsync(customerId, null, line.ProductId!, line.Uom!, line.Qty, cancellationToken);
             if (outcome is null)
             {
                 if (prices.RejectionFor(line.ProductId!) is { } rejection)

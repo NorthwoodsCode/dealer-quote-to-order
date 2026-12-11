@@ -27,6 +27,24 @@ public interface IErpClient
     /// <summary>Reads a confirmed order head.</summary>
     public Task<ErpHead> GetHeadAsync(string orderNumber, CancellationToken cancellationToken);
 
-    /// <summary>Clears the ERP mock's batches and orders.</summary>
+    /// <summary>Reads how far a batch got: its status and, once confirmed, the customer order number.</summary>
+    public Task<ErpBatchStatus> GetBatchHeadAsync(string batchNumber, CancellationToken cancellationToken);
+
+    /// <summary>Lists the batch heads that carry the storefront's order reference, newest first.</summary>
+    public Task<IReadOnlyList<ErpBatchStatus>> ListBatchHeadsByReferenceAsync(string reference, CancellationToken cancellationToken);
+
+    /// <summary>Lists the lines a batch already holds, with the references the storefront sent.</summary>
+    public Task<IReadOnlyList<ErpBatchLineRef>> ListBatchLinesAsync(string batchNumber, CancellationToken cancellationToken);
+
+    /// <summary>Reads the ERP mock's fault injection.</summary>
+    public Task<ChaosSettings> GetChaosAsync(CancellationToken cancellationToken);
+
+    /// <summary>Changes the ERP mock's fault injection; omitted members keep their value. Returns the settings after the change.</summary>
+    public Task<ChaosSettings> SetChaosAsync(ChaosSettings change, CancellationToken cancellationToken);
+
+    /// <summary>Reads everything the ERP mock holds, batch heads and confirmed orders separately.</summary>
+    public Task<ErpOrdersSnapshot> GetOrdersSnapshotAsync(CancellationToken cancellationToken);
+
+    /// <summary>Clears the ERP mock's batches, orders and chaos settings.</summary>
     public Task ResetAsync(CancellationToken cancellationToken);
 }

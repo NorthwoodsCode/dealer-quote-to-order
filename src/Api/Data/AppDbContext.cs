@@ -45,6 +45,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     /// <summary>Cached ERP prices.</summary>
     public DbSet<PriceCacheEntity> PriceCache => Set<PriceCacheEntity>();
 
+    /// <summary>ERP calls the Api made, one row per attempt.</summary>
+    public DbSet<IntegrationLogEntity> IntegrationLog => Set<IntegrationLogEntity>();
+
     /// <summary>Cached ERP availability.</summary>
     public DbSet<InventoryCacheEntity> InventoryCache => Set<InventoryCacheEntity>();
 
@@ -207,10 +210,30 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             price.ToTable("PriceCache");
             price.HasKey(p => p.Id);
             price.Property(p => p.CustomerId).HasMaxLength(32);
+            price.Property(p => p.ShipToId).HasMaxLength(32);
+            price.Property(p => p.WarehouseId).HasMaxLength(8);
             price.Property(p => p.ProductId).HasMaxLength(15);
             price.Property(p => p.Uom).HasMaxLength(2);
             price.Property(p => p.Currency).HasMaxLength(3);
-            price.HasIndex(p => new { p.CustomerId, p.ProductId, p.Uom, p.Qty }).IsUnique();
+            price.HasIndex(p => new { p.CustomerId, p.ShipToId, p.WarehouseId, p.ProductId, p.Uom, p.Currency, p.Qty }).IsUnique();
+        });
+
+        modelBuilder.Entity<IntegrationLogEntity>(entry =>
+        {
+            entry.ToTable("IntegrationLog");
+            entry.HasKey(e => e.Id);
+            entry.Property(e => e.Direction).HasMaxLength(16);
+            entry.Property(e => e.Program).HasMaxLength(32);
+            entry.Property(e => e.Transaction).HasMaxLength(40);
+            entry.Property(e => e.Path).HasMaxLength(200);
+            entry.Property(e => e.Outcome).HasMaxLength(16);
+            entry.Property(e => e.ErrorCode).HasMaxLength(40);
+            entry.Property(e => e.Detail).HasMaxLength(500);
+            entry.Property(e => e.TraceId).HasMaxLength(32);
+            entry.Property(e => e.SpanId).HasMaxLength(16);
+            entry.Property(e => e.WebOrderNumber).HasMaxLength(8);
+            entry.HasIndex(e => e.TraceId);
+            entry.HasIndex(e => e.WebOrderNumber);
         });
 
         modelBuilder.Entity<InventoryCacheEntity>(inventory =>

@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using DealerQuoteToOrder.Api.Data.Entities;
 using DealerQuoteToOrder.Api.Erp;
+using DealerQuoteToOrder.Api.Pricing;
 using DealerQuoteToOrder.Domain.Customers;
 using DealerQuoteToOrder.Domain.Seed;
 using DealerQuoteToOrder.Domain.Users;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Polly.CircuitBreaker;
 
 namespace DealerQuoteToOrder.Api.Data;
 
@@ -13,11 +15,21 @@ namespace DealerQuoteToOrder.Api.Data;
 /// Loads the embedded seed snapshot into the database: once at startup when the database is empty,
 /// and on demand for the ops reset, which wipes and reseeds inside one transaction.
 /// </summary>
-public sealed class DatabaseSeeder(AppDbContext db, IErpClient erp, ILogger<DatabaseSeeder> logger)
+public sealed class DatabaseSeeder(
+    AppDbContext db,
+    IErpClient erp,
+    IntegrationLog integrationLog,
+    PriceService prices,
+    InventoryService inventory,
+    CircuitBreakerManualControl breaker,
+    ILogger<DatabaseSeeder> logger)
 {
+    private static readonly string[] WarmedCustomers = ["HOMETOWN", "LAKESIDE"];
+
     /// <summary>Applies pending migrations and seeds when no customer exists yet.</summary>
     public async Task MigrateAndSeedIfEmptyAsync(CancellationToken cancellationToken)
     {
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;", cancellationToken);
         await db.Database.MigrateAsync(cancellationToken);
         if (await db.Customers.AnyAsync(cancellationToken))
         {
@@ -46,13 +58,14 @@ public sealed class DatabaseSeeder(AppDbContext db, IErpClient erp, ILogger<Data
         await db.OrderEvents.ExecuteDeleteAsync(cancellationToken);
         await db.OrderLines.ExecuteDeleteAsync(cancellationToken);
         await db.Outbox.ExecuteDeleteAsync(cancellationToken);
+        await db.IntegrationLog.ExecuteDeleteAsync(cancellationToken);
         await db.Orders.ExecuteDeleteAsync(cancellationToken);
         await db.CartLines.ExecuteDeleteAsync(cancellationToken);
         await db.Carts.ExecuteDeleteAsync(cancellationToken);
         await db.PriceCache.ExecuteDeleteAsync(cancellationToken);
         await db.InventoryCache.ExecuteDeleteAsync(cancellationToken);
         await db.Products.ExecuteDeleteAsync(cancellationToken);
-        await db.Database.ExecuteSqlRawAsync("DELETE FROM sqlite_sequence WHERE name IN ('Orders', 'OrderEvents', 'Outbox', 'PriceCache')", cancellationToken);
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM sqlite_sequence WHERE name IN ('Orders', 'OrderEvents', 'Outbox', 'PriceCache', 'IntegrationLog')", cancellationToken);
         await db.Users.ExecuteDeleteAsync(cancellationToken);
         await db.ShipTos.ExecuteDeleteAsync(cancellationToken);
         await db.Customers.ExecuteDeleteAsync(cancellationToken);
@@ -76,10 +89,43 @@ public sealed class DatabaseSeeder(AppDbContext db, IErpClient erp, ILogger<Data
             ["orders"] = await db.Orders.CountAsync(cancellationToken),
             ["outbox"] = await db.Outbox.CountAsync(cancellationToken),
         };
-        await ResetErpAsync(cancellationToken);
+        using (integrationLog.Suppress())
+        {
+            await ResetErpAsync(cancellationToken);
+            await breaker.CloseAsync(cancellationToken);
+            await WarmCachesAsync(cancellationToken);
+        }
+
+        counts["priceCache"] = await db.PriceCache.CountAsync(cancellationToken);
+        counts["inventoryCache"] = await db.InventoryCache.CountAsync(cancellationToken);
+        await db.IntegrationLog.ExecuteDeleteAsync(cancellationToken);
         clock.Stop();
         logger.LogInformation("Demo reset completed in {DurationMs} ms", clock.ElapsedMilliseconds);
         return new ResetOutcome(DateTimeOffset.UtcNow, (int)clock.ElapsedMilliseconds, counts);
+    }
+
+    private async Task WarmCachesAsync(CancellationToken cancellationToken)
+    {
+        List<(string Id, string BaseUom)> products = [.. (await db.Products.AsNoTracking().OrderBy(product => product.Id).Select(product => new { product.Id, product.BaseUom }).ToListAsync(cancellationToken))
+            .Select(product => (product.Id, product.BaseUom))];
+        Dictionary<string, string> warehouses = await db.Warehouses.AsNoTracking().ToDictionaryAsync(warehouse => warehouse.Id, warehouse => warehouse.Name, cancellationToken);
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        foreach ((string productId, string baseUom) in products)
+        {
+            foreach (string customerId in WarmedCustomers)
+            {
+                await prices.TryGetAsync(customerId, null, productId, baseUom, 1, cancellationToken);
+            }
+
+            await inventory.TryGetAsync(productId, warehouses, cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        db.ChangeTracker.Clear();
+        if (await db.PriceCache.AnyAsync(cancellationToken) is false)
+        {
+            logger.LogWarning("The caches were not pre-warmed: the ERP did not answer");
+        }
     }
 
     private async Task ResetErpAsync(CancellationToken cancellationToken)

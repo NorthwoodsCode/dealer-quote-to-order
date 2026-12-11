@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Data.Sqlite;
+using Polly.CircuitBreaker;
 
 namespace DealerQuoteToOrder.Api.IntegrationTests.Infrastructure;
 
@@ -31,13 +32,53 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
         builder.UseSetting("MOCKERP_CLIENT_SECRET", MockErpFactory.ClientSecret);
         builder.UseSetting("MOCKERP_SERVICE_USER", MockErpFactory.ServiceUser);
         builder.UseSetting("MOCKERP_SERVICE_PASSWORD", MockErpFactory.ServicePassword);
+        builder.UseSetting("Pricing:CacheTtlSeconds", "0");
+        builder.UseSetting("Outbox:PollIntervalMs", "50");
+        builder.UseSetting("Outbox:MaxAttempts", "3");
+        builder.UseSetting("Outbox:BaseDelayMs", "20");
+        builder.UseSetting("Outbox:StaleLockSeconds", "2");
+        builder.UseSetting("Demo:NaiveRetry", "false");
         builder.ConfigureTestServices(services =>
             services.ConfigureHttpClientDefaults(defaults => defaults.ConfigurePrimaryHttpMessageHandler(() =>
                 new ErpSwitchHandler(this) { InnerHandler = mockErp.Server.CreateHandler() })));
     }
 
-    /// <summary>When true every call from the Api to the ERP fails with a transport error, as if the ERP were down.</summary>
-    public bool ErpDown { get; set; }
+    private bool erpDown;
+
+    /// <summary>
+    /// When true every call from the Api to the ERP fails with a transport error, as if the ERP were down.
+    /// Switching it off also closes the read circuit breaker, as a recovered ERP would after the break duration,
+    /// so a test never inherits an open breaker from the one before it.
+    /// </summary>
+    public bool ErpDown
+    {
+        get => erpDown;
+        set
+        {
+            erpDown = value;
+            if (!value)
+            {
+                CloseErpBreaker();
+            }
+        }
+    }
+
+    /// <summary>
+    /// A host over the same database, ERP mock and switches with some configuration values replaced.
+    /// The caller disposes it; use it instead of this factory's own host, not next to it.
+    /// </summary>
+    public WebApplicationFactory<ApiAssembly> WithSettings(params (string Key, string Value)[] settings) =>
+        WithWebHostBuilder(builder =>
+        {
+            foreach ((string key, string value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
+        });
+
+    /// <summary>Closes the circuit breaker of the ERP read client.</summary>
+    public void CloseErpBreaker() =>
+        Services.GetRequiredService<CircuitBreakerManualControl>().CloseAsync(CancellationToken.None).GetAwaiter().GetResult();
 
     /// <summary>Number of upcoming ERP execute calls to answer with 401, to exercise the token refresh.</summary>
     public int RejectNextErpCalls { get; set; }

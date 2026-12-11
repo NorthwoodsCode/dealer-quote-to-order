@@ -55,7 +55,7 @@ public static class ConfiguratorEndpoints
         ConfiguredPriceResponse? price = null;
         if (principal.Identity?.IsAuthenticated == true && CustomerScope.TryGet(principal, out string customerId))
         {
-            PriceOutcome? basePrice = await prices.TryGetAsync(customerId, found.Schema.BaseProductId, "EA", qty, cancellationToken);
+            PriceOutcome? basePrice = await prices.TryGetAsync(customerId, null, found.Schema.BaseProductId, "EA", qty, cancellationToken);
             if (basePrice is not null)
             {
                 ConfiguredPrice composed = ConfiguredPricing.Compose(result, basePrice.ListPrice, basePrice.UnitPrice);

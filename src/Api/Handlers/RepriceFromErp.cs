@@ -32,7 +32,7 @@ public sealed class RepriceFromErp(PriceService prices, ProductCatalog catalog) 
             foreach (CartLine line in parameter.Cart.Lines)
             {
                 number++;
-                PriceOutcome? found = await prices.TryGetAsync(parameter.CustomerId, line.ProductId, line.Uom, line.Qty, ct);
+                PriceOutcome? found = await prices.TryGetAsync(parameter.CustomerId, parameter.ShipToId, line.ProductId, line.Uom, line.Qty, ct);
                 if (found is null && prices.RejectionFor(line.ProductId) is { } rejection)
                 {
                     result.Errors.Add($"cart: {line.ProductId} cannot be priced by the ERP: {rejection.Message}");

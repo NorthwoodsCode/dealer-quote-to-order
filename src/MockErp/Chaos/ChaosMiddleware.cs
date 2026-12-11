@@ -29,6 +29,7 @@ public sealed class ChaosMiddleware(RequestDelegate next, ChaosState chaos, Time
             }
             catch (OperationCanceledException)
             {
+                context.Abort();
                 return;
             }
         }
