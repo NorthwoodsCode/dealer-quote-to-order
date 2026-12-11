@@ -1,7 +1,6 @@
 import { defineConfig } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 
-const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 // E2E_PREVIEW_PORT lets a run pick another port when 4173 is taken; the base path is fixed.
 const port = Number(process.env.E2E_PREVIEW_PORT ?? 4173)
 const baseURL = `http://localhost:${port}/dealer-quote-to-order/`
@@ -23,9 +22,10 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
-    command: `npm --prefix web exec -- vite preview --port ${port} --strictPort`,
+    // Run from web/ so Vite reads web/vite.config.ts and serves dist under the base path.
+    command: `npx vite preview --port ${port} --strictPort`,
     env: { ...process.env, VITE_BACKEND: 'local' },
-    cwd: repoRoot,
+    cwd: fileURLToPath(new URL('../../web/', import.meta.url)),
     url: baseURL,
     timeout: 60_000,
     reuseExistingServer: !inCi,
