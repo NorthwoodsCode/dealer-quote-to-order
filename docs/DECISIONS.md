@@ -45,7 +45,6 @@ decisions that deserve a page.
   speak are protocol, not branding; vendor names stay in docs with the "modeled on; not affiliated"
   phrasing.
 
-
 ## Domain
 
 - **The handler chain has no dependency-injection reference.** `HandlerChainBuilder.Build` takes
@@ -68,6 +67,11 @@ decisions that deserve a page.
   PK or CT price is the base unit price times the unit factor.
 - **Web order numbers are `W-` plus six digits**, sequential per database, so they sort and read
   well in a demo and fit the ERP's 20-wide `CUOR` field.
+- **AD-WIDTH adds only for the 34-inch slab.** The brief first said 36 adds 25.00, but 36 is the
+  default and the default door must carry zero adders; the builder resolved it the consistent way.
+- **61 products, not about 40.** The 34 bill-of-materials SKUs (16 slabs and 18 kits) are sellable
+  accessories, so the catalog is larger than the specification's estimate. Stock doors use the
+  `DR-` prefix so every id fits the ERP's 15-character item field.
 
 ## Api
 
@@ -152,6 +156,8 @@ decisions that deserve a page.
   `MockPricingMI` and `MockInventoryMI` were added without touching `OIS100MI`.
 - **`POST /_reset` clears batches and orders and keeps tokens valid**, so the Api's reset can call
   it without re-authenticating.
+- **`CONO` is echoed on every successful record**, the supplied value or `1`, so a client that
+  reads the company back finds it where an MI record would carry it.
 
 ## Web
 
@@ -176,6 +182,13 @@ decisions that deserve a page.
   after a dropped connection cannot create a second order.
 - **The door preview is pure SVG from the selections.** It never waits for the validate call, so
   the picture moves with every click even while the Api is slow.
+- **Ops sessions cannot buy.** A session without a customer (the ops user) sees the catalog like a
+  visitor: no prices, no cart, no orders, and the sign-in prompt names the reason.
+- **Configurator validation is an RTK Query query, not a mutation**, tagged with `Session`, so the
+  price block appears and disappears with sign-in without the page re-posting by hand.
+- **Add-to-cart waits for the debounced quantity.** The button is disabled while the typed and
+  priced quantities differ, and the "Added to your cart" status clears on the next change, so what
+  the user sees priced is what gets added.
 
 ## Scripts and audit
 
