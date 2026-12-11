@@ -21,8 +21,9 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   configurator) and is then kept by the service worker.
 - **The signed-in catalog loads the WebAssembly runtime.** The planned check said the catalog and
   cart never fetch it. The catalog shows per-customer prices, and prices come from the C# rules, so
-  a signed-in catalog visit loads the runtime once; browsing signed out and the cart do not, and
-  that is what the preview spec asserts. Brandon decides whether this stands or the catalog skips
+  a signed-in catalog visit loads the runtime once; browsing signed out and opening the cart do
+  not (a quantity change on a configured cart line does), and the signed-out catalog plus the empty
+  cart is what the preview spec asserts. Brandon decides whether this stands or the catalog skips
   prices in preview; the alternative, contract prices in TypeScript, would duplicate a rule.
 - **Preview data lives in one browser.** Orders, cart and session are in `localStorage`; clearing
   site data or switching browsers starts again from `P-000001`.

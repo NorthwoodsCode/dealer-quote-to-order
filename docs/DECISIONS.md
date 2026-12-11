@@ -137,9 +137,10 @@ decisions that deserve a page.
   door; the `price` block appears only for a signed-in buyer, which is the `storefrontAccess` rule.
 - **Cart lines merge by product and unit.** Adding a plain line that matches an existing one adds
   the quantities; configured lines never merge, since two doors with the same base SKU can differ.
-- **ERP-sourced widgets carry an "ERP: simulated" tag.** The storefront pages are Real; the tag
-  says the number behind a price, an availability figure or an ERP order number came from the
-  stand-in, which keeps the real-simulated-concept rule honest at the widget level.
+- **ERP-sourced widgets carry an "ERP: simulated" tag.** The storefront pages are Real in full
+  mode (the preview flips some, see the M1P section); the tag says the number behind a price, an
+  availability figure or an ERP order number came from the stand-in, which keeps the
+  real-simulated-concept rule honest at the widget level.
 - **Reset succeeds even when the ERP mock is unreachable.** The local reseed is already
   committed by then; the Api logs a warning instead of failing a demo reset over a mock that is down.
 - **Resilience values for the ERP client:** attempt timeout 3 s, total 10 s, two retries with a
@@ -298,8 +299,8 @@ The contract is `docs/PREVIEW_MODE.md`; the reasoning is ADR-0005.
   is fetched. `entryDoorSchema.test.ts` parses `EntryDoorOptions.cs` and `EntryDoorRules.cs` and
   fails when the copy drifts.
 - **Screen classes flip to Simulated in preview through the router, not the pages.**
-  `simulatedInPreview(class, isPreview)` wraps the `demoClass` of the sign-in, orders and order
-  routes, so one place decides which Real screens are Simulated in preview.
+  `simulatedInPreview(class, isPreview)` wraps the `demoClass` of the home, sign-in, cart, orders
+  and order routes, so one place decides which Real screens are Simulated in preview.
 - **Prettier ignores `web/public/_framework/`.** The published runtime is copied there by
   `scripts/publish-wasm.sh` and is git-ignored; without the ignore, `format:check` fails on any
   machine that has built the preview.

@@ -1,6 +1,6 @@
 # Milestone 1P walkthrough: public preview (browser only)
 
-Branch `m1p-preview`. Draft: written alongside the build, gate evidence to be filled at the gate.
+Branch `m1p-preview`. Local gate passed on 2026-12-11; the two live-URL items wait for the publish.
 
 The storefront built to run entirely in the browser and published to GitHub Pages, so a phone or
 tablet can open it with no install and no server. Browsing, configuring, pricing, the cart and
@@ -10,7 +10,8 @@ ADR-0005.
 
 ## Files added or changed
 
-To be counted from `git diff --stat m1-spine..m1p-preview` at the gate. By area:
+At the gate run: 93 files changed, about 7,450 lines added and 40 removed, in 34 commits on top of
+`m1-spine`. By area:
 
 - `src/Domain.Wasm/`: the WebAssembly project and `PreviewExports`; `src/Domain/Preview/`:
   `PreviewFunctions` and the source-generated JSON context; `tests/Domain.Tests/Preview/`.
@@ -53,8 +54,10 @@ reload after one online visit renders the shell.
 **Honest labels.** A banner on every page, a footer with the build, a `Simulated` label on the
 sign-in picker and on order submission, and `/what-is-real` listing each screen's class.
 
-**Publishing.** `pages.yml` runs on push to `main` for the paths that change the preview, or by
-hand; it builds with `VITE_BASE_PATH=/<repository-name>/` and deploys `web/dist`.
+**Publishing.** `pages.yml` runs on push to `main` for every path the preview build reads (the
+web app, the Domain and Wasm projects, the scripts, the contract, the fixtures, the toolchain pins
+and the workflow itself), or by hand; it builds with `VITE_BASE_PATH=/<repository-name>/` and
+deploys `web/dist`.
 
 ## Five hard questions
 
@@ -105,5 +108,21 @@ page.
 
 ## Gate evidence
 
-To be filled at the gate: test counts, the first green preview run, the build size, the offline
-check, the live URL and the phone check.
+- `./test.sh --e2e-preview` on 2026-12-11, one run, all green: 425 .NET tests (Domain and Api,
+  including the 20-case fixture test and the three new preview test files), 114 Vitest tests, 6
+  preview Playwright specs (`E2E_BROWSER_CHANNEL=chrome`, port 4181 because 4173 was taken).
+- First real preview run found two defects the specs were written to catch: the preview server
+  started without the base path (config fix) and the offline shell rendered blank because `vite
+  preview` answers `Vary: Origin` and the precached script and stylesheet missed the cache
+  (`ignoreVary`, `docs/PLATFORM_NOTES.md`). A third finding was a planned-check deviation: the
+  signed-in catalog loads the runtime for per-customer prices (`docs/KNOWN_GAPS.md`).
+- Build: `web/dist` 5.92 MiB; `_framework` 5.43 MiB in 20 files (17 `.wasm`, 5.07 MiB); the
+  shell (`index.html`, assets, `sw.js`, favicon) 498 KiB. Unoptimized, see Shortcuts.
+- Review: four read-only reviewers (local-backend parity, rules and WebAssembly, infrastructure,
+  labels and docs), each finding verified by a skeptic; 17 confirmed, none blocking; 16 fixed in
+  the commits after `bbfb442` and one recorded (a deploy while a tab is open). Four independent
+  verifiers then confirmed each fix.
+- `scripts/audit.sh --no-tests`: clean tree, no leaks (gitleaks), no work markers, labels
+  consistent; banned terms fails closed on Brandon's empty list.
+- Pending the publish: the live URL, the first green `pages.yml` run, the phone check and the
+  Lighthouse scores.

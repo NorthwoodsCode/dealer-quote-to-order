@@ -102,8 +102,9 @@ deterministic.
 `{ validateConfiguration(json), priceLines(json) }`, cached after the first call. Only the local
 configurator, pricing and cart modules call it, inside their handlers, so the runtime loads on the
 first call into the rules: a per-customer price or a configuration check. Browsing the catalog
-signed out and opening the cart never fetch `_framework/*`; the catalog signed in prices its page
-through the rules, so that visit loads the runtime once.
+signed out and opening the cart never fetch `_framework/*` (changing the quantity of a configured
+line on the cart page does, since that goes back through the rules); the catalog signed in prices
+its page through the rules, so that visit loads the runtime once.
 
 In preview builds the local backend also exposes `window.northwoodsPreview` with
 `validate(selections, qty?, customerId?)` and `price(request)`. It exists for the parity test and
@@ -159,8 +160,10 @@ Run with `./test.sh --e2e-preview` after `scripts/build-preview.sh`; the config
 
 ## Deployment
 
-`.github/workflows/pages.yml`: on push to `main` touching `web/`, `src/Domain/`, `src/Edi/` or
-`src/Domain.Wasm/`, and on manual dispatch. Steps: checkout, .NET and Node setup, locked restore,
+`.github/workflows/pages.yml`: on push to `main` touching anything the preview build reads (`web/`,
+`src/Domain/`, `src/Domain.Wasm/`, `src/Edi/` once M3 adds it, `scripts/`, `contracts/`,
+`tests/fixtures/`, `global.json`, `.nvmrc`, the `Directory.*.props` files and the workflow itself),
+and on manual dispatch. Steps: checkout, .NET and Node setup, locked restore,
 publish `Domain.Wasm`, `npm ci`, preview build with `VITE_BASE_PATH=/<repository-name>/`,
 `VITE_COMMIT` and `VITE_BUILD_DATE`, then configure-pages, upload-pages-artifact and deploy-pages
 at the versions recorded in `docs/PLATFORM_NOTES.md`. The Pages source must be set to "GitHub

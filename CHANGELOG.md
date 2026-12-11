@@ -3,7 +3,7 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
-## M1P: Public preview (in progress, branch `m1p-preview`)
+## M1P: Public preview (local gate passed 2026-12-11 on `m1p-preview`; publishing pending)
 
 Added
 
@@ -15,24 +15,52 @@ Added
 - Storefront contract v0.3.0: the `simulated` price source.
 - `scripts/build-preview.sh`, `./test.sh --e2e-preview`, the Playwright preview suite in
   `tests/e2e/preview`, a `preview` CI job and the `pages.yml` deploy workflow.
-- Docs: ADR-0005, `PREVIEW_MODE.md`, M1P decisions and gaps, walkthrough M1P (draft), README
-  preview section.
+- Docs: ADR-0005, `PREVIEW_MODE.md`, M1P decisions and gaps, walkthrough M1P, README preview
+  section.
+
+Changed after the gate review (read-only review by four lenses, each finding verified by a
+skeptic: 17 confirmed, none blocking, 16 fixed and one recorded in `docs/KNOWN_GAPS.md`)
+
+- Service worker: cache lookups ignore `Vary` (the offline shell rendered blank under `vite
+  preview`), precache requests bypass the HTTP cache, and a failed `cache.put` no longer fails
+  the request.
+- Preview backend: a configured cart line is repriced through the rules when its quantity
+  changes, the empty cart keeps one id, cart-line routes answer 400 for a non-Guid id, and the
+  unknown-email 404 uses the Api's wording.
+- Labels: Home and Cart are Simulated screens in preview; the what-is-real and README wording no
+  longer overstates parity or offline support.
+- Parity: four of the twenty shared configurations now run as LAKESIDE, at quantity 25 and 10, and
+  anonymously; the browser test asserts the `simulated` source and an `asOf` stamp.
+- Build and CI: the Pages workflow triggers on every input of the preview build, the preview
+  Playwright config reads `VITE_BASE_PATH`, Prettier ignores the published runtime, and the
+  toolchain guard puts the nvm-selected Node ahead of stale PATH entries.
 
 Gate
 
 - [ ] A phone-sized browser can complete sign in, configure, add to cart and submit against the
-      published preview URL, with no request to another origin.
-- [ ] The WebAssembly runtime is not fetched while browsing the catalog signed out or opening the
-      cart. A signed-in catalog visit loads it for per-customer prices; the deviation from the
-      planned check is in `docs/KNOWN_GAPS.md` for Brandon to confirm.
-- [ ] Reloading a nested order URL renders the order.
-- [ ] The banner and Simulated labels are present on the pages that need them, and nothing
-      claims a live ERP.
-- [ ] After one online visit, the shell renders offline.
-- [ ] The twenty shared configurations give identical results in the Api, the Domain and the
-      browser.
+      published preview URL, with no request to another origin. Waits for the publish; the same
+      flow passes locally in `tests/e2e/preview/order-flow.spec.ts` with a request listener that
+      fails on any foreign origin.
+- [x] The WebAssembly runtime is not fetched while browsing the catalog signed out or opening the
+      cart (`no-wasm-on-catalog-and-cart.spec.ts`, 2026-12-11). A signed-in catalog visit loads
+      it for per-customer prices; the deviation from the planned check is in
+      `docs/KNOWN_GAPS.md` for Brandon to confirm.
+- [x] Reloading a nested order URL renders the order (`nested-refresh.spec.ts`).
+- [x] The banner and Simulated labels are present on the pages that need them, and nothing
+      claims a live ERP (`labels.spec.ts`; `web/src/app/preview.test.tsx` checks the screen
+      classes against the routes).
+- [x] After one online visit, the shell renders offline (`offline.spec.ts`, passing since the
+      `ignoreVary` fix).
+- [x] The twenty shared configurations give identical results in the Api, the Domain and the
+      browser (`SharedConfigurationTests`, `PreviewFunctionsTests`, `parity.spec.ts`).
 - [ ] The Pages workflow deploys from `main` and the URL, build size and Lighthouse scores are
-      recorded in the walkthrough.
+      recorded in the walkthrough. Waits for the publish.
+
+Evidence on 2026-12-11: `./test.sh --e2e-preview` green in one run (425 .NET tests, 114 Vitest
+tests, 6 preview Playwright specs); `scripts/audit.sh --no-tests` passes every check except
+banned terms, which fails closed until Brandon fills `docs/private/banned-terms.txt`. Build:
+`web/dist` 5.92 MiB, of which `_framework` 5.43 MiB in 20 files (17 `.wasm`, 5.07 MiB) and the
+shell 498 KiB.
 
 ## M1: Spine (2026-12-10, branch `m1-spine`)
 
