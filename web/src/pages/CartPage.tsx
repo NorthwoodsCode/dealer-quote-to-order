@@ -146,7 +146,7 @@ function CheckoutForm({ session }: { session: Session }) {
         )}
       </div>
       <div className={styles.field}>
-        <label htmlFor="jobName">Job name (optional)</label>
+        <label htmlFor="jobName">Job name</label>
         <input
           id="jobName"
           maxLength={30}
