@@ -3,6 +3,44 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## M1: Spine (in progress, branch `m1-spine`)
+
+Added
+
+- Contracts v0.2.0: catalog, real-time pricing and inventory, configurator schema and validate,
+  cart, orders; MockErp execute endpoint, order inspection, reset and the pricing and inventory
+  mock programs.
+- Domain: catalog with units of measure, per-customer contract prices with quantity breaks, stock
+  levels, the price calculator, the Entry Door System configurator (15 options, 25 rules, bill of
+  materials, lead times), carts, orders, web order numbers, and the handler chain interfaces with
+  the two hand-written zones stubbed.
+- MockErp: OIS100MI batch order programs over an in-memory store, MockPricingMI and
+  MockInventoryMI over the Domain seed, `/_orders` and `/_reset`.
+- Api: catalog, pricing, inventory, configurator, cart and order routes; `IErpClient` over a
+  resilient typed HttpClient with OAuth password grant; price and inventory caches with
+  stale-on-error; the submit chain (`ValidateCart`, `RepriceFromErp`,
+  `Extensions/RequireJobNameForLakeside`, `ApplyPoRules`, `PersistOrder`, `EnqueueOutbox`), the
+  outbox dispatcher run inline, idempotent submit, order timeline; reset extended to the new tables
+  and the ERP mock.
+- Web: catalog with search and paging, product page with units, availability and prices,
+  configurator with live validation, SVG door preview and price breakdown, cart and checkout,
+  order confirmation with the ERP order number and timeline, order list.
+- Playwright end-to-end suite in `tests/e2e` with the gate flows; `./test.sh --e2e`; CI e2e job.
+- Docs: `CONFIGURATOR_RULES.md`, ADR drafts 0002 to 0004, M1 decisions, MI field lookups,
+  walkthrough M1.
+
+Gate
+
+- [ ] E2E: sign in as the Hometown buyer, configure a valid door, add to cart, submit with PO,
+      confirmation shows an ERP order number that MockErp returns on lookup.
+- [ ] Every excludes and requires rule has passing and violating tests; every derived and adder
+      rule has expected-value tests; violations show a plain-language reason in the UI; the
+      constants are listed in one rules table.
+- [ ] Same SKU shows different prices for HOMETOWN and LAKESIDE.
+- [ ] Signed out: products visible, prices hidden, add-to-cart blocked.
+- [ ] A handler registered from `Extensions/` changes submit behaviour with zero edits to base
+      handlers: LAKESIDE without a job name is rejected, HOMETOWN is not.
+
 ## M0: Skeleton (2026-12-10, branch `m0-skeleton`)
 
 Added
