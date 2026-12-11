@@ -60,8 +60,9 @@ numbers `P-000001`, status `Submitted`, no ERP order number, one timeline event
 and its extension handler run only in full mode; the preview checks the PO number (1 to 20
 characters), job name (at most 30) and notes (at most 500) and stores the order.
 
-Prices carry `source: "live"` until the storefront contract gains a value for seed-sourced prices
-(proposed `simulated`, awaiting approval; the value lives in one constant on each side).
+Prices carry `source: "simulated"` (storefront contract v0.3.0, approved by Brandon on
+2026-12-10); the value lives in one constant on each side (`PreviewFunctions` and the local
+pricing module).
 
 ## Domain.Wasm
 
