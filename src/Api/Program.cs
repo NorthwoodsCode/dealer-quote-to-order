@@ -1,4 +1,60 @@
+using System.Text.Json.Serialization;
+using DealerQuoteToOrder.Api;
+using DealerQuoteToOrder.Api.Data;
+using DealerQuoteToOrder.Api.Endpoints;
+using DealerQuoteToOrder.Api.Http;
+using DealerQuoteToOrder.Api.Security;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole(options =>
+{
+    options.IncludeScopes = true;
+    options.UseUtcTimestamp = true;
+    options.TimestampFormat = "O";
+});
+
+DatabaseOptions database = DatabaseOptions.From(builder.Configuration, builder.Environment);
+AdminToken adminToken = AdminToken.From(builder.Configuration);
+
+builder.Services.AddSingleton(database);
+builder.Services.AddSingleton(adminToken);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<SessionStore>();
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(database.ConnectionString));
+builder.Services.AddScoped<DatabaseSeeder>();
+builder.Services
+    .AddAuthentication(DemoAuthenticationHandler.SchemeName)
+    .AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>(DemoAuthenticationHandler.SchemeName, displayName: null, configureOptions: null);
+builder.Services.AddAuthorizationBuilder().AddPolicy(Policies.Ops, policy => policy.RequireRole(RoleNames.Ops));
+builder.Services.AddProblemDetails(ProblemDetailsConfiguration.Configure);
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
+
 WebApplication app = builder.Build();
-app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "api" }));
-app.Run();
+
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = exception => exception is BadHttpRequestException bad ? bad.StatusCode : StatusCodes.Status500InternalServerError,
+});
+app.UseStatusCodePages();
+app.UseMiddleware<SecurityHeadersMiddleware>();
+app.UseAuthentication();
+app.UseMiddleware<AntiForgeryMiddleware>();
+app.UseAuthorization();
+
+app.MapHealth();
+app.MapSettings();
+app.MapSessions();
+app.MapOps();
+
+await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().MigrateAndSeedIfEmptyAsync(CancellationToken.None);
+}
+
+StartupBanner.Print(Console.Out, adminToken, database);
+await app.RunAsync();

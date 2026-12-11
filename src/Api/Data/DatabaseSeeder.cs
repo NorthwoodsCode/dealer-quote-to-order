@@ -1,0 +1,121 @@
+using System.Diagnostics;
+using DealerQuoteToOrder.Api.Data.Entities;
+using DealerQuoteToOrder.Domain.Customers;
+using DealerQuoteToOrder.Domain.Seed;
+using DealerQuoteToOrder.Domain.Users;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+
+namespace DealerQuoteToOrder.Api.Data;
+
+/// <summary>
+/// Loads the embedded seed snapshot into the database: once at startup when the database is empty,
+/// and on demand for the ops reset, which wipes and reseeds inside one transaction.
+/// </summary>
+public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logger)
+{
+    /// <summary>Applies pending migrations and seeds when no customer exists yet.</summary>
+    public async Task MigrateAndSeedIfEmptyAsync(CancellationToken cancellationToken)
+    {
+        await db.Database.MigrateAsync(cancellationToken);
+        if (await db.Customers.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        await InsertSeedAsync(SeedData.Load(), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Seeded an empty database");
+    }
+
+    /// <summary>Deletes every row and reinserts the seed in one transaction.</summary>
+    /// <returns>Row counts per table after the reseed and the elapsed time.</returns>
+    public async Task<ResetOutcome> ResetAsync(CancellationToken cancellationToken)
+    {
+        Stopwatch clock = Stopwatch.StartNew();
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        await db.Users.ExecuteDeleteAsync(cancellationToken);
+        await db.ShipTos.ExecuteDeleteAsync(cancellationToken);
+        await db.Customers.ExecuteDeleteAsync(cancellationToken);
+        await db.Warehouses.ExecuteDeleteAsync(cancellationToken);
+        await db.Settings.ExecuteDeleteAsync(cancellationToken);
+        db.ChangeTracker.Clear();
+
+        await InsertSeedAsync(SeedData.Load(), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        Dictionary<string, int> counts = new()
+        {
+            ["customers"] = await db.Customers.CountAsync(cancellationToken),
+            ["shipTos"] = await db.ShipTos.CountAsync(cancellationToken),
+            ["users"] = await db.Users.CountAsync(cancellationToken),
+            ["warehouses"] = await db.Warehouses.CountAsync(cancellationToken),
+            ["settings"] = await db.Settings.CountAsync(cancellationToken),
+        };
+        clock.Stop();
+        logger.LogInformation("Demo reset completed in {DurationMs} ms", clock.ElapsedMilliseconds);
+        return new ResetOutcome(DateTimeOffset.UtcNow, (int)clock.ElapsedMilliseconds, counts);
+    }
+
+    private async Task InsertSeedAsync(SeedSnapshot seed, CancellationToken cancellationToken)
+    {
+        foreach (Customer customer in seed.Customers)
+        {
+            await db.Customers.AddAsync(
+                new CustomerEntity
+                {
+                    Id = customer.Id,
+                    Name = customer.Name,
+                    IsEdiPartner = customer.IsEdiPartner,
+                    ShipTos = customer.ShipTos.Select(shipTo => new ShipToEntity
+                    {
+                        Id = shipTo.Id,
+                        CustomerId = customer.Id,
+                        Name = shipTo.Name,
+                        Line1 = shipTo.Address.Line1,
+                        City = shipTo.Address.City,
+                        State = shipTo.Address.State,
+                        PostalCode = shipTo.Address.PostalCode,
+                        Country = shipTo.Address.Country,
+                        IsDefault = shipTo.IsDefault,
+                        PartnerLocationCode = shipTo.PartnerLocationCode,
+                    }).ToList(),
+                },
+                cancellationToken);
+        }
+
+        foreach (DemoUser user in seed.Users)
+        {
+            await db.Users.AddAsync(
+                new DemoUserEntity
+                {
+                    Email = user.Email,
+                    DisplayName = user.DisplayName,
+                    Role = RoleNames.ToWire(user.Role),
+                    CustomerId = user.CustomerId,
+                },
+                cancellationToken);
+        }
+
+        foreach (Domain.Inventory.Warehouse warehouse in seed.Warehouses)
+        {
+            await db.Warehouses.AddAsync(
+                new WarehouseEntity { Id = warehouse.Id, Name = warehouse.Name, City = warehouse.City, State = warehouse.State },
+                cancellationToken);
+        }
+
+        await db.Settings.AddAsync(
+            new StorefrontSettingsEntity
+            {
+                RealTimePricing = seed.Settings.RealTimePricing,
+                RealTimeInventory = seed.Settings.RealTimeInventory,
+                StorefrontAccess = seed.Settings.StorefrontAccess.ToString(),
+                EnableWebMcpTools = seed.Settings.EnableWebMcpTools,
+                Brand = seed.Settings.Brand,
+                DemoBadge = seed.Settings.DemoBadge,
+            },
+            cancellationToken);
+    }
+}

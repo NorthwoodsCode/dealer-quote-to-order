@@ -1,0 +1,18 @@
+using DealerQuoteToOrder.Api.Data;
+using DealerQuoteToOrder.Api.Security;
+
+namespace DealerQuoteToOrder.Api;
+
+/// <summary>Prints the run-specific facts an operator needs: the admin token and the database file.</summary>
+public static class StartupBanner
+{
+    /// <summary>Writes the banner to standard output as plain lines, outside the JSON log stream.</summary>
+    public static void Print(TextWriter output, AdminToken adminToken, DatabaseOptions database)
+    {
+        string origin = adminToken.WasGenerated ? "generated for this run" : $"from {AdminToken.Variable}";
+        output.WriteLine("Northwoods Demo Supply Api");
+        output.WriteLine($"  Demo admin token: {adminToken.Value}  ({origin})");
+        output.WriteLine($"  Database: {database.Path}");
+        output.WriteLine("  Demo: fictional company and data");
+    }
+}
