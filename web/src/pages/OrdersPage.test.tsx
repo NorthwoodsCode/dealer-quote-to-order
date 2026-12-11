@@ -31,6 +31,16 @@ describe('OrdersPage', () => {
     expect(screen.getByText('$20.00')).toBeInTheDocument()
   })
 
+  it('marks an order an agent prepared', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/orders': () =>
+        json([{ ...summary(1, '2026-12-01T10:00:00Z', 'Queued'), source: 'agent' }]),
+    })
+    renderApp('/orders')
+    expect(await screen.findByText(/\(Agent\)/)).toBeInTheDocument()
+  })
+
   it('shows an empty state', async () => {
     stubFetch({ ...signedInRoutes, 'GET /api/v1/orders': () => json([]) })
     renderApp('/orders')

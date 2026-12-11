@@ -33,6 +33,16 @@ const order = {
 }
 
 describe('OrderPage', () => {
+  it('labels the source of an agent-prepared order', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/orders/W-000123': () => json({ ...order, source: 'agent' }),
+    })
+    renderApp('/orders/W-000123')
+    expect(await screen.findByText('Agent')).toBeInTheDocument()
+    expect(screen.getByText('Source')).toBeInTheDocument()
+  })
+
   it('shows status, ERP order number, lines and the timeline', async () => {
     stubFetch({ ...signedInRoutes, 'GET /api/v1/orders/W-000123': () => json(order) })
     renderApp('/orders/W-000123')

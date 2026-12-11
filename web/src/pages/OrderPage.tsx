@@ -46,6 +46,12 @@ function OrderDetails({ order }: { order: Order }) {
             </dd>
           </>
         )}
+        {order.source === 'agent' && (
+          <>
+            <dt>Source</dt>
+            <dd>Agent</dd>
+          </>
+        )}
         <dt>Customer</dt>
         <dd>{order.customer.name}</dd>
         <dt>Ship to</dt>

@@ -47,6 +47,7 @@ export function OrdersPage() {
               <tr key={order.webOrderNumber}>
                 <td>
                   <Link to={`/orders/${order.webOrderNumber}`}>{order.webOrderNumber}</Link>
+                  {order.source === 'agent' && <> (Agent)</>}
                 </td>
                 <td>{order.poNumber}</td>
                 <td>{order.jobName}</td>

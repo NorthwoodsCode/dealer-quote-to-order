@@ -162,3 +162,51 @@ describe('CartPage', () => {
     expect(keys[0]).toBe(keys[1])
   })
 })
+
+describe('CartPage agent lane', () => {
+  it('shows the review banner on an agent-prepared cart and not on others', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine], { agentPrepared: true })),
+    })
+    renderApp('/cart')
+    expect(
+      await screen.findByText('Agent-prepared cart: review before submitting.'),
+    ).toBeInTheDocument()
+  })
+
+  it('has no banner and no badge on a manual cart', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine])),
+      'GET /api/v1/agent/status': () =>
+        json({ toolsEnabled: true, webMcpEnabled: false, replay: { active: false } }),
+    })
+    renderApp('/cart')
+    expect(await screen.findByText('Pine trim 1x4')).toBeInTheDocument()
+    expect(screen.queryByText(/Agent-prepared cart/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Replay')).not.toBeInTheDocument()
+  })
+
+  it('shows the Replay badge with its progress while a recorded run is active', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine])),
+      'GET /api/v1/agent/status': () =>
+        json({
+          toolsEnabled: true,
+          webMcpEnabled: false,
+          replay: {
+            active: true,
+            taskId: 'reorder-swap-double',
+            title: 'Reorder',
+            step: 3,
+            total: 8,
+          },
+        }),
+    })
+    renderApp('/cart')
+    expect(await screen.findByText('Replay')).toBeInTheDocument()
+    expect(screen.getByText('Reorder: step 3 of 8')).toBeInTheDocument()
+  })
+})

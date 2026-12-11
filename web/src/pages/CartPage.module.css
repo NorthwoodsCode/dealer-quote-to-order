@@ -52,3 +52,25 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.agentBanner {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  background: #fff4d6;
+  border: 1px solid #c79a1e;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.replay {
+  margin: 0 0 1rem;
+}
+
+.replayBadge {
+  padding: 0.1rem 0.5rem;
+  background: #1f4d3a;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}

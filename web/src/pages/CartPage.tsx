@@ -1,13 +1,15 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
   describeProblem,
   isNetworkError,
   problemOf,
+  useGetAgentStatusQuery,
   useGetCurrentCartQuery,
   useRemoveCartLineMutation,
   useSubmitOrderMutation,
   useUpdateCartLineMutation,
+  type AgentReplayStatus,
   type Cart,
   type CartLine,
   type Session,
@@ -194,6 +196,11 @@ function CheckoutForm({ session }: { session: Session }) {
 function CartContents({ cart, session }: { cart: Cart; session: Session }) {
   return (
     <>
+      {cart.agentPrepared && (
+        <p role="status" className={styles.agentBanner}>
+          Agent-prepared cart: review before submitting.
+        </p>
+      )}
       {cart.lines.some((line) => line.priceSource === 'stale') && (
         <p role="status">
           Some prices are the last answer the ERP gave; they are confirmed at checkout.
@@ -231,13 +238,47 @@ function CartContents({ cart, session }: { cart: Cart; session: Session }) {
   )
 }
 
+const STATUS_POLL_MS = 1500
+
+/** Shows the "Replay" badge while a recorded agent run is changing this cart, and keeps the cart fresh. */
+function ReplayBadge({ replay }: { replay: AgentReplayStatus }) {
+  return (
+    <p role="status" className={styles.replay}>
+      <span className={styles.replayBadge}>Replay</span>{' '}
+      <span>
+        {replay.title ?? 'A recorded agent run'}: step {replay.step ?? 0} of {replay.total ?? 0}
+      </span>
+    </p>
+  )
+}
+
 export function CartPage() {
   const { session, signedIn, isLoading: sessionLoading } = useBuyer()
-  const { data: cart, isLoading, error } = useGetCurrentCartQuery(undefined, { skip: !signedIn })
+  const { data: status } = useGetAgentStatusQuery(undefined, {
+    skip: !signedIn,
+    pollingInterval: STATUS_POLL_MS,
+  })
+  const replayActive = status?.replay.active === true
+  const {
+    data: cart,
+    isLoading,
+    error,
+    refetch,
+  } = useGetCurrentCartQuery(undefined, {
+    skip: !signedIn,
+    pollingInterval: replayActive ? STATUS_POLL_MS : 0,
+  })
+  const wasActive = useRef(false)
+  useEffect(() => {
+    // One last read when a replay ends, so the final cart shows without a reload.
+    if (wasActive.current && !replayActive) void refetch()
+    wasActive.current = replayActive
+  }, [replayActive, refetch])
 
   return (
     <>
       <h1>Your cart</h1>
+      {status?.replay.active && <ReplayBadge replay={status.replay} />}
       {sessionLoading && <p>Checking your session…</p>}
       {!sessionLoading && !signedIn && (
         <p>
