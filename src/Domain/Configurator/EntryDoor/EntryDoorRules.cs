@@ -149,7 +149,9 @@ internal static class EntryDoorRules
                 }
 
                 decimal perPanel = 210.00m + (s["sideliteWidth"] == "14" ? 20.00m : 0m);
-                return new AdderOutcome($"{count} x {s["sideliteWidth"]}-inch sidelite", count * perPanel);
+                string width = s["sideliteWidth"];
+                string label = width == "none" ? $"{count} x sidelite" : $"{count} x {width}-inch sidelite";
+                return new AdderOutcome(label, count * perPanel);
             }),
         new AdderRule(
             "AD-TRANSOM",

@@ -147,6 +147,7 @@ public static class SeedData
                 throw new InvalidDataException($"Price references unknown customer '{price.CustomerId}'.");
             }
 
+            ValidateBreaks(price);
             priced.Add((price.CustomerId, price.ProductId));
         }
 
@@ -173,6 +174,30 @@ public static class SeedData
             {
                 throw new InvalidDataException($"Inventory references unknown warehouse '{level.WarehouseId}'.");
             }
+        }
+    }
+
+    private static void ValidateBreaks(ContractPrice price)
+    {
+        if (price.ContractUnitPrice <= 0m || price.ContractUnitPrice > price.ListPrice)
+        {
+            throw new InvalidDataException($"Price of '{price.ProductId}' for '{price.CustomerId}' must be positive and at most the list price.");
+        }
+
+        int previousMinQty = 1;
+        foreach (PriceBreak priceBreak in price.Breaks)
+        {
+            if (priceBreak.MinQty <= previousMinQty)
+            {
+                throw new InvalidDataException($"Price breaks of '{price.ProductId}' for '{price.CustomerId}' must start above quantity 1 and ascend.");
+            }
+
+            if (priceBreak.UnitPrice <= 0m || priceBreak.UnitPrice >= price.ContractUnitPrice)
+            {
+                throw new InvalidDataException($"Price break at {priceBreak.MinQty} of '{price.ProductId}' for '{price.CustomerId}' must be positive and below the contract price.");
+            }
+
+            previousMinQty = priceBreak.MinQty;
         }
     }
 }
