@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using DealerQuoteToOrder.Domain.Catalog;
+using DealerQuoteToOrder.Domain.Configurator;
 using DealerQuoteToOrder.Domain.Customers;
 using DealerQuoteToOrder.Domain.Inventory;
 using DealerQuoteToOrder.Domain.Pricing;
@@ -126,6 +127,11 @@ public static class SeedData
             {
                 throw new InvalidDataException($"Product '{product.Id}' has no base unit '{product.BaseUom}' with factor 1.");
             }
+        }
+
+        foreach (string sku in EntryDoorModel.BomCatalog.Where(sku => !productIds.Contains(sku)))
+        {
+            throw new InvalidDataException($"The entry door bill of materials can emit '{sku}', which is not in the catalog.");
         }
 
         HashSet<(string CustomerId, string ProductId)> priced = [];
