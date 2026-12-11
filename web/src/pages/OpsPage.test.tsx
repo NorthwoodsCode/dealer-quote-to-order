@@ -170,6 +170,26 @@ describe('OpsPage', () => {
     )
   })
 
+  it('keeps saying the settings were applied after the form reloads the new values', async () => {
+    document.cookie = 'XSRF-TOKEN=tok-ops'
+    let current = { latencyMs: 0, errorRate: 0, down: false, timeoutAfterCommit: false }
+    stubFetch(
+      opsRoutes({
+        'GET /api/v1/ops/chaos': () => json(current),
+        'PUT /api/v1/ops/chaos': async (request) => {
+          current = (await request.json()) as typeof current
+          return json(current)
+        },
+      }),
+    )
+    renderApp('/ops')
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'ERP down' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(await screen.findByText('Chaos settings applied.')).toBeInTheDocument()
+    await vi.waitFor(() => expect(screen.getByRole('checkbox', { name: 'ERP down' })).toBeChecked())
+    expect(screen.getByText('Chaos settings applied.')).toBeInTheDocument()
+  })
+
   it('shows an alert, not a crash, when the ERP is unreachable for chaos', async () => {
     stubFetch(
       opsRoutes({

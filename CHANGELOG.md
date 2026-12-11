@@ -30,7 +30,7 @@ Added
   ("Price as of HH:MM, confirmed at checkout.", "(cached)", "Live price"); the cart's stale-price
   line; the order page polls while `Queued` and explains a dead letter; a W3C `traceparent` on
   every request and the trace id in every error alert.
-- Tests: 93 new .NET tests (518 in all), 26 new Vitest tests (140), two new Playwright flows (16):
+- Tests: 93 new .NET tests (518 in all), 27 new Vitest tests (141), two new Playwright flows (16):
   the correlation id through the ops console and the ERP-down queue.
 - Docs: ADR-0007 resumable dispatch, RCA-001, the runbook, M2 decisions and gaps, walkthrough M2,
   README status and label rows, Mock-prefixed names in the platform notes, status lines on
@@ -59,7 +59,9 @@ skeptic: 33 raised, 22 confirmed, none blocking, all 22 fixed)
   set and for latency sparing the control routes.
 - Web: the log filter no longer re-renders every 250 ms and withholds a transaction over 40
   characters; the order page stops polling after an error (new test); a retry refreshes the log
-  and ERP panels; alerts show a trace id only when the problem carries one (new tests).
+  and ERP panels; alerts show a trace id only when the problem carries one (new tests); the chaos
+  form's "applied" message survives the reload of the new values (found by the browser suite on
+  its second run, new test).
 - Docs: runbook price-mismatch steps, six new M2 decisions, walkthrough wording.
 
 Gate

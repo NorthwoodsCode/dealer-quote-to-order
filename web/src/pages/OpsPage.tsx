@@ -270,12 +270,23 @@ function ErpOrders() {
   )
 }
 
-function ChaosForm({ initial }: { initial: ChaosSettings }) {
+interface ChaosFormProps {
+  /** The settings the ERP mock reported; the form is remounted when they change. */
+  initial: ChaosSettings
+  /** True while an Apply is in flight. */
+  busy: boolean
+  /** The error of the last Apply, if it failed. */
+  applyError: unknown
+  /** True once an Apply has succeeded. */
+  applied: boolean
+  onApply: (settings: ChaosSettings) => void
+}
+
+function ChaosForm({ initial, busy, applyError, applied, onApply }: ChaosFormProps) {
   const [latencyMs, setLatencyMs] = useState(String(initial.latencyMs ?? 0))
   const [errorRate, setErrorRate] = useState(String(initial.errorRate ?? 0))
   const [down, setDown] = useState(initial.down ?? false)
   const [lose, setLose] = useState(initial.timeoutAfterCommit ?? false)
-  const [apply, { isLoading, error, isSuccess }] = useSetChaosMutation()
   const latency = Number(latencyMs)
   const rate = Number(errorRate)
   const valid =
@@ -289,7 +300,7 @@ function ChaosForm({ initial }: { initial: ChaosSettings }) {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
-    void apply({ latencyMs: latency, errorRate: rate, down, timeoutAfterCommit: lose })
+    onApply({ latencyMs: latency, errorRate: rate, down, timeoutAfterCommit: lose })
   }
 
   return (
@@ -325,10 +336,10 @@ function ChaosForm({ initial }: { initial: ChaosSettings }) {
         the next Confirm response (timeoutAfterCommit)
       </label>
       {!valid && <p role="alert">Latency is 0 to 60000 ms and the error rate is 0 to 1.</p>}
-      {error && <p role="alert">{describeProblem(error)}</p>}
-      {isSuccess && !error && <p role="status">Chaos settings applied.</p>}
+      {applyError !== undefined && <p role="alert">{describeProblem(applyError)}</p>}
+      {applied && applyError === undefined && <p role="status">Chaos settings applied.</p>}
       <div>
-        <button type="submit" className={shared.primary} disabled={!valid || isLoading}>
+        <button type="submit" className={shared.primary} disabled={!valid || busy}>
           Apply
         </button>
       </div>
@@ -338,11 +349,21 @@ function ChaosForm({ initial }: { initial: ChaosSettings }) {
 
 function Chaos() {
   const { data, error } = useGetChaosQuery()
+  const [apply, { isLoading, error: applyError, isSuccess }] = useSetChaosMutation()
   return (
     <section aria-labelledby="chaos-heading" className={styles.section}>
       <h2 id="chaos-heading">Chaos controls</h2>
       {error && <p role="alert">{describeProblem(error)}</p>}
-      {data && <ChaosForm key={JSON.stringify(data)} initial={data} />}
+      {data && (
+        <ChaosForm
+          key={JSON.stringify(data)}
+          initial={data}
+          busy={isLoading}
+          applyError={applyError}
+          applied={isSuccess}
+          onApply={(settings) => void apply(settings)}
+        />
+      )}
     </section>
   )
 }
