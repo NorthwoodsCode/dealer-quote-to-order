@@ -34,7 +34,8 @@ specification wins and this file gets fixed.
    `docs/KNOWN_GAPS.md`. The only allowed stub is a hand-written zone that
    Brandon has not implemented yet: it carries a
    `// HAND-WRITTEN: Brandon Clark` header, XML docs, failing tests and
-   `throw new NotImplementedException()`.
+   `throw new NotImplementedException()`. Brandon waived this rule for M1's
+   handler chain on 2026-12-10 (`docs/DECISIONS.md`); it applies again from M3.
 7. Never work around a network, DNS, permission or sandbox failure. Report it
    and stop.
 8. Where the spec is silent, choose the simplest default and record it in

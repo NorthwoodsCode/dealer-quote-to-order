@@ -26,6 +26,11 @@ decisions that deserve a page.
   interview is the demo, and the last 48 hours are rehearsal only. The demo script therefore covers
   beats 1 and 2 (configure and price, order) plus the tablet preview; beats 3 to 5 are left out, not
   faked.
+- **Hand-written rule waived for M1 (Brandon, 2026-12-10).** `HandlerBase.NextAsync` and
+  `HandlerChainBuilder.Build` were stubbed with failing tests at stop one, as the spec requires.
+  Brandon then asked the tool to write the two bodies because the build is a live-demo POC on a
+  three-day tier. Recorded here, in `docs/KNOWN_GAPS.md` and in ADR-0003; the rule stands for the
+  M3 hand-written zones.
 
 ## .NET build
 

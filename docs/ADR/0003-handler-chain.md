@@ -33,8 +33,10 @@ added by registration alone.
   order is an error rather than an arbitrary tie-break.
 - Handlers are stateless; the parameter and result objects carry everything, which keeps them
   trivially testable in isolation with a stub next handler.
-- `NextAsync` and `Build` are the two HAND-WRITTEN zones: the interface, docs and failing tests are
-  committed first, Brandon implements the bodies.
+- `NextAsync` and `Build` were planned as the two HAND-WRITTEN zones: the interface, docs and
+  failing tests were committed first. Brandon waived the rule for M1 on 2026-12-10 (a demo-only
+  POC on a three-day tier) and the bodies were written by the tool against those tests; see
+  `docs/DECISIONS.md`.
 
 ## Alternatives rejected
 

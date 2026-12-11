@@ -3,7 +3,7 @@ using DealerQuoteToOrder.Api.IntegrationTests.Infrastructure;
 
 namespace DealerQuoteToOrder.Api.IntegrationTests.Orders;
 
-/// <summary>Chain-dependent: these run the order chain and stay red until the hand-written chain stubs are implemented.</summary>
+/// <summary>Runs the order chain against an ERP that rejects a line with a business error.</summary>
 public sealed class SubmitErpRejectionTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

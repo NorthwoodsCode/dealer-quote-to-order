@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DealerQuoteToOrder.Api.IntegrationTests.Handlers;
 
-/// <summary>Chain-dependent: runs the order chain and stays red until the hand-written chain stubs are implemented.</summary>
+/// <summary>Runs the order chain against a cart that changed after the submit parameter was built.</summary>
 public sealed class CartChangedDuringSubmitTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

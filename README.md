@@ -34,7 +34,7 @@ Milestone walkthroughs live in [docs/walkthrough/](docs/walkthrough/); decisions
 
 ## AI-assistance note
 
-This repository was built spec-first with Claude Code from a build specification that is kept outside the repository. Hand-written parts carry a `// HAND-WRITTEN: Brandon Clark` header and are committed by the author himself; AI-assisted commits carry the tool's co-author trailer.
+This repository was built spec-first with Claude Code from a build specification that is kept outside the repository. Hand-written parts carry a `// HAND-WRITTEN: Brandon Clark` header and are committed by the author himself; AI-assisted commits carry the tool's co-author trailer. For M1 the author waived the hand-written rule for the handler chain's two zones, recorded in `docs/DECISIONS.md`.
 
 ## License
 
