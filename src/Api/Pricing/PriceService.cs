@@ -89,9 +89,21 @@ public sealed class PriceService(IErpClient erp, AppDbContext db, TimeProvider c
 
     private async Task StoreAsync(string customerId, string productId, string uom, int qty, PriceOutcome outcome, CancellationToken cancellationToken)
     {
+        // Two requests can price the same line at the same moment (a product page and the cart badge,
+        // for example). Both see no row and both insert; the second insert hits the unique index. The
+        // loser detaches its row and updates the winner's instead, so a cache write never fails a request.
+        if (!await TryStoreAsync(customerId, productId, uom, qty, outcome, tolerateConflict: true, cancellationToken))
+        {
+            await TryStoreAsync(customerId, productId, uom, qty, outcome, tolerateConflict: false, cancellationToken);
+        }
+    }
+
+    private async Task<bool> TryStoreAsync(string customerId, string productId, string uom, int qty, PriceOutcome outcome, bool tolerateConflict, CancellationToken cancellationToken)
+    {
         PriceCacheEntity? row = await db.PriceCache.SingleOrDefaultAsync(
             cached => cached.CustomerId == customerId && cached.ProductId == productId && cached.Uom == uom && cached.Qty == qty,
             cancellationToken);
+        bool inserting = row is null;
         if (row is null)
         {
             row = new PriceCacheEntity
@@ -119,6 +131,15 @@ public sealed class PriceService(IErpClient erp, AppDbContext db, TimeProvider c
             row.AsOf = outcome.AsOf;
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException) when (inserting && tolerateConflict)
+        {
+            db.Entry(row).State = EntityState.Detached;
+            return false;
+        }
     }
 }

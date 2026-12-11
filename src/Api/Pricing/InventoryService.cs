@@ -52,10 +52,22 @@ public sealed class InventoryService(IErpClient erp, AppDbContext db, TimeProvid
 
     private async Task StoreAsync(string productId, List<WarehouseAvailabilityResponse> warehouses, DateTimeOffset asOf, CancellationToken cancellationToken)
     {
+        // Same race as the price cache: two concurrent requests may both insert the product's row;
+        // the loser detaches its row and updates the winner's instead.
+        if (!await TryStoreAsync(productId, warehouses, asOf, tolerateConflict: true, cancellationToken))
+        {
+            await TryStoreAsync(productId, warehouses, asOf, tolerateConflict: false, cancellationToken);
+        }
+    }
+
+    private async Task<bool> TryStoreAsync(string productId, List<WarehouseAvailabilityResponse> warehouses, DateTimeOffset asOf, bool tolerateConflict, CancellationToken cancellationToken)
+    {
         InventoryCacheEntity? row = await db.InventoryCache.SingleOrDefaultAsync(cached => cached.ProductId == productId, cancellationToken);
+        bool inserting = row is null;
         if (row is null)
         {
-            db.InventoryCache.Add(new InventoryCacheEntity { ProductId = productId, WarehousesJson = JsonColumns.Write(warehouses), AsOf = asOf });
+            row = new InventoryCacheEntity { ProductId = productId, WarehousesJson = JsonColumns.Write(warehouses), AsOf = asOf };
+            db.InventoryCache.Add(row);
         }
         else
         {
@@ -63,6 +75,15 @@ public sealed class InventoryService(IErpClient erp, AppDbContext db, TimeProvid
             row.AsOf = asOf;
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException) when (inserting && tolerateConflict)
+        {
+            db.Entry(row).State = EntityState.Detached;
+            return false;
+        }
     }
 }

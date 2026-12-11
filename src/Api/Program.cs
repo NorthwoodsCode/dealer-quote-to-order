@@ -14,6 +14,7 @@ using DealerQuoteToOrder.Domain.Handlers;
 using DealerQuoteToOrder.Domain.Orders;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -33,7 +34,11 @@ builder.Services.AddSingleton(database);
 builder.Services.AddSingleton(adminToken);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SessionStore>();
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(database.ConnectionString));
+builder.Services.AddDbContext<AppDbContext>(options => options
+    .UseSqlite(database.ConnectionString)
+    // A unique-index conflict is handled where it happens (cache upserts, idempotent submits);
+    // the exception handler still logs anything that escapes.
+    .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.SaveChangesFailed)));
 builder.Services.AddErpClient(erp);
 builder.Services.AddScoped<DatabaseSeeder>();
 builder.Services.AddScoped<ProductCatalog>();

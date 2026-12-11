@@ -165,6 +165,12 @@ decisions that deserve a page.
 - **A dispatch that finds `ConfirmSent` already true does not send `Confirm` again.** The outcome
   of the earlier `Confirm` is unknown, so the row stays pending with an event saying so; M2's
   `MockLstBatchHeadByRef` recovery resolves it.
+- **Cache rows are upserted with a tolerated first conflict.** Two concurrent requests for the
+  same uncached price or stock level both try to insert the row; the loser catches the unique-index
+  `DbUpdateException`, detaches its entity and updates the winner's row instead. The cache is an
+  optimisation, so the last writer wins. EF Core's `SaveChangesFailed` log event is ignored for
+  this context because the conflict is handled where it happens; the Api exception handler still
+  logs anything that escapes.
 
 ## MockErp
 
