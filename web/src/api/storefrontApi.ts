@@ -29,10 +29,11 @@ export const storefrontApi = createApi({
     getSessionOptions: build.query<SessionOption[], void>({
       query: () => 'api/v1/sessions/options',
     }),
+    // The contract answers 401 when nobody is signed in; the UI treats that as data null.
     getCurrentSession: build.query<Session | null, void>({
       queryFn: async (_arg, api, extraOptions) => {
         const result = await baseQuery('api/v1/sessions/current', api, extraOptions)
-        if (result.error && (result.error.status === 404 || result.error.status === 401)) {
+        if (result.error && result.error.status === 401) {
           return { data: null }
         }
         return result.error ? { error: result.error } : { data: result.data as Session }

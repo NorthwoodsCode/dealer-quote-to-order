@@ -1,6 +1,6 @@
 {
   "name": "northwoods-demo-supply-web",
-  "private": "true",
+  "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {

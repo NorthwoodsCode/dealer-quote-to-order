@@ -26,7 +26,7 @@ describe('Layout', () => {
               user: { email: 'b@example.test', displayName: 'Pat Buyer', role: 'buyer' },
               customer: { id: 'c1', name: 'Pine Ridge Builders' },
             })
-          : json({ title: 'Not found', status: 404, traceId: 't' }, 404),
+          : json({ title: 'Unauthorized', status: 401, traceId: 't' }, 401),
       'DELETE /api/v1/sessions/current': () => {
         signedIn = false
         return new Response(null, { status: 204 })

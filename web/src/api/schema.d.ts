@@ -85,7 +85,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Who is signed in */
+        /**
+         * Who is signed in
+         * @description With the admin bearer token this returns the seeded ops user's session.
+         */
         get: operations["getCurrentSession"];
         put?: never;
         post?: never;
@@ -240,7 +243,10 @@ export interface components {
         };
     };
     parameters: {
-        /** @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens */
+        /**
+         * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+         *     A missing or mismatched header is rejected with 400 before the call does anything.
+         */
         XsrfHeader: string;
     };
     requestBodies: never;
@@ -322,7 +328,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens */
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
                 "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
             };
             path?: never;
@@ -382,7 +391,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens */
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
                 "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
             };
             path?: never;
@@ -397,13 +409,17 @@ export interface operations {
                 };
                 content?: never;
             };
+            400: components["responses"]["BadRequest"];
         };
     };
     resetDemo: {
         parameters: {
             query?: never;
             header?: {
-                /** @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens */
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
                 "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
             };
             path?: never;
@@ -420,6 +436,7 @@ export interface operations {
                     "application/json": components["schemas"]["ResetResult"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };

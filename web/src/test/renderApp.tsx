@@ -36,5 +36,5 @@ export function renderApp(path: string) {
 
 export const signedOut: Record<string, Handler> = {
   'GET /api/v1/sessions/current': () =>
-    json({ title: 'Not found', status: 404, traceId: 'test' }, 404, 'application/problem+json'),
+    json({ title: 'Unauthorized', status: 401, traceId: 'test' }, 401, 'application/problem+json'),
 }
