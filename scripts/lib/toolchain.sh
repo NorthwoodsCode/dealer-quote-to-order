@@ -46,7 +46,7 @@ toolchain_use_dotnet() {
 }
 
 toolchain_use_node() {
-  local expected expected_major nvm_dir found found_major hint
+  local expected expected_major nvm_dir found found_major hint selected_node
   expected="$(tr -d '[:space:]' <"$REPO_ROOT/.nvmrc")"
   expected="${expected#v}"
   expected_major="${expected%%.*}"
@@ -64,8 +64,15 @@ toolchain_use_node() {
     . "$NVM_DIR/nvm.sh" --no-use >/dev/null 2>&1
     pushd "$REPO_ROOT" >/dev/null
     nvm use --silent >/dev/null 2>&1
+    # nvm leaves an nvm entry that is already on PATH where it is, so a stale node earlier on
+    # PATH (a symlink in ~/.local/bin, say) would still win. Resolve the .nvmrc version to its
+    # node binary (not "current", which nvm reads from whatever node answers) and put it first.
+    selected_node="$(nvm which "$expected" 2>/dev/null || true)"
     popd >/dev/null
     set -eu
+    if [[ -n "$selected_node" && -x "$selected_node" ]]; then
+      export PATH="$(dirname "$selected_node"):$PATH"
+    fi
     hint="run: nvm install $expected_major"
   else
     hint="install Node $expected_major LTS (nvm is not available)"

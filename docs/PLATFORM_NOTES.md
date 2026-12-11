@@ -89,8 +89,14 @@ transaction pages linked from it.
 - **nvm in scripts:** `. "$NVM_DIR/nvm.sh" --no-use` then `nvm use --silent` from the folder
   holding `.nvmrc`; `nvm.sh` is not written for `set -u`, so the guard relaxes it around the call.
 
-## Browser facts found while building M1P
+## Toolchain and browser facts found while building M1P
 
+- **`nvm use` does not reorder PATH.** When the selected version's `bin` is already somewhere on
+  PATH, nvm leaves it there, so a stale `node` earlier on PATH (the Node 20 symlink in
+  `~/.local/bin` on this machine) still answers `node --version` and the guard stops with its
+  "wrong Node major version" message. `scripts/lib/toolchain.sh` now prepends the directory of
+  `nvm which <.nvmrc version>` after `nvm use`. (`nvm which current` is no use there: nvm reads
+  "current" from whatever `node` answers, so it names the stale version and prints nothing.)
 - **`Vary: Origin` defeats Cache Storage matches for Vite's assets.** `vite preview` answers every
   file with `Vary: Origin` (its CORS middleware). With `Vary` honoured, the `crossorigin` script and
   stylesheet requests that Vite writes into `index.html` did not match the entries
