@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Northwoods Demo Supply Storefront API
-  version: 0.2.0
-  summary: v0.2 contract for Milestone 1 (catalog, pricing, inventory, configurator, cart, orders) on top of the M0 surface
+  version: 0.3.0
+  summary: v0.3 contract: the M1 surface (catalog, pricing, inventory, configurator, cart, orders) plus the preview mode's `simulated` price source
   description: |
     Storefront API of a fictional building-materials dealer platform. All data is
     synthetic. Route names follow the public Storefront API of the commerce platform
@@ -208,8 +208,9 @@ paths:
       description: |
         Ship-to, warehouse and currency come from the session. Each result says where the price
         came from: `live` (ERP answered now), `cache` (recent ERP answer), `stale` (older cached
-        answer kept because the ERP failed). The Api never invents a price: with no cached price
-        and no ERP it answers 503.
+        answer kept because the ERP failed), `simulated` (preview mode: computed in the browser
+        from the seed contract prices; the Api itself never answers this). The Api never invents
+        a price: with no cached price and no ERP it answers 503.
       requestBody:
         required: true
         content:
@@ -765,7 +766,8 @@ components:
             $ref: "#/components/schemas/PricingLine"
     PriceSource:
       type: string
-      enum: [live, cache, stale]
+      description: Where a price came from; `simulated` is only ever produced by the browser-only preview build
+      enum: [live, cache, stale, simulated]
     PriceBreak:
       type: object
       required: [minQty, unitPrice]
