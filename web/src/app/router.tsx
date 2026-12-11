@@ -1,4 +1,11 @@
-import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react-router'
+import {
+  createBrowserRouter,
+  createHashRouter,
+  createMemoryRouter,
+  type RouteObject,
+} from 'react-router'
+import { isPreview } from '../backend'
+import { simulatedInPreview } from './demoClass'
 import { Layout } from './Layout'
 import { CatalogPage, demoClass as catalogClass } from '../pages/CatalogPage'
 import { ProductPage, demoClass as productClass } from '../pages/ProductPage'
@@ -9,6 +16,7 @@ import { ConfiguratorPage, demoClass as configuratorClass } from '../pages/Confi
 import { demoClass as homeClass, HomePage } from '../pages/HomePage'
 import { demoClass as notFoundClass, NotFoundPage } from '../pages/NotFoundPage'
 import { demoClass as signInClass, SignInPage } from '../pages/SignInPage'
+import { demoClass as whatIsRealClass, WhatIsRealPage } from '../pages/WhatIsRealPage'
 
 export const routes: RouteObject[] = [
   {
@@ -23,19 +31,40 @@ export const routes: RouteObject[] = [
         handle: { demoClass: configuratorClass },
       },
       { path: '/cart', element: <CartPage />, handle: { demoClass: cartClass } },
-      { path: '/orders', element: <OrdersPage />, handle: { demoClass: ordersClass } },
+      {
+        path: '/orders',
+        element: <OrdersPage />,
+        handle: { demoClass: simulatedInPreview(ordersClass, isPreview) },
+      },
       {
         path: '/orders/:webOrderNumber',
         element: <OrderPage />,
-        handle: { demoClass: orderClass },
+        handle: { demoClass: simulatedInPreview(orderClass, isPreview) },
       },
-      { path: '/sign-in', element: <SignInPage />, handle: { demoClass: signInClass } },
+      {
+        path: '/sign-in',
+        element: <SignInPage />,
+        handle: { demoClass: simulatedInPreview(signInClass, isPreview) },
+      },
+      {
+        path: '/what-is-real',
+        element: <WhatIsRealPage />,
+        handle: { demoClass: whatIsRealClass },
+      },
       { path: '*', element: <NotFoundPage />, handle: { demoClass: notFoundClass } },
     ],
   },
 ]
 
-export const router = createBrowserRouter(routes)
+/**
+ * Preview builds use a hash router, so a refresh on Pages needs no server rule; full mode keeps
+ * the browser router.
+ */
+export function createAppRouter(preview: boolean = isPreview) {
+  return preview ? createHashRouter(routes) : createBrowserRouter(routes)
+}
+
+export const router = createAppRouter()
 
 export function makeMemoryRouter(initialEntries: string[]) {
   return createMemoryRouter(routes, { initialEntries })

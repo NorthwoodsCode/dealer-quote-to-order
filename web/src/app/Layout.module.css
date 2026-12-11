@@ -75,3 +75,41 @@
   font-size: 0.85rem;
   color: #4a554d;
 }
+
+.footerLine {
+  margin: 0.2rem 0;
+}
+
+.nav a,
+.brand,
+.session a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 1024px) {
+  .header {
+    padding: 0.5rem 1rem;
+    gap: 0.25rem 1rem;
+  }
+
+  .nav {
+    gap: 0.25rem 1rem;
+  }
+
+  .session {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .main {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .nav {
+    width: 100%;
+  }
+}

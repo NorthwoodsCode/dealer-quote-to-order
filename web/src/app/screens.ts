@@ -1,0 +1,25 @@
+import type { DemoClass } from './demoClass'
+
+/** One screen and the class it carries in each build mode. */
+export interface Screen {
+  name: string
+  path: string
+  full: DemoClass
+  preview: DemoClass
+}
+
+/**
+ * Every screen with its class per mode. `WhatIsRealPage.test.tsx` checks the column of the
+ * current mode against the `demoClass` each route declares, so the two cannot disagree.
+ */
+export const screens: Screen[] = [
+  { name: 'Home', path: '/', full: 'real', preview: 'real' },
+  { name: 'Products', path: '/products', full: 'real', preview: 'real' },
+  { name: 'Product detail', path: '/products/:id', full: 'real', preview: 'real' },
+  { name: 'Configure a door', path: '/configure/:model', full: 'real', preview: 'real' },
+  { name: 'Cart', path: '/cart', full: 'real', preview: 'real' },
+  { name: 'Orders', path: '/orders', full: 'real', preview: 'simulated' },
+  { name: 'Order', path: '/orders/:webOrderNumber', full: 'real', preview: 'simulated' },
+  { name: 'Sign in', path: '/sign-in', full: 'real', preview: 'simulated' },
+  { name: 'What is real', path: '/what-is-real', full: 'real', preview: 'real' },
+]

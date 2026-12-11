@@ -58,6 +58,7 @@
   padding: 0.25rem 0.75rem;
   border: 1px solid #1f3d2b;
   border-radius: 999px;
+  min-height: 44px;
   background: #fff;
 }
 

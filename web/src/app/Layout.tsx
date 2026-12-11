@@ -6,7 +6,10 @@ import {
 } from '../api/storefrontApi'
 import type { DemoClass } from './demoClass'
 import { DemoClassLabel } from './DemoClassLabel'
+import { isPreview } from '../backend'
 import { useBuyer } from '../lib/useBuyer'
+import { describeBuild } from './buildInfo'
+import { PreviewBanner } from './PreviewBanner'
 import styles from './Layout.module.css'
 
 function useMatchedDemoClass(): DemoClass {
@@ -63,6 +66,7 @@ export function Layout() {
   const demoClass = useMatchedDemoClass()
   return (
     <div className={styles.shell}>
+      {isPreview && <PreviewBanner />}
       <header className={styles.header}>
         <Link to="/" className={styles.brand}>
           Northwoods Demo Supply
@@ -79,6 +83,7 @@ export function Layout() {
           <CartLink />
           <NavLink to="/orders">Orders</NavLink>
           <NavLink to="/sign-in">Sign in</NavLink>
+          <NavLink to="/what-is-real">What is real</NavLink>
         </nav>
         <SessionArea />
       </header>
@@ -87,7 +92,12 @@ export function Layout() {
         <Outlet />
       </main>
       <footer className={styles.footer}>
-        Northwoods Demo Supply is a fictional company. All data is synthetic.
+        <p className={styles.footerLine}>
+          Northwoods Demo Supply is a fictional company. All data is synthetic.
+        </p>
+        <p className={styles.footerLine}>
+          {describeBuild(import.meta.env.VITE_COMMIT, import.meta.env.VITE_BUILD_DATE)}
+        </p>
       </footer>
     </div>
   )

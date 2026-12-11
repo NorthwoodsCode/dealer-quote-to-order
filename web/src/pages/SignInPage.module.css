@@ -17,8 +17,10 @@
   background: #fff;
   border: 1px solid #ccd3cd;
   border-radius: 6px;
+  min-height: 44px;
 }
 
-.option:hover:not(:disabled) {
+.option:hover:not(:disabled),
+.option:focus-visible {
   border-color: #1f3d2b;
 }

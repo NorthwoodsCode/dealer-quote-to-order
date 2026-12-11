@@ -65,9 +65,25 @@
   gap: 0.5rem 1rem;
 }
 
+@media (max-width: 1024px) {
+  .table th,
+  .table td {
+    padding: 0.5rem;
+  }
+}
+
 @media (max-width: 768px) {
   .table {
     display: block;
     overflow-x: auto;
   }
+}
+
+.linkButton,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  box-sizing: border-box;
 }

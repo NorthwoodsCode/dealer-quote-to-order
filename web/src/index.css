@@ -9,3 +9,46 @@ button {
   font: inherit;
   cursor: pointer;
 }
+
+/* Tablet pass: every control is at least 44px tall, and nothing depends on hover. */
+button,
+select,
+input:not([type='radio']):not([type='checkbox']) {
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+button {
+  min-width: 44px;
+  padding-inline: 0.9rem;
+}
+
+select,
+input:not([type='radio']):not([type='checkbox']) {
+  padding-inline: 0.5rem;
+}
+
+input[type='radio'],
+input[type='checkbox'] {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0 0.35rem 0 0;
+  vertical-align: middle;
+}
+
+summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #1f6feb;
+  outline-offset: 2px;
+}
