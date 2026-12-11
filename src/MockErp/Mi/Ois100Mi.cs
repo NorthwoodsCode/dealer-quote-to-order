@@ -1,3 +1,4 @@
+using System.Globalization;
 using DealerQuoteToOrder.MockErp.Orders;
 
 namespace DealerQuoteToOrder.MockErp.Mi;
@@ -96,7 +97,19 @@ public sealed class Ois100Mi(ErpStore store) : IMiProgram
             return Missing("ITNO");
         }
 
-        BatchLineInput line = new(itno, input.Get("ORQT"), input.Get("ALUN"), input.Get("SAPR"), input.Get("WHLO"), input.Get("DWDT"), input.Get("ITDS"));
+        string? orqt = input.Get("ORQT");
+        if (orqt is not null && !(int.TryParse(orqt, NumberStyles.None, CultureInfo.InvariantCulture, out int quantity) && quantity is >= 1 and <= 99999))
+        {
+            return MiResult.Fail("MISSING_FIELD", "ORQT must be a whole number from 1 to 99999.", "ORQT");
+        }
+
+        string? sapr = input.Get("SAPR");
+        if (sapr is not null && !(decimal.TryParse(sapr, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal salesPrice) && salesPrice >= 0m))
+        {
+            return MiResult.Fail("MISSING_FIELD", "SAPR must be a non-negative decimal number.", "SAPR");
+        }
+
+        BatchLineInput line = new(itno, orqt, input.Get("ALUN"), sapr, input.Get("WHLO"), input.Get("DWDT"), input.Get("ITDS"));
         StoreFailure failure = store.AddLine(orno, line, out string ponr);
         return failure == StoreFailure.None
             ? MiResult.Ok(new Dictionary<string, string> { ["ORNO"] = orno, ["PONR"] = ponr })

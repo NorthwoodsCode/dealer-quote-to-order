@@ -164,6 +164,38 @@ public sealed class Ois100MiTests(MockErpFactory factory) : IClassFixture<MockEr
         line.Single.ErrorField.ShouldBe(missing);
     }
 
+    [Theory]
+    [InlineData("ORQT", "abc")]
+    [InlineData("ORQT", "0")]
+    [InlineData("ORQT", "1.5")]
+    [InlineData("ORQT", "100000")]
+    [InlineData("SAPR", "abc")]
+    [InlineData("SAPR", "-1")]
+    public async Task AddBatchLine_rejects_malformed_numbers_naming_the_field(string field, string value)
+    {
+        using HttpClient client = await FreshClientAsync();
+        string batch = await AddBatchAsync(client);
+
+        ExecuteEnvelopeDocument line = await client.ExecuteAsync(Program, "AddBatchLine", ("ORNO", batch), ("ITNO", "A"), (field, value));
+
+        line.NrOfFailedTransactions.ShouldBe(1);
+        line.Single.ErrorCode.ShouldBe("MISSING_FIELD");
+        line.Single.ErrorField.ShouldBe(field);
+        line.Single.ErrorMessage.ShouldNotBeNull().ShouldContain(field);
+    }
+
+    [Fact]
+    public async Task AddBatchLine_accepts_well_formed_numbers()
+    {
+        using HttpClient client = await FreshClientAsync();
+        string batch = await AddBatchAsync(client);
+
+        ExecuteEnvelopeDocument line = await client.ExecuteAsync(Program, "AddBatchLine", ("ORNO", batch), ("ITNO", "A"), ("ORQT", "12"), ("SAPR", "9.50"));
+
+        line.NrOfSuccessfullTransactions.ShouldBe(1);
+        line.Record["PONR"].ShouldBe("1");
+    }
+
     [Fact]
     public async Task AddBatchLine_on_an_unknown_batch_is_NOT_FOUND()
     {
