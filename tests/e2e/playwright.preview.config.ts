@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 
 // E2E_PREVIEW_URL points the suite at a deployed preview (the Pages URL) and starts no server.
@@ -25,7 +25,11 @@ export default defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    // Gate item: a phone-sized browser completes the order flow. One spec, one phone profile.
+    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /order-flow\.spec\.ts$/ },
+  ],
   webServer: liveUrl
     ? undefined
     : {

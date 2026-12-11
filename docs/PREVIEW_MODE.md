@@ -150,7 +150,8 @@ the deployed preview, set `E2E_PREVIEW_URL` to the Pages URL and run
 `npm --prefix tests/e2e run test:preview`; no server is started.
 
 - Sign in, configure, add to cart, submit, confirmation shows `P-000001`, all on one origin:
-  a request listener fails the test on any request to another origin.
+  a request listener fails the test on any request to another origin. This spec also runs in the
+  `phone` project (Playwright's Pixel 7 profile, 412 px wide, touch), so the suite is seven tests.
 - `_framework/` is never requested while browsing `/#/products` signed out or opening the empty
   `/#/cart` after sign-in. The signed-in catalog loads it for per-customer prices; see
   `docs/KNOWN_GAPS.md`.
