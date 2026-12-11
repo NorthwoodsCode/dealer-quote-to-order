@@ -13,7 +13,8 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "generate:api": "openapi-typescript ../contracts/storefront.openapi.yaml -o src/api/schema.d.ts"
+    "generate:api": "openapi-typescript ../contracts/storefront.openapi.yaml -o src/api/schema.d.ts",
+    "qr": "node scripts/write-qr.mjs"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.16.0",
@@ -39,6 +40,7 @@
     "jsdom": "^31.2.0",
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.2",
+    "qrcode": "1.5.4",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.4.0",
