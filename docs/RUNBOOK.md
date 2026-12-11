@@ -36,3 +36,17 @@ Ops routes need the ops user's session or the admin bearer token; the ops consol
 - Look: the price `source` (`live`, `cache`, `stale`); the cache key is customer, ship-to, warehouse, product, UOM, currency and quantity, so a different ship-to or quantity is a different price.
 - Do: a stale answer means the ERP was unreachable; check the log. After ERP recovery the next read is live.
 - Verify: `source` is `live` and the amount equals what `POST /api/v1/realtimepricing` returns for the same customer, ship-to, product, UOM and quantity once the ERP answers again.
+
+## EDI file not processed
+
+- Symptom: a file sits in `edi/inbox/<partner>/` or has moved to `edi/inbox/<partner>/failed/`; no row for it on the ops console's EDI page.
+- Look: the Api log line `EDI file <name> from <partner> could not be processed` with the exception; the file's extension (`.edi`, `.x12`, `.txt`, `.850` are watched); whether the partner has a profile in `edi/partners/`.
+- Do: fix the cause, then move the file back into the inbox (a file in `failed/` is never retried on its own). While a hand-written zone is still a stub every file fails this way.
+- Verify: the file moves to `processed/` and the EDI page shows the 850 with its 997.
+
+## EDI document Rejected, Duplicate, Held or Failed
+
+- Symptom: the EDI page shows the 850 with one of these statuses and no order, or an order without an 855.
+- Look: `GET /api/v1/ops/edi/documents/{id}`: `Rejected` carries the envelope errors (wrong SE count, control numbers, missing segment, sender not the profile's) and a 997 `R`, or an 855 `RJ` when the lines could not be mapped (unknown items, a purpose other than `00`); `Duplicate` means an order or a held document already exists for that partner and PO, answered with an 855 `RJ`; `Held` means a price beyond the profile's tolerance under the `hold` action, with variance rows and no 855; `Failed` carries the chain's errors (ERP down, unknown ship-to, PO number over 20 characters) and a 997 only.
+- Do: `Rejected` is the partner's to fix and resend. `Duplicate` needs nothing. `Held` has no release action yet (`docs/KNOWN_GAPS.md`). `Failed` because the ERP was down: bring the ERP back and drop the file again; a `Failed` document does not count as a duplicate.
+- Verify: the new document is `Ordered` with its 855 and a web order number.

@@ -4,7 +4,7 @@
 
 A small, runnable proof of concept of one slice of a B2B building-materials dealer platform: **configure → quote → order → ERP**, plus an EDI lane and an AI-agent lane that share the same order pipeline. Runs offline on one laptop with one command.
 
-Status: Milestones 0, 1, 1P and 2 complete; the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order. The Api queues the order and a background dispatcher delivers it to the ERP mock in recorded steps, so a retry after a lost response never creates a second ERP order; every ERP read has a time budget, a circuit breaker and a short cache whose fallback is labelled on the page; the ops console at `/ops` shows the integration log by trace id, the outbox with retry, the ERP's orders and the chaos controls that inject latency, errors, an outage or a lost Confirm into the mock. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
+Status: Milestones 0, 1, 1P and 2 complete; Milestone 3, the EDI lane, is built on branch `m3-edi` and waits for its three hand-written zones before its gate (`docs/walkthrough/M3.md`); the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order. The Api queues the order and a background dispatcher delivers it to the ERP mock in recorded steps, so a retry after a lost response never creates a second ERP order; every ERP read has a time budget, a circuit breaker and a short cache whose fallback is labelled on the page; the ops console at `/ops` shows the integration log by trace id, the outbox with retry, the ERP's orders and the chaos controls that inject latency, errors, an outage or a lost Confirm into the mock. The EDI lane reads a trading partner's X12 850 from a watched inbox folder, answers with a 997 and an 855, places the order through the same chain, and writes an 856 with SSCC-18 labels and an 810 when the ERP mock ships and invoices; the ops console lists every EDI document raw and parsed next to a price-variance report, and an EDI playground runs the same parser in both run modes. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
 
 ## Quick start (Linux)
 
@@ -50,12 +50,29 @@ order submission (numbers `P-000001` and up) are **Simulated** and labelled so; 
 needs the full version and says so; the screens that only describe the full system are listed on
 the in-app "What is real" page.
 
+## EDI lane
+
+The Api watches `edi/inbox/<partner>/` (`./dev.sh` creates one inbox and one outbox per profile in
+`edi/partners/`; `EDI_ROOT` moves the folder). Drop an X12 850 there, or use the drop control on the
+ops console's EDI page, and within two polls the partner has a 997 and an 855 in
+`edi/outbox/<partner>/`, the order has gone through the same chain as a storefront order, and the
+ops console shows the document raw and parsed next to its variance rows. Shipping the ERP order
+from the console posts ship and invoice events from the mock to the Api, which writes an 856 with
+SSCC-18 labels and an 810. Fixtures live in `edi/fixtures/` with their expected acknowledgments, the
+partner profile in `edi/partners/BIGBOX.json`, and the playground at `/edi/playground` runs the same
+parser in the full version and in the preview.
+
+```bash
+dotnet run --project src/Api -- edi certify BIGBOX   # with ./dev.sh running: seven scenarios, PASS or FAIL each
+./test.sh --no-hand-written                          # every test except those that need a hand-written zone
+```
+
 ## Real, simulated, concept
 
 | Class | Meaning | In this repo |
 |---|---|---|
-| Real | Code in this repository does the work | Seed model and validation, demo sign-in with cookie sessions and anti-forgery, transactional reset, problem details with trace ids, the storefront shell (M0); catalog, configurator rules, pricing, cart, order handler chain (M1); ERP client budgets, retry and circuit breaker, price and availability cache with labelled fallback, transactional outbox with a resumable background dispatcher, integration log keyed by the browser's trace id, ops console (M2) |
-| Simulated | Stand-in for a system this project does not own | ERP (`src/MockErp`: OAuth token endpoint in M0, order interface from M1, chaos faults and batch lookup from M2), trading partner, hosted model; in preview mode also the sign-in picker, prices, availability, order submission and the ops console (a sentence saying it needs the full version) |
+| Real | Code in this repository does the work | Seed model and validation, demo sign-in with cookie sessions and anti-forgery, transactional reset, problem details with trace ids, the storefront shell (M0); catalog, configurator rules, pricing, cart, order handler chain (M1); ERP client budgets, retry and circuit breaker, price and availability cache with labelled fallback, transactional outbox with a resumable background dispatcher, integration log keyed by the browser's trace id, ops console (M2); X12 004010 segment reader, envelope validation, 850 reader, 997/855/856/810 writers, partner profiles with item cross-reference and unit map, price-variance guard with a per-partner policy, SSCC-18 labels, inbox watcher and outbox files, EDI documents and variance report in the ops console, EDI playground in both modes, `edi certify` command (M3; the segment reader's core loop, the check digit and the report query are hand-written zones) |
+| Simulated | Stand-in for a system this project does not own | ERP (`src/MockErp`: OAuth token endpoint in M0, order interface from M1, chaos faults and batch lookup from M2, ship and invoice events from M3), trading partner (the `BIGBOX` profile and its 850 fixtures), hosted model; in preview mode also the sign-in picker, prices, availability, order submission and the ops console (a sentence saying it needs the full version) |
 | Concept | Static mock-up of an idea that is not built | None yet |
 
 ## AI-assistance note

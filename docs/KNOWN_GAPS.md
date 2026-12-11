@@ -3,6 +3,58 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After M3
+
+- **Three hand-written zones are stubs until Brandon commits them.** `SegmentReader.Split`
+  (`src/Edi/X12/SegmentReader.cs`), `Sscc18.CheckDigit` (`src/Edi/Labels/Sscc18.cs`) and
+  `reports/edi_price_variance.sql` throw or hold no statement. 78 .NET tests carry the trait
+  `DependsOn=HandWritten` (66 fail today, the rest pass on the parts that are written) and four
+  Playwright specs are titled `[hand-written]`; `./test.sh --no-hand-written` and
+  `scripts/audit.sh --no-hand-written` leave them out. Until then the inbox, the playground, the
+  856 and the variance report fail at the stub, and CI on the branch is red. The rest of the lane
+  was verified against a private throwaway implementation of the three that was then discarded.
+- **Only the first accepted 850 of an interchange is ordered.** Later transaction sets in the same
+  interchange are acknowledged in the 997 and ignored by the mapper. One PO per file is the demo's
+  shape; a multi-set file needs one document row per set.
+- **No AK4.** Rejections are segment-level (AK3) with the detail in the message; element-level
+  notes are not written.
+- **Only original purchase orders are ordered.** An 850 whose BEG01 is a cancellation, change or
+  replacement is acknowledged `RJ` with the purpose code in the reason; nothing is cancelled or
+  changed on an existing order.
+- **The playground never checks for a duplicate PO** because it holds no state, so a duplicate
+  shows `AD` there and `RJ` in the inbox. The committed `duplicate-po.855.edi` golden is the
+  stateless output.
+- **A held document has no release action.** `hold` leaves the document `Held` with its variance
+  rows and no order; an operator can only reset the demo. Needs a decision: release at the contract
+  price, release as sent, or reject.
+- **Preview parity is proven through the goldens, not a cross-mode run.** The Api test and the
+  preview browser test compare to the same committed acknowledgments after normalising dates and
+  control numbers; nothing runs both modes on the same input at once.
+- **The 856 carries one average pack weight.** The mock reports a weight per pack; the writer has
+  one `TD1` per shipment and spreads the lines over the packs round-robin, so the pack contents are
+  a guess, not a pick list.
+- **The mock invoices right after it ships.** One ship call posts the shipped and the invoiced
+  event; there are no partial shipments, back-orders or credit memos.
+- **The order page does not refresh itself after a ship.** The shipment and invoice sections
+  appear on the next load or when the ops console links back to the order.
+- **The preview calls only `BuildAcknowledgments`.** `ParseInterchange` is exported from
+  `Domain.Wasm` and covered by tests, but the playground page shows the parse through the full
+  result; a parse-only view (no partner) is not built.
+- **The preview bundle is one 547 kB chunk.** Vite warns above 500 kB; the EDI pages and the
+  bundled fixtures pushed it over. Splitting the ops and EDI routes into their own chunks is M5
+  polish.
+- **`edi certify` needs the ERP mock up** because every scenario reprices through the chain; exit
+  code 2 says so. The command is tested in-process (`CertifyTests`), not as a child process, so the
+  exit codes are asserted on the method, not on the shell.
+- **The inbox watcher needs two polls to pick a file up** (it waits for the size to stop changing),
+  so a file takes one to two seconds at the default interval.
+- **A partner is a profile, a cross-reference and a seeded customer.** The first two are files;
+  the customer still needs a seed entry in `src/Domain/Seed`, so a brand-new partner is a Domain
+  change unless it reuses a seeded customer (the test partners reuse LAKESIDE and HOMETOWN).
+- **GS1's check-digit page refused the documentation fetch** (403), so the SSCC-18 examples in the
+  tests come from public mirrors and vendor documentation (`docs/PLATFORM_NOTES.md`); Brandon
+  confirms them by hand against the GS1 page.
+
 ## After M2
 
 - **The ERP token fetch is outside the 800 ms read budget.** The token client has its own 5 s
