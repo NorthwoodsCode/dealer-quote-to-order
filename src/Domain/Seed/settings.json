@@ -1,0 +1,8 @@
+{
+  "realTimePricing": true,
+  "realTimeInventory": true,
+  "storefrontAccess": "SignInRequiredToAddToCartOrSeePrices",
+  "enableWebMcpTools": false,
+  "brand": "Northwoods Demo Supply",
+  "demoBadge": "Demo: fictional company and data"
+}

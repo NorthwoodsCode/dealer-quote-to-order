@@ -1,0 +1,5 @@
+[
+  { "email": "buyer@hometown.demo", "displayName": "Hometown Buyer", "role": "buyer", "customerId": "HOMETOWN" },
+  { "email": "buyer@lakeside.demo", "displayName": "Lakeside Buyer", "role": "buyer", "customerId": "LAKESIDE" },
+  { "email": "ops@northwoods.demo", "displayName": "Northwoods Ops", "role": "ops", "customerId": null }
+]

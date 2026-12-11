@@ -1,0 +1,62 @@
+[
+  {
+    "id": "HOMETOWN",
+    "name": "Hometown Lumber",
+    "isEdiPartner": false,
+    "shipTos": [
+      {
+        "id": "HOMETOWN-YARD",
+        "name": "Hometown Lumber Main Yard",
+        "address": { "line1": "410 Sawmill Road", "city": "Pine Hollow", "state": "WI", "postalCode": "54999", "country": "US" },
+        "isDefault": true
+      },
+      {
+        "id": "HOMETOWN-NORTH",
+        "name": "Hometown Lumber North Branch",
+        "address": { "line1": "88 Tamarack Trail", "city": "Birch Lake", "state": "WI", "postalCode": "54998", "country": "US" },
+        "isDefault": false
+      }
+    ]
+  },
+  {
+    "id": "LAKESIDE",
+    "name": "Lakeside Builders Supply",
+    "isEdiPartner": false,
+    "shipTos": [
+      {
+        "id": "LAKESIDE-MAIN",
+        "name": "Lakeside Builders Supply",
+        "address": { "line1": "1200 Shoreline Drive", "city": "Loon Harbor", "state": "MN", "postalCode": "56999", "country": "US" },
+        "isDefault": true
+      }
+    ]
+  },
+  {
+    "id": "BIGBOX",
+    "name": "BigBox Home Centers",
+    "isEdiPartner": true,
+    "shipTos": [
+      {
+        "id": "BIGBOX-DC07",
+        "name": "BigBox DC 07",
+        "address": { "line1": "100 Demo Parkway", "city": "Springfield", "state": "IL", "postalCode": "62701", "country": "US" },
+        "isDefault": true,
+        "partnerLocationCode": "0007"
+      },
+      {
+        "id": "BIGBOX-DC12",
+        "name": "BigBox DC 12",
+        "address": { "line1": "2500 Distribution Way", "city": "Cedar Falls", "state": "OH", "postalCode": "43999", "country": "US" },
+        "isDefault": false,
+        "partnerLocationCode": "0012"
+      },
+      {
+        "id": "BIGBOX-DC21",
+        "name": "BigBox DC 21",
+        "address": { "line1": "77 Freight Lane", "city": "Granite Ridge", "state": "PA", "postalCode": "16999", "country": "US" },
+        "isDefault": false,
+        "partnerLocationCode": "0021"
+      }
+    ]
+  }
+]

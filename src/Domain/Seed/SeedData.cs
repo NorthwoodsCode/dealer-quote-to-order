@@ -1,0 +1,99 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DealerQuoteToOrder.Domain.Customers;
+using DealerQuoteToOrder.Domain.Inventory;
+using DealerQuoteToOrder.Domain.Settings;
+using DealerQuoteToOrder.Domain.Users;
+
+namespace DealerQuoteToOrder.Domain.Seed;
+
+/// <summary>
+/// Reads the seed JSON embedded in this assembly. The Api seeder and the preview build both
+/// start from this one source, so the two run modes can never drift apart on seed data.
+/// </summary>
+public static class SeedData
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    /// <summary>Loads and validates the embedded seed. Throws <see cref="InvalidDataException"/> when the files contradict each other.</summary>
+    /// <returns>A fresh snapshot. Callers may mutate nothing; records are immutable.</returns>
+    public static SeedSnapshot Load()
+    {
+        SeedSnapshot snapshot = new(
+            Read<List<Customer>>("seed/customers.json"),
+            Read<List<DemoUser>>("seed/users.json"),
+            Read<List<Warehouse>>("seed/warehouses.json"),
+            Read<StorefrontSettings>("seed/settings.json"));
+
+        Validate(snapshot);
+        return snapshot;
+    }
+
+    private static T Read<T>(string resourceName)
+    {
+        Assembly assembly = typeof(SeedData).Assembly;
+        using Stream stream = assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidDataException($"Embedded seed resource '{resourceName}' is missing.");
+
+        return JsonSerializer.Deserialize<T>(stream, JsonOptions)
+            ?? throw new InvalidDataException($"Embedded seed resource '{resourceName}' is empty.");
+    }
+
+    private static void Validate(SeedSnapshot snapshot)
+    {
+        HashSet<string> customerIds = [];
+        HashSet<string> shipToIds = [];
+
+        foreach (Customer customer in snapshot.Customers)
+        {
+            if (!customerIds.Add(customer.Id))
+            {
+                throw new InvalidDataException($"Customer id '{customer.Id}' appears more than once.");
+            }
+
+            int defaults = customer.ShipTos.Count(shipTo => shipTo.IsDefault);
+            if (defaults != 1)
+            {
+                throw new InvalidDataException($"Customer '{customer.Id}' has {defaults} default ship-tos; exactly one is required.");
+            }
+
+            foreach (ShipTo shipTo in customer.ShipTos)
+            {
+                if (!shipToIds.Add(shipTo.Id))
+                {
+                    throw new InvalidDataException($"Ship-to id '{shipTo.Id}' appears more than once.");
+                }
+            }
+        }
+
+        HashSet<string> emails = [];
+        foreach (DemoUser user in snapshot.Users)
+        {
+            if (!emails.Add(user.Email))
+            {
+                throw new InvalidDataException($"User email '{user.Email}' appears more than once.");
+            }
+
+            bool needsCustomer = user.Role == UserRole.Buyer;
+            if (needsCustomer && (user.CustomerId is null || !customerIds.Contains(user.CustomerId)))
+            {
+                throw new InvalidDataException($"Buyer '{user.Email}' must reference an existing customer.");
+            }
+
+            if (!needsCustomer && user.CustomerId is not null)
+            {
+                throw new InvalidDataException($"Ops user '{user.Email}' must not reference a customer.");
+            }
+        }
+
+        if (snapshot.Warehouses.Select(warehouse => warehouse.Id).Distinct().Count() != snapshot.Warehouses.Count)
+        {
+            throw new InvalidDataException("Warehouse ids must be unique.");
+        }
+    }
+}
