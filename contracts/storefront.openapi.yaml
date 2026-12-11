@@ -117,6 +117,7 @@ paths:
       tags: [sessions]
       operationId: getCurrentSession
       summary: Who is signed in
+      description: With the admin bearer token this returns the seeded ops user's session.
       responses:
         "200":
           description: Current session
@@ -136,6 +137,8 @@ paths:
       responses:
         "204":
           description: Signed out, or no session existed
+        "400":
+          $ref: "#/components/responses/BadRequest"
   /api/v1/ops/reset:
     post:
       tags: [ops]
@@ -155,6 +158,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ResetResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -174,7 +179,9 @@ components:
       name: X-XSRF-TOKEN
       in: header
       required: false
-      description: Required for cookie-authenticated state-changing calls; ignored for bearer tokens
+      description: |
+        Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+        A missing or mismatched header is rejected with 400 before the call does anything.
       schema:
         type: string
   responses:
