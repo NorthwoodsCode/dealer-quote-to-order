@@ -1,9 +1,11 @@
 import { defineConfig } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 
-// E2E_PREVIEW_PORT lets a run pick another port when 4173 is taken; the base path is fixed.
+// E2E_PREVIEW_PORT lets a run pick another port when 4173 is taken. VITE_BASE_PATH must match the
+// one the build used; its default is the same as in web/vite.config.ts and web/scripts/write-sw.mjs.
 const port = Number(process.env.E2E_PREVIEW_PORT ?? 4173)
-const baseURL = `http://localhost:${port}/dealer-quote-to-order/`
+const basePath = process.env.VITE_BASE_PATH ?? '/dealer-quote-to-order/'
+const baseURL = `http://localhost:${port}${basePath}`
 const channel = process.env.E2E_BROWSER_CHANNEL
 const inCi = Boolean(process.env.CI)
 
