@@ -1,5 +1,5 @@
 {
-  "description": "Twenty entry-door configurations for HOMETOWN, qty 1, with the ConfigurationResult the Api returned. Compared after dropping price.asOf and price.source. Recorded with RECORD_PREVIEW_FIXTURE=1.",
+  "description": "Twenty entry-door configurations with the ConfigurationResult the Api returned: sixteen for HOMETOWN at qty 1, two for LAKESIDE (qty 1 and 10), one for HOMETOWN at qty 25 and one anonymous (no customer, so no price). Compared after dropping price.asOf and price.source. Recorded with RECORD_PREVIEW_FIXTURE=1.",
   "cases": [
     {
       "name": "default door",
@@ -69,7 +69,7 @@
     {
       "name": "fully loaded fiberglass door",
       "model": "entry-door",
-      "customerId": "HOMETOWN",
+      "customerId": "LAKESIDE",
       "qty": 1,
       "selections": {
         "material": "fiberglass",
@@ -194,8 +194,8 @@
               "amount": 160.00
             }
           ],
-          "contractAdjustment": -55.00,
-          "total": 1859.00,
+          "contractAdjustment": -83.00,
+          "total": 1831.00,
           "currency": "USD"
         },
         "leadTimeDays": 17
@@ -205,7 +205,7 @@
       "name": "tall painted half-lite steel door",
       "model": "entry-door",
       "customerId": "HOMETOWN",
-      "qty": 1,
+      "qty": 25,
       "selections": {
         "height": "96",
         "finish": "painted",
@@ -615,8 +615,8 @@
     {
       "name": "fire-rated steel door with spring hinges",
       "model": "entry-door",
-      "customerId": "HOMETOWN",
-      "qty": 1,
+      "customerId": "LAKESIDE",
+      "qty": 10,
       "selections": {
         "fireRating": "20min",
         "hingeType": "spring",
@@ -700,8 +700,8 @@
               "amount": 150.00
             }
           ],
-          "contractAdjustment": -55.00,
-          "total": 939.00,
+          "contractAdjustment": -83.00,
+          "total": 911.00,
           "currency": "USD"
         },
         "leadTimeDays": 17
@@ -893,7 +893,7 @@
     {
       "name": "stained finish on steel",
       "model": "entry-door",
-      "customerId": "HOMETOWN",
+      "customerId": null,
       "qty": 1,
       "selections": {
         "finish": "stained"
@@ -961,19 +961,6 @@
             "qty": 1
           }
         ],
-        "price": {
-          "base": 689.00,
-          "adders": [
-            {
-              "ruleId": "AD-FINISH",
-              "label": "Stained finish",
-              "amount": 160.00
-            }
-          ],
-          "contractAdjustment": -55.00,
-          "total": 794.00,
-          "currency": "USD"
-        },
         "leadTimeDays": 15
       }
     },

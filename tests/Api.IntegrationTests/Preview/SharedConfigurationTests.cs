@@ -7,8 +7,9 @@ using DealerQuoteToOrder.Api.IntegrationTests.Infrastructure;
 namespace DealerQuoteToOrder.Api.IntegrationTests.Preview;
 
 /// <summary>
-/// Posts the shared preview configurations to the Api as the Hometown buyer. The recorded
-/// <c>expected</c> blocks are what <c>PreviewFunctions</c> and the browser build must reproduce.
+/// Posts the shared preview configurations to the Api as the buyer each case names, or anonymously
+/// when it names none. The recorded <c>expected</c> blocks are what <c>PreviewFunctions</c> and the
+/// browser build must reproduce; an anonymous case has no price, and a null <c>price</c> key is dropped.
 /// Set <c>RECORD_PREVIEW_FIXTURE=1</c> to rewrite the blocks from the Api instead of asserting.
 /// </summary>
 public sealed class SharedConfigurationTests(ApiFactory factory) : IClassFixture<ApiFactory>
@@ -28,30 +29,50 @@ public sealed class SharedConfigurationTests(ApiFactory factory) : IClassFixture
         cases.Count.ShouldBe(20);
         bool record = Environment.GetEnvironmentVariable("RECORD_PREVIEW_FIXTURE") == "1";
 
-        using HttpClient client = await factory.SignedInAsync("buyer@hometown.demo");
+        Dictionary<string, HttpClient> clients = [];
         List<string> mismatches = [];
-        foreach (JsonNode? entry in cases)
+        try
         {
-            JsonObject testCase = entry!.AsObject();
-            using HttpResponseMessage response = await client.PostAsJsonAsync(
-                Validate,
-                new { selections = testCase["selections"], qty = testCase["qty"] },
-                Ct);
-            response.StatusCode.ShouldBe(HttpStatusCode.OK, testCase["name"]!.GetValue<string>());
-
-            JsonObject actual = JsonNode.Parse(await response.Content.ReadAsStringAsync(Ct))!.AsObject();
-            actual["price"].ShouldNotBeNull();
-            JsonObject price = actual["price"]!.AsObject();
-            price.Remove("asOf");
-            price.Remove("source");
-
-            if (record)
+            foreach (JsonNode? entry in cases)
             {
-                testCase["expected"] = actual;
+                JsonObject testCase = entry!.AsObject();
+                string? customerId = testCase["customerId"]?.GetValue<string>();
+                HttpClient client = await ClientForAsync(clients, customerId);
+                using HttpResponseMessage response = await client.PostAsJsonAsync(
+                    Validate,
+                    new { selections = testCase["selections"], qty = testCase["qty"] },
+                    Ct);
+                response.StatusCode.ShouldBe(HttpStatusCode.OK, testCase["name"]!.GetValue<string>());
+
+                JsonObject actual = JsonNode.Parse(await response.Content.ReadAsStringAsync(Ct))!.AsObject();
+                if (customerId is null)
+                {
+                    (actual["price"] is null).ShouldBeTrue("an anonymous caller gets no price");
+                    actual.Remove("price");
+                }
+                else
+                {
+                    actual["price"].ShouldNotBeNull();
+                    JsonObject price = actual["price"]!.AsObject();
+                    price.Remove("asOf");
+                    price.Remove("source");
+                }
+
+                if (record)
+                {
+                    testCase["expected"] = actual;
+                }
+                else if (CanonicalJson.Of(testCase["expected"]) != CanonicalJson.Of(actual))
+                {
+                    mismatches.Add(testCase["name"]!.GetValue<string>());
+                }
             }
-            else if (CanonicalJson.Of(testCase["expected"]) != CanonicalJson.Of(actual))
+        }
+        finally
+        {
+            foreach (HttpClient client in clients.Values)
             {
-                mismatches.Add(testCase["name"]!.GetValue<string>());
+                client.Dispose();
             }
         }
 
@@ -63,6 +84,32 @@ public sealed class SharedConfigurationTests(ApiFactory factory) : IClassFixture
         {
             mismatches.ShouldBeEmpty();
         }
+    }
+
+    private async Task<HttpClient> ClientForAsync(Dictionary<string, HttpClient> clients, string? customerId)
+    {
+        string key = customerId ?? string.Empty;
+        if (clients.TryGetValue(key, out HttpClient? existing))
+        {
+            return existing;
+        }
+
+        HttpClient client = customerId switch
+        {
+            null => await AnonymousAsync(),
+            "HOMETOWN" => await factory.SignedInAsync("buyer@hometown.demo"),
+            "LAKESIDE" => await factory.SignedInAsync("buyer@lakeside.demo"),
+            _ => throw new InvalidOperationException($"No demo buyer is seeded for customer '{customerId}'."),
+        };
+        clients[key] = client;
+        return client;
+    }
+
+    private async Task<HttpClient> AnonymousAsync()
+    {
+        HttpClient client = factory.CreateClient();
+        await client.PrimeAntiForgeryAsync();
+        return client;
     }
 
     private static string FixturePath()

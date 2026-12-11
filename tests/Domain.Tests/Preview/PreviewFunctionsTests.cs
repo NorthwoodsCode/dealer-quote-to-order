@@ -33,16 +33,23 @@ public sealed class PreviewFunctionsTests
             ["model"] = testCase["model"]!.DeepClone(),
             ["selections"] = testCase["selections"]!.DeepClone(),
             ["qty"] = testCase["qty"]!.DeepClone(),
-            ["customerId"] = testCase["customerId"]!.DeepClone(),
+            ["customerId"] = testCase["customerId"]?.DeepClone(),
             ["asOf"] = AsOf,
         };
 
         JsonObject actual = JsonNode.Parse(PreviewFunctions.ValidateConfiguration(request.ToJsonString()))!.AsObject();
-        JsonObject price = actual["price"]!.AsObject();
-        price["source"]!.GetValue<string>().ShouldBe(PreviewFunctions.PriceSource);
-        price["asOf"]!.GetValue<DateTimeOffset>().ShouldBe(DateTimeOffset.Parse(AsOf, CultureInfo.InvariantCulture));
-        price.Remove("asOf");
-        price.Remove("source");
+        if (testCase["customerId"] is null)
+        {
+            actual.ContainsKey("price").ShouldBeFalse("an anonymous caller gets no price");
+        }
+        else
+        {
+            JsonObject price = actual["price"]!.AsObject();
+            price["source"]!.GetValue<string>().ShouldBe(PreviewFunctions.PriceSource);
+            price["asOf"]!.GetValue<DateTimeOffset>().ShouldBe(DateTimeOffset.Parse(AsOf, CultureInfo.InvariantCulture));
+            price.Remove("asOf");
+            price.Remove("source");
+        }
 
         CanonicalJson.Of(actual).ShouldBe(CanonicalJson.Of(testCase["expected"]));
     }
