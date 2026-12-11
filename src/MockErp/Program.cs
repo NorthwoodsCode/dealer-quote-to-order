@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using DealerQuoteToOrder.MockErp;
 using DealerQuoteToOrder.MockErp.Auth;
 using DealerQuoteToOrder.MockErp.Http;
@@ -19,6 +20,8 @@ MockErpCredentials credentials = MockErpCredentials.From(builder.Configuration);
 builder.Services.AddSingleton(credentials);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TokenIssuer>();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
 builder.Services.AddProblemDetails();
 builder.Services.AddSingleton<ErpStore>();
 builder.Services.AddMiProgram<Ois100Mi>();
