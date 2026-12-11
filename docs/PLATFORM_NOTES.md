@@ -88,3 +88,12 @@ transaction pages linked from it.
   `docs/DECISIONS.md`).
 - **nvm in scripts:** `. "$NVM_DIR/nvm.sh" --no-use` then `nvm use --silent` from the folder
   holding `.nvmrc`; `nvm.sh` is not written for `set -u`, so the guard relaxes it around the call.
+
+## Browser facts found while building M1P
+
+- **`Vary: Origin` defeats Cache Storage matches for Vite's assets.** `vite preview` answers every
+  file with `Vary: Origin` (its CORS middleware). With `Vary` honoured, the `crossorigin` script and
+  stylesheet requests that Vite writes into `index.html` did not match the entries
+  `cache.addAll` had stored, while the navigation and favicon did, so the offline shell rendered
+  blank. `cache.match(request, { ignoreVary: true })` fixes it. GitHub Pages sends
+  `Vary: Accept-Encoding`, which Cache Storage does not see on either request.

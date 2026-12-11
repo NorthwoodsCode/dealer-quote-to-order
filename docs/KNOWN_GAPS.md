@@ -17,10 +17,13 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   published URL differs.
 - **The WebAssembly bundle is large and unoptimized.** Without the `wasm-tools` workload the
   publish is not ahead-of-time compiled or size-trimmed (about 12 MB including compressed twins);
-  it loads only on the configurator and configured pricing, and is cached by the service worker.
-- **The preview specs were written without a preview build to run them against.** They are
-  typechecked and formatted; their first run is the gate run (`scripts/build-preview.sh`, then
-  `./test.sh --e2e-preview`).
+  it loads on the first call into the rules (a signed-in catalog or product page price, or the
+  configurator) and is then kept by the service worker.
+- **The signed-in catalog loads the WebAssembly runtime.** The planned check said the catalog and
+  cart never fetch it. The catalog shows per-customer prices, and prices come from the C# rules, so
+  a signed-in catalog visit loads the runtime once; browsing signed out and the cart do not, and
+  that is what the preview spec asserts. Brandon decides whether this stands or the catalog skips
+  prices in preview; the alternative, contract prices in TypeScript, would duplicate a rule.
 - **Preview data lives in one browser.** Orders, cart and session are in `localStorage`; clearing
   site data or switching browsers starts again from `P-000001`.
 

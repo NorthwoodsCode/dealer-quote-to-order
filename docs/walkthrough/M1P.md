@@ -36,8 +36,9 @@ code path that runs.
 inventory, cart storage and order storage itself. Anything that is a business rule (validating a
 configuration, derived sizes, bill of materials, adders, contract prices and quantity breaks) goes
 to `Domain.Wasm`, which is the same `Domain` project the Api uses. `loadPreviewRuntime()` imports
-`_framework/dotnet.js` only when a handler needs it, so the catalog and cart pages never fetch the
-runtime.
+`_framework/dotnet.js` only when a handler needs it. Browsing signed out and opening the cart never
+fetch the runtime; the first per-customer price (the catalog or a product page after sign-in) or
+the configurator loads it once, and the service worker keeps it from then on.
 
 **Hash router and base path.** Preview uses `createHashRouter`, so
 `/dealer-quote-to-order/#/orders/P-000001` reloads on a static host with no rewrite rule. Vite's
@@ -45,8 +46,9 @@ runtime.
 
 **Service worker.** `sw.js` precaches the shell, seed and assets with a list written after the
 build, serves same-origin `GET` cache-first, falls back to the cached `index.html` for navigations
-and caches `_framework/*` on first use. The first offline reload after one online visit renders
-the shell.
+and caches `_framework/*` on first use, with `Vary` ignored on lookups (`vite preview` answers
+`Vary: Origin`, which made the script and stylesheet miss the cache offline). The first offline
+reload after one online visit renders the shell.
 
 **Honest labels.** A banner on every page, a footer with the build, a `Simulated` label on the
 sign-in picker and on order submission, and `/what-is-real` listing each screen's class.
@@ -70,8 +72,9 @@ hand; it builds with `VITE_BASE_PATH=/<repository-name>/` and deploys `web/dist`
    the service worker answers navigations with the cached shell. Orders live in `localStorage`, so
    they survive both.
 5. **How big is it, and why?** The runtime is unoptimized because the build avoids the
-   `wasm-tools` workload (about 12 MB including compressed twins). It loads only on the
-   configurator and is cached after the first use.
+   `wasm-tools` workload; the twenty files the preview serves total about 5.5 MiB uncompressed. It
+   loads on the first call into the rules (a signed-in price or the configurator) and is cached
+   after the first use.
 
 ## Shortcuts versus production
 

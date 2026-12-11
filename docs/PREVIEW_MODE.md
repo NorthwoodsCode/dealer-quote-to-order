@@ -98,8 +98,10 @@ deterministic.
 `${BASE}_framework/dotnet.js`, calls `dotnet.create()`, then
 `getAssemblyExports(getConfig().mainAssemblyName)` and returns
 `{ validateConfiguration(json), priceLines(json) }`, cached after the first call. Only the local
-configurator and pricing modules import it, inside their handlers, so the catalog and cart pages
-never fetch `_framework/*`.
+configurator, pricing and cart modules call it, inside their handlers, so the runtime loads on the
+first call into the rules: a per-customer price or a configuration check. Browsing the catalog
+signed out and opening the cart never fetch `_framework/*`; the catalog signed in prices its page
+through the rules, so that visit loads the runtime once.
 
 In preview builds the local backend also exposes `window.northwoodsPreview` with
 `validate(selections, qty?, customerId?)` and `price(request)`. It exists for the parity test and
@@ -113,7 +115,10 @@ is documented as such.
   `vite build`, `web/scripts/write-sw.mjs` (Node, no dependencies) lists `dist/` and injects the
   precache array and a version into `dist/sw.js`. Strategy: precache the shell, seed and assets
   on install; cache-first for same-origin `GET`; navigations fall back to the cached `index.html`;
-  `_framework/*` is cached on first use. Compressed twins (`.br`, `.gz`) are not precached.
+  `_framework/*` is cached on first use. Compressed twins (`.br`, `.gz`) are not precached. Cache
+  lookups pass `ignoreVary`: `vite preview` answers `Vary: Origin`, and the `crossorigin` script
+  and stylesheet requests in Vite's `index.html` do not match entries stored by `cache.addAll`
+  when `Vary` is honoured, so the shell rendered blank offline.
 - Banner on every page in preview, verbatim: "Preview: runs entirely in your browser. ERP, order
   queue and agent tools are simulated or absent. Full version: see README."
 - Footer on every page: `Build <VITE_COMMIT> · <VITE_BUILD_DATE>`, or "Local build".
@@ -140,7 +145,9 @@ Run with `./test.sh --e2e-preview` after `scripts/build-preview.sh`; the config
 
 - Sign in, configure, add to cart, submit, confirmation shows `P-000001`, all on one origin:
   a request listener fails the test on any request to another origin.
-- `_framework/` is never requested on `/#/products`, `/#/products/<id>` or `/#/cart`.
+- `_framework/` is never requested while browsing `/#/products` signed out or opening the empty
+  `/#/cart` after sign-in. The signed-in catalog loads it for per-customer prices; see
+  `docs/KNOWN_GAPS.md`.
 - A hard reload on `/#/orders/P-000001` renders the order.
 - The banner text and the "Simulated" labels are present on the sign-in and order pages; no page
   text claims a live ERP.

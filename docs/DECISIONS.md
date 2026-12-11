@@ -276,7 +276,33 @@ The contract is `docs/PREVIEW_MODE.md`; the reasoning is ADR-0005.
   handler chain and the LAKESIDE extension run only in full mode.
 - **Service worker strategy.** Hand-written; precache the shell, seed and assets; cache-first for
   same-origin `GET`; navigations fall back to the cached `index.html`; `_framework/*` cached on
-  first use; `.br` and `.gz` twins are not precached.
+  first use; `.br` and `.gz` twins are not precached. Cache lookups ignore `Vary`: the offline
+  spec found on 2026-12-10 that `vite preview` answers `Vary: Origin`, and with `Vary` honoured the
+  `crossorigin` script and stylesheet requests missed the entries `cache.addAll` had stored, so the
+  shell rendered blank offline while the navigation and favicon were served.
+- **The runtime loads on the first call into the rules, not per page.** The signed-in catalog
+  prices its page through `PriceLines`, so that visit loads `_framework/*` once and the service
+  worker keeps it. Browsing signed out and opening the cart never load it. Re-implementing contract
+  prices in TypeScript to keep the catalog runtime-free would duplicate a rule; the deviation from
+  the planned check is in `docs/KNOWN_GAPS.md` for Brandon to confirm.
+- **`Domain.Wasm` suppresses IL2026 and IL3050 with the reason in the project file.** The trimming
+  and AOT analyzers warn on every `JsonSerializer` call; both exports go through the
+  source-generated `PreviewJsonContext`, and `scripts/publish-wasm.sh` output is checked by calling
+  both exports from a JavaScript host, so the warnings are suppressed beside that justification.
+- **`Backend.request` takes an optional headers map as its fourth argument.** Its one use is
+  `Idempotency-Key` on order submission; the seam stays a plain function instead of growing a
+  request object.
+- **The entry-door schema is copied to TypeScript, guarded by a drift test.** The runtime exports
+  only validation and pricing, so `GET configurator/{model}/schema` is served from
+  `web/src/backend/local/entryDoorSchema.ts`, and the configurator form renders before the runtime
+  is fetched. `entryDoorSchema.test.ts` parses `EntryDoorOptions.cs` and `EntryDoorRules.cs` and
+  fails when the copy drifts.
+- **Screen classes flip to Simulated in preview through the router, not the pages.**
+  `simulatedInPreview(class, isPreview)` wraps the `demoClass` of the sign-in, orders and order
+  routes, so one place decides which Real screens are Simulated in preview.
+- **Prettier ignores `web/public/_framework/`.** The published runtime is copied there by
+  `scripts/publish-wasm.sh` and is git-ignored; without the ignore, `format:check` fails on any
+  machine that has built the preview.
 - **Parity fixture normalization.** Comparison drops `price.asOf` and `price.source` only; every
   other field must be equal, in the Api test, the Domain test and the browser test.
 - **Lighthouse is run by hand** against the published URL, and the scores are recorded in the
