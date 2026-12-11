@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
   describeProblem,
@@ -30,6 +30,7 @@ export const demoClass: DemoClass = 'real'
 const POLL_MS = 2000
 const TRACE_ID = /^[0-9a-f]{32}$/
 const WEB_ORDER = /^W-[0-9]{6}$/
+const TRANSACTION_MAX = 40
 const OUTCOMES: IntegrationOutcome[] = ['ok', 'error', 'unavailable', 'timeout']
 
 function OrderLink({ webOrderNumber }: { webOrderNumber?: string }) {
@@ -49,12 +50,17 @@ function IntegrationLog() {
   const [transaction, setTransaction] = useState('')
   const [outcome, setOutcome] = useState<IntegrationOutcome | ''>('')
   const [webOrderNumber, setWebOrderNumber] = useState('')
-  const typed = useDebounced({ traceId, transaction, outcome, webOrderNumber }, 250)
+  const input = useMemo(
+    () => ({ traceId, transaction, outcome, webOrderNumber }),
+    [traceId, transaction, outcome, webOrderNumber],
+  )
+  const typed = useDebounced(input, 250)
   const traceValid = typed.traceId === '' || TRACE_ID.test(typed.traceId)
+  const transactionValid = typed.transaction.length <= TRANSACTION_MAX
   const orderValid = typed.webOrderNumber === '' || WEB_ORDER.test(typed.webOrderNumber)
   const filter: IntegrationLogFilter = {
     ...(traceValid && typed.traceId && { traceId: typed.traceId }),
-    ...(typed.transaction && { transaction: typed.transaction }),
+    ...(transactionValid && typed.transaction && { transaction: typed.transaction }),
     ...(typed.outcome && { outcome: typed.outcome }),
     ...(orderValid && typed.webOrderNumber && { webOrderNumber: typed.webOrderNumber }),
   }
@@ -74,7 +80,11 @@ function IntegrationLog() {
         </label>
         <label>
           Transaction{' '}
-          <input value={transaction} onChange={(e) => setTransaction(e.target.value.trim())} />
+          <input
+            value={transaction}
+            maxLength={TRANSACTION_MAX}
+            onChange={(e) => setTransaction(e.target.value.trim())}
+          />
         </label>
         <label>
           Outcome{' '}

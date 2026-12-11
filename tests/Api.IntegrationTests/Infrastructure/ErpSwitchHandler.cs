@@ -17,6 +17,12 @@ public sealed class ErpSwitchHandler(ApiFactory factory) : DelegatingHandler
         }
 
         int call = execute ? factory.NextErpCall() : 0;
+        if (execute && factory.CancelOnNextErpCall is { } stopping)
+        {
+            factory.CancelOnNextErpCall = null;
+            await stopping.CancelAsync();
+        }
+
         if (execute && factory.FailAfterErpCalls is { } limit && call > limit)
         {
             throw new HttpRequestException("The ERP is cut off for this test.");

@@ -33,7 +33,7 @@ public sealed class OutboxDispatcherService(
             {
                 return;
             }
-            catch (Exception exception) when (exception is DbUpdateException or InvalidOperationException)
+            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
                 logger.LogError(exception, "The outbox dispatcher hit an error and will try again");
                 await Task.Delay(options.PollInterval, stoppingToken);

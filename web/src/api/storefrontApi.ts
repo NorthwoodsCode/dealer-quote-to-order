@@ -1,7 +1,6 @@
 import { createApi } from '@reduxjs/toolkit/query/react'
 import { backend } from '../backend'
 import { createBackendBaseQuery } from '../backend/baseQuery'
-import { getLastTraceId } from '../lib/trace'
 import type { components } from './schema'
 
 export type Health = components['schemas']['Health']
@@ -180,7 +179,7 @@ export const storefrontApi = createApi({
     }),
     retryOutbox: build.mutation<OutboxEntry, number>({
       query: (id) => ({ url: `api/v1/ops/outbox/${id}/retry`, method: 'POST' }),
-      invalidatesTags: ['Outbox', 'Orders'],
+      invalidatesTags: ['Outbox', 'Orders', 'Ops'],
     }),
     getChaos: build.query<ChaosSettings, void>({
       query: () => 'api/v1/ops/chaos',
@@ -256,19 +255,14 @@ export function isNetworkError(error: unknown): boolean {
   return status === 'FETCH_ERROR' || status === 'TIMEOUT_ERROR'
 }
 
+/** One sentence for an alert: the problem's title and detail, with its trace id when the Api sent one. */
 export function describeProblem(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'data' in error) {
     const data = (error as { data?: Partial<Problem> }).data
     if (data && typeof data.title === 'string') {
       const text = data.detail ? `${data.title}: ${data.detail}` : data.title
-      return withTrace(text, typeof data.traceId === 'string' ? data.traceId : undefined)
+      return typeof data.traceId === 'string' ? `${text} Trace id: ${data.traceId}` : text
     }
   }
-  return withTrace('The request failed. Check that the Api is running.', undefined)
-}
-
-/** Appends the trace id of the failed request: the problem's own when it has one, else the last sent. */
-function withTrace(text: string, problemTraceId: string | undefined): string {
-  const traceId = problemTraceId ?? getLastTraceId()
-  return traceId ? `${text} Trace id: ${traceId}` : text
+  return 'The request failed. Check that the Api is running.'
 }

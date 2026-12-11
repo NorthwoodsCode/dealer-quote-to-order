@@ -1563,7 +1563,7 @@ components:
           enum: [api-to-erp]
         program:
           type: string
-          description: MI program, or `oauth` for the token endpoint and `inspection` for the mock's own routes
+          description: MI program, or `oauth` for the token endpoint, `chaos` for the mock's fault switch and `inspection` for its other routes
         transaction:
           type: string
           description: MI transaction, or the route name for non-MI calls

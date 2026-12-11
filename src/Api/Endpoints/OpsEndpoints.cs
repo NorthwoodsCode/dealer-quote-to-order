@@ -177,10 +177,23 @@ public static class OpsEndpoints
             return ProblemResults.Conflict($"Outbox row {id} is being dispatched right now.");
         }
 
+        OutboxStatus seen = message.Status;
+        DateTimeOffset? seenAttempt = message.LastAttemptAt;
+        int reset = await db.Outbox
+            .Where(row => row.Id == id && row.Status == seen && row.LastAttemptAt == seenAttempt)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(row => row.Status, OutboxStatus.Pending)
+                    .SetProperty(row => row.Attempts, 0)
+                    .SetProperty(row => row.NextAttemptAt, (DateTimeOffset?)null),
+                cancellationToken);
+        if (reset == 0)
+        {
+            return ProblemResults.Conflict($"Outbox row {id} is being dispatched right now.");
+        }
+
+        await db.Entry(message).ReloadAsync(cancellationToken);
         OrderEntity order = await db.Orders.Include(o => o.Events).SingleAsync(o => o.Id == message.OrderId, cancellationToken);
-        message.Status = OutboxStatus.Pending;
-        message.Attempts = 0;
-        message.NextAttemptAt = null;
         order.Status = OrderStatus.Queued;
         order.Events.Add(new OrderEventEntity
         {

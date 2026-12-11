@@ -72,6 +72,28 @@ describe('OrderPage', () => {
     expect(calls).toBe(settled)
   })
 
+  it('stops polling when the order cannot be loaded', async () => {
+    let calls = 0
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/orders/W-000404': () => {
+        calls += 1
+        return json(
+          { title: 'Not found', status: 404, detail: 'No order W-000404.', traceId: 'deadbeef' },
+          404,
+          'application/problem+json',
+        )
+      },
+    })
+    renderApp('/orders/W-000404')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Not found: No order W-000404. Trace id: deadbeef',
+    )
+    const settled = calls
+    await new Promise((resolve) => setTimeout(resolve, 1300))
+    expect(calls).toBe(settled)
+  })
+
   it('explains a dead-lettered order and shows retry and naive-retry events like any row', async () => {
     stubFetch({
       ...signedInRoutes,

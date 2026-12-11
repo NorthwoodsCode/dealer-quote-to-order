@@ -30,7 +30,11 @@ public sealed class OutboxDispatcher(
     private const string Currency = ErpDefaults.Currency;
     private const int MaxErrorLength = 500;
 
-    /// <summary>Runs one dispatch attempt for an outbox row; a finished or dead-lettered row is left alone.</summary>
+    /// <summary>
+    /// Runs one dispatch attempt for an outbox row; a finished or dead-lettered row is left alone. The claim is a conditional
+    /// update on the status and last attempt time that were read, so two hosts never hold the same row. A cancelled attempt
+    /// puts the row back to <c>Pending</c> with its recorded progress before the cancellation propagates.
+    /// </summary>
     public async Task<DispatchOutcome> DispatchAsync(int outboxId, CancellationToken cancellationToken)
     {
         OutboxMessageEntity message = await db.Outbox.SingleAsync(row => row.Id == outboxId, cancellationToken);
@@ -48,6 +52,13 @@ public sealed class OutboxDispatcher(
         catch (ErpUnavailableException exception)
         {
             await RecordFailureAsync(order, message, exception, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogInformation("Dispatch of order {WebOrderNumber} was cancelled; the row is released for the next attempt", order.WebOrderNumber);
+            message.Status = OutboxStatus.Pending;
+            await db.SaveChangesAsync(CancellationToken.None);
+            throw;
         }
         catch (ErpBusinessException exception)
         {
@@ -91,8 +102,9 @@ public sealed class OutboxDispatcher(
             return false;
         }
 
+        DateTimeOffset? seenAttempt = message.LastAttemptAt;
         int claimed = await db.Outbox
-            .Where(row => row.Id == message.Id && row.Status == seen)
+            .Where(row => row.Id == message.Id && row.Status == seen && row.LastAttemptAt == seenAttempt)
             .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, OutboxStatus.Dispatching).SetProperty(row => row.LastAttemptAt, now), cancellationToken);
         if (claimed == 0)
         {
@@ -132,7 +144,7 @@ public sealed class OutboxDispatcher(
 
     private async Task DeliverAsync(OrderEntity order, OutboxMessageEntity message, CancellationToken cancellationToken)
     {
-        bool naive = demoMode.NaiveRetry && message.Attempts > 0;
+        bool naive = demoMode.NaiveRetry && (message.Attempts > 0 || message.Step != OutboxStep.None);
         if (naive)
         {
             ForgetProgress(order, message);

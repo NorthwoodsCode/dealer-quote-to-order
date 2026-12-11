@@ -890,7 +890,7 @@ export interface components {
             at: string;
             /** @enum {string} */
             direction: "api-to-erp";
-            /** @description MI program, or `oauth` for the token endpoint and `inspection` for the mock's own routes */
+            /** @description MI program, or `oauth` for the token endpoint, `chaos` for the mock's fault switch and `inspection` for its other routes */
             program: string;
             /** @description MI transaction, or the route name for non-MI calls */
             transaction: string;

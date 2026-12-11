@@ -117,6 +117,12 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
     /// </summary>
     public int? LoseResponseOfErpCall { get; set; }
 
+    /// <summary>
+    /// Cancelled when the next M3 call arrives, before the mock answers it, then cleared; it stands for a host that stops
+    /// in the middle of a dispatch.
+    /// </summary>
+    public CancellationTokenSource? CancelOnNextErpCall { get; set; }
+
     /// <summary>Starts the M3 call count at zero.</summary>
     public void ResetErpCalls() => Interlocked.Exchange(ref erpCalls, 0);
 

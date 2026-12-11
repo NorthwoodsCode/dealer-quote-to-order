@@ -54,8 +54,24 @@ public sealed class IntegrationLogHandler(IntegrationLog log, TimeProvider clock
             return response;
         }
 
-        await response.Content.LoadIntoBufferAsync(cancellationToken);
-        (string outcome, string? errorCode, string? detail) = ReadEnvelope(await response.Content.ReadAsStringAsync(cancellationToken));
+        string body;
+        try
+        {
+            await response.Content.LoadIntoBufferAsync(cancellationToken);
+            body = await response.Content.ReadAsStringAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            await WriteAsync(at, started, program, transaction, path, status, IntegrationOutcomes.Timeout, null, "The attempt was cancelled while the ERP answer was being read.");
+            throw;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException)
+        {
+            await WriteAsync(at, started, program, transaction, path, status, IntegrationOutcomes.Unavailable, null, exception.Message);
+            throw;
+        }
+
+        (string outcome, string? errorCode, string? detail) = ReadEnvelope(body);
         await WriteAsync(at, started, program, transaction, path, status, outcome, errorCode, detail);
         return response;
     }

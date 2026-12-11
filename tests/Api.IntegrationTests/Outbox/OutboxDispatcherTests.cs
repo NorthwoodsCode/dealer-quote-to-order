@@ -193,4 +193,35 @@ public sealed class OutboxDispatcherTests : IClassFixture<ApiFactory>
         outcome.ErpOrderNumber.ShouldBe(confirmed);
         (await erp.GetOrdersAsync()).Orders.Count(candidate => candidate.Cuor == order.WebOrderNumber).ShouldBe(1);
     }
+
+    [Fact]
+    public async Task A_dispatch_cancelled_by_a_stopping_host_releases_the_row_and_the_next_attempt_delivers_once()
+    {
+        factory.ErpDown = false;
+        await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
+        (int orderId, int outboxId) = await StoreAsync(scope, Line(1));
+        OutboxDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<OutboxDispatcher>();
+        using CancellationTokenSource stopping = new();
+        factory.CancelOnNextErpCall = stopping;
+
+        OperationCanceledException? cancelled = null;
+        try
+        {
+            await dispatcher.DispatchAsync(outboxId, stopping.Token);
+        }
+        catch (OperationCanceledException exception)
+        {
+            cancelled = exception;
+        }
+
+        cancelled.ShouldNotBeNull();
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        OutboxMessageEntity released = await db.Outbox.AsNoTracking().SingleAsync(m => m.Id == outboxId, Ct);
+        released.Status.ShouldBe(OutboxStatus.Pending);
+        DispatchOutcome outcome = await dispatcher.DispatchAsync(outboxId, Ct);
+        outcome.Status.ShouldBe(OrderStatus.Submitted);
+        OrderEntity order = await db.Orders.AsNoTracking().SingleAsync(o => o.Id == orderId, Ct);
+        using HttpClient erp = await factory.CreateErpClientAsync();
+        (await erp.GetOrdersAsync()).Orders.Count(candidate => candidate.Cuor == order.WebOrderNumber).ShouldBe(1);
+    }
 }

@@ -133,6 +133,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OAuthError"
+        "503":
+          description: The mock is switched `down` by its chaos settings; the token route is not a control route
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /M3/m3api-rest/v2/execute/{program}/{transaction}:
     get:
       tags: [execute]
@@ -292,6 +298,24 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "500":
+          description: Injected by the chaos `errorRate` before the program runs
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: The mock is switched `down` by its chaos settings
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "504":
+          description: Chaos `timeoutAfterCommit`: the Confirm was processed and the order exists, only the answer is lost
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /_orders:
     get:
       tags: [inspection]
@@ -308,6 +332,12 @@ paths:
                 $ref: "#/components/schemas/OrdersSnapshot"
         "401":
           description: Missing, unknown or expired bearer token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: The mock is switched `down` by its chaos settings
           content:
             application/problem+json:
               schema:
@@ -624,7 +654,7 @@ components:
           type: integer
           minimum: 0
           maximum: 60000
-          description: Delay added to every call, token endpoint included
+          description: Delay added to every call, token endpoint included, except the control routes `/health`, `/_chaos` and `/_reset`
         errorRate:
           type: number
           minimum: 0

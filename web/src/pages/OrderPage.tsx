@@ -122,8 +122,8 @@ export function OrderPage() {
   const { data, isLoading, error } = useGetOrderQuery(webOrderNumber, {
     pollingInterval: queued ? 1000 : 0,
   })
-  const stillQueued = data?.status === 'Queued'
-  if (data && queued !== stillQueued) setQueued(stillQueued)
+  const stillQueued = !error && (data === undefined || data.status === 'Queued')
+  if (queued !== stillQueued) setQueued(stillQueued)
   return (
     <>
       {isLoading && <p>Loading order…</p>}

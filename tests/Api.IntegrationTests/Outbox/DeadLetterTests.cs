@@ -1,6 +1,10 @@
 using System.Net;
+using DealerQuoteToOrder.Api.Data;
+using DealerQuoteToOrder.Api.Data.Entities;
 using DealerQuoteToOrder.Api.IntegrationTests.Infrastructure;
 using DealerQuoteToOrder.Api.IntegrationTests.MockErp;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DealerQuoteToOrder.Api.IntegrationTests.Outbox;
 
@@ -113,5 +117,25 @@ public sealed class DeadLetterTests(ApiFactory factory) : IClassFixture<ApiFacto
             cleanUp.StatusCode.ShouldBe(HttpStatusCode.OK);
             await buyer.WaitForOrderAsync(submitted.WebOrderNumber, "Submitted");
         }
+    }
+
+    [Fact]
+    public async Task A_row_a_dispatcher_holds_right_now_cannot_be_retried()
+    {
+        await using AsyncServiceScope scope = factory.Services.CreateAsyncScope();
+        (_, int outboxId, _) = await OutboxTestData.StoreAsync(scope, OutboxTestData.Line(1));
+        AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        OutboxMessageEntity held = await db.Outbox.SingleAsync(row => row.Id == outboxId, Ct);
+        held.Status = OutboxStatus.Dispatching;
+        held.LastAttemptAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(Ct);
+        using HttpClient ops = await factory.SignedInOpsAsync();
+
+        using HttpResponseMessage conflict = await ops.PostAsync(Retry(outboxId), content: null, Ct);
+
+        conflict.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await conflict.ReadProblemAsync()).Detail.ShouldNotBeNull().ShouldContain("right now");
+        held.Status = OutboxStatus.Done;
+        await db.SaveChangesAsync(Ct);
     }
 }

@@ -181,4 +181,41 @@ public sealed class ChaosTests(MockErpFactory factory) : IClassFixture<MockErpFa
         reset.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await client.GetChaosAsync()).ShouldBe(new ChaosDocument(0, 0d, false, false));
     }
+
+    [Fact]
+    public async Task Latency_spares_health_chaos_and_reset_and_delays_the_token_route()
+    {
+        using HttpClient client = await FreshClientAsync();
+        await client.SetChaosAsync(new { latencyMs = 1500 });
+
+        Stopwatch clock = Stopwatch.StartNew();
+        using HttpResponseMessage health = await client.GetAsync(new Uri("/health", UriKind.Relative), Ct);
+        ChaosDocument chaos = await client.GetChaosAsync();
+        using HttpResponseMessage reset = await client.PostResetAsync();
+        long controlMs = clock.ElapsedMilliseconds;
+        await client.SetChaosAsync(new { latencyMs = 1500 });
+        clock.Restart();
+        using HttpResponseMessage token = await factory.CreateClient().PostAsync(new Uri("/oauth/token", UriKind.Relative), new FormUrlEncodedContent(new Dictionary<string, string>()), Ct);
+        long tokenMs = clock.ElapsedMilliseconds;
+        await client.SetChaosAsync(new { latencyMs = 0 });
+
+        health.StatusCode.ShouldBe(HttpStatusCode.OK);
+        chaos.LatencyMs.ShouldBe(1500);
+        reset.StatusCode.ShouldBe(HttpStatusCode.OK);
+        controlMs.ShouldBeLessThan(1000);
+        tokenMs.ShouldBeGreaterThanOrEqualTo(1400);
+    }
+
+    [Fact]
+    public async Task Timeout_after_commit_is_not_consumed_by_a_Confirm_that_fails()
+    {
+        using HttpClient client = await FreshClientAsync();
+        await client.SetChaosAsync(new { timeoutAfterCommit = true });
+
+        using HttpResponseMessage failed = await client.SendExecuteAsync("OIS100MI", "Confirm", ("ORNO", "B999999"));
+
+        failed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await failed.ReadAsync<ExecuteEnvelopeDocument>()).NrOfFailedTransactions.ShouldBe(1);
+        (await client.GetChaosAsync()).TimeoutAfterCommit.ShouldBeTrue();
+    }
 }
