@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Api/DealerQuoteToOrder.Api.csproj" />
     <ProjectReference Include="../../src/MockErp/DealerQuoteToOrder.MockErp.csproj" />
+    <ProjectReference Include="../../src/McpServer/DealerQuoteToOrder.McpServer.csproj" />
   </ItemGroup>
 
   <ItemGroup>
