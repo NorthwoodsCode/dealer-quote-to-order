@@ -2,6 +2,7 @@ import { createBrowserRouter, createMemoryRouter, type RouteObject } from 'react
 import { Layout } from './Layout'
 import { CatalogPage, demoClass as catalogClass } from '../pages/CatalogPage'
 import { ProductPage, demoClass as productClass } from '../pages/ProductPage'
+import { CartPage, demoClass as cartClass } from '../pages/CartPage'
 import { ConfiguratorPage, demoClass as configuratorClass } from '../pages/ConfiguratorPage'
 import { demoClass as homeClass, HomePage } from '../pages/HomePage'
 import { demoClass as notFoundClass, NotFoundPage } from '../pages/NotFoundPage'
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
         element: <ConfiguratorPage />,
         handle: { demoClass: configuratorClass },
       },
+      { path: '/cart', element: <CartPage />, handle: { demoClass: cartClass } },
       { path: '/sign-in', element: <SignInPage />, handle: { demoClass: signInClass } },
       { path: '*', element: <NotFoundPage />, handle: { demoClass: notFoundClass } },
     ],

@@ -1,7 +1,12 @@
 import { Link, NavLink, Outlet, useMatches } from 'react-router'
-import { useDeleteSessionMutation, useGetCurrentSessionQuery } from '../api/storefrontApi'
+import {
+  useDeleteSessionMutation,
+  useGetCurrentCartQuery,
+  useGetCurrentSessionQuery,
+} from '../api/storefrontApi'
 import type { DemoClass } from './demoClass'
 import { DemoClassLabel } from './DemoClassLabel'
+import { useBuyer } from '../lib/useBuyer'
 import styles from './Layout.module.css'
 
 function useMatchedDemoClass(): DemoClass {
@@ -38,6 +43,22 @@ function SessionArea() {
   )
 }
 
+function CartLink() {
+  const { signedIn } = useBuyer()
+  const { data: cart } = useGetCurrentCartQuery(undefined, { skip: !signedIn })
+  const count = cart?.lines.length ?? 0
+  return (
+    <NavLink to="/cart">
+      Cart
+      {count > 0 && (
+        <span className={styles.count} aria-label={`${count} lines in cart`}>
+          {count}
+        </span>
+      )}
+    </NavLink>
+  )
+}
+
 export function Layout() {
   const demoClass = useMatchedDemoClass()
   return (
@@ -53,6 +74,10 @@ export function Layout() {
           <NavLink to="/" end>
             Home
           </NavLink>
+          <NavLink to="/products">Products</NavLink>
+          <NavLink to="/configure/entry-door">Configure a door</NavLink>
+          <CartLink />
+          <NavLink to="/orders">Orders</NavLink>
           <NavLink to="/sign-in">Sign in</NavLink>
         </nav>
         <SessionArea />

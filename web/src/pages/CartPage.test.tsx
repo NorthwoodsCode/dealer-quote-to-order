@@ -1,0 +1,148 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { cartLine, cartWith, signedInRoutes } from '../test/fixtures'
+import { json, renderApp, stubFetch } from '../test/renderApp'
+
+const configuredLine = {
+  id: '33333333-3333-4333-8333-333333333333',
+  productId: 'ENTRY-DOOR-SYS',
+  productName: 'Entry Door System',
+  uom: 'EA',
+  qty: 1,
+  configuration: {
+    model: 'entry-door',
+    selections: { material: 'steel' },
+    derived: { unitLabel: '36 x 80 steel, right-hand inswing' },
+    adderTotal: 25,
+    leadTimeDays: 10,
+  },
+}
+
+describe('CartPage', () => {
+  it('shows an empty cart message', async () => {
+    stubFetch({ ...signedInRoutes, 'GET /api/v1/carts/current': () => json(cartWith([])) })
+    renderApp('/cart')
+    expect(await screen.findByText(/Your cart is empty/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse products' })).toHaveAttribute(
+      'href',
+      '/products',
+    )
+  })
+
+  it('renders lines, configured details and the subtotal', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine, configuredLine])),
+    })
+    renderApp('/cart')
+    expect(await screen.findByText('Pine trim 1x4')).toBeInTheDocument()
+    expect(screen.getByText('Subtotal: $10.00')).toBeInTheDocument()
+    expect(screen.getByText('36 x 80 steel, right-hand inswing')).toBeInTheDocument()
+    expect(screen.getByText('Lead time 10 days')).toBeInTheDocument()
+    expect(screen.getAllByText('price unavailable')).toHaveLength(2)
+    expect(screen.getByText('Some customers require a job name')).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Pine Ridge Yard' })).toBeInTheDocument()
+  })
+
+  it('updates a quantity with PATCH and removes a line with DELETE', async () => {
+    let patch: unknown
+    let deleted = false
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine])),
+      [`PATCH /api/v1/carts/current/cartlines/${cartLine.id}`]: async (request) => {
+        patch = await request.json()
+        return json({ ...cartLine, qty: 5 })
+      },
+      [`DELETE /api/v1/carts/current/cartlines/${cartLine.id}`]: () => {
+        deleted = true
+        return new Response(null, { status: 204 })
+      },
+    })
+    renderApp('/cart')
+    const user = userEvent.setup()
+    const qty = await screen.findByLabelText('Quantity for Pine trim 1x4')
+    await user.clear(qty)
+    await user.type(qty, '5')
+    await user.click(screen.getByRole('button', { name: 'Update' }))
+    await waitFor(() => expect(patch).toEqual({ qty: 5 }))
+    await user.click(screen.getByRole('button', { name: 'Remove Pine trim 1x4' }))
+    await waitFor(() => expect(deleted).toBe(true))
+  })
+
+  it('submits with an Idempotency-Key and goes to the order on 202', async () => {
+    let body: unknown
+    let key: string | null = null
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine])),
+      'POST /api/v1/orders': async (request) => {
+        body = await request.json()
+        key = request.headers.get('Idempotency-Key')
+        return json({ webOrderNumber: 'W-000123', status: 'Submitted' }, 202)
+      },
+      'GET /api/v1/orders/W-000123': () => new Response('{}', { status: 500 }),
+    })
+    const { router } = renderApp('/cart')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('PO number'), 'PO-77')
+    await user.type(screen.getByLabelText('Job name (optional)'), 'Lake house')
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/orders/W-000123'))
+    expect(body).toEqual({ poNumber: 'PO-77', jobName: 'Lake house', shipToId: 'S-1' })
+    expect(key).toMatch(/^[0-9a-f-]{36}$/)
+  })
+
+  it('shows field errors from a 400 and sends a new key on the next attempt', async () => {
+    const keys: (string | null)[] = []
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine])),
+      'POST /api/v1/orders': (request) => {
+        keys.push(request.headers.get('Idempotency-Key'))
+        return json(
+          {
+            title: 'One or more fields are invalid',
+            status: 400,
+            traceId: 't',
+            errors: { jobName: ['This customer requires a job name.'] },
+          },
+          400,
+          'application/problem+json',
+        )
+      },
+    })
+    renderApp('/cart')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('PO number'), 'PO-1')
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    expect(await screen.findByText('This customer requires a job name.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('One or more fields are invalid')
+    expect(screen.getByLabelText('Job name (optional)')).toHaveAttribute('aria-invalid', 'true')
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    await waitFor(() => expect(keys).toHaveLength(2))
+    expect(keys[0]).not.toBe(keys[1])
+  })
+
+  it('reuses the key when the network failed', async () => {
+    const keys: (string | null)[] = []
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine])),
+      'POST /api/v1/orders': (request) => {
+        keys.push(request.headers.get('Idempotency-Key'))
+        throw new TypeError('Failed to fetch')
+      },
+    })
+    renderApp('/cart')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('PO number'), 'PO-1')
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    await waitFor(() => expect(keys).toHaveLength(1))
+    await screen.findByRole('alert')
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    await waitFor(() => expect(keys).toHaveLength(2))
+    expect(keys[0]).toBe(keys[1])
+  })
+})

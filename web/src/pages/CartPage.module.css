@@ -1,0 +1,54 @@
+.form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 28rem;
+  margin-top: 1.5rem;
+  padding: 0.5rem 1rem 1rem;
+  background: #fff;
+  border: 1px solid #ccd3cd;
+  border-radius: 6px;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.field p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.field input[aria-invalid='true'] {
+  outline: 2px solid #b3261e;
+}
+
+.subtotal {
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.selections {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.1rem 0.75rem;
+  margin: 0.25rem 0;
+  font-size: 0.85rem;
+}
+
+.selections div {
+  display: contents;
+}
+
+.selections dd {
+  margin: 0;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

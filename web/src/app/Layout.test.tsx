@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { json, renderApp, signedOut, stubFetch } from '../test/renderApp'
 
@@ -39,5 +39,38 @@ describe('Layout', () => {
     screen.getByRole('button', { name: 'Sign out' }).click()
     expect(await screen.findByRole('link', { name: 'Sign in as…' })).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalled()
+  })
+})
+
+describe('Layout navigation', () => {
+  it('links the storefront pages and shows the cart line count when signed in', async () => {
+    stubFetch({
+      'GET /api/v1/sessions/current': () =>
+        json({
+          user: { email: 'b@example.test', displayName: 'Pat Buyer', role: 'buyer' },
+          customer: { id: 'c1', name: 'Pine Ridge Builders' },
+        }),
+      'GET /api/v1/carts/current': () =>
+        json({
+          id: 'cart-1',
+          customerId: 'c1',
+          shipToId: 's1',
+          currency: 'USD',
+          updatedAt: '2026-12-01T12:00:00Z',
+          lines: [
+            { id: 'l1', productId: 'A', productName: 'A', uom: 'EA', qty: 1 },
+            { id: 'l2', productId: 'B', productName: 'B', uom: 'EA', qty: 1 },
+          ],
+        }),
+    })
+    renderApp('/no-such-page')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Products' })).toHaveAttribute('href', '/products')
+    expect(within(nav).getByRole('link', { name: 'Configure a door' })).toHaveAttribute(
+      'href',
+      '/configure/entry-door',
+    )
+    expect(within(nav).getByRole('link', { name: 'Orders' })).toHaveAttribute('href', '/orders')
+    expect(await within(nav).findByLabelText('2 lines in cart')).toHaveTextContent('2')
   })
 })

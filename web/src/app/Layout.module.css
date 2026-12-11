@@ -36,12 +36,25 @@
 
 .nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
 }
 
 .nav a[aria-current='page'] {
   font-weight: 700;
   text-decoration: underline;
+}
+
+.count {
+  display: inline-block;
+  min-width: 1.2rem;
+  margin-left: 0.3rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: #ffd166;
+  color: #3b2f00;
+  font-size: 0.8rem;
+  text-align: center;
 }
 
 .session {
