@@ -3,6 +3,69 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## M2: Integration hardening and ops console (2026-12-11, branch `m2-hardening`)
+
+Added
+
+- Contracts: storefront v0.4.0 (`POST /orders` answers 202 `Queued`; ops routes for the
+  integration log, the outbox and its retry, chaos, demo mode and the ERP orders snapshot; the
+  reset description covers the log, chaos, demo mode, breaker and cache warm-up) and mockerp
+  v0.3.0 (`/_chaos`, `/_reset` clears chaos, the `CUOR` line reference on `AddBatchLine` and
+  `LstBatchLine`, `MockConfirmedOrno` on `GetBatchHead`, `MockLstBatchHeadByRef`).
+- Api: two named ERP clients, `erp-read` (350 ms per attempt, 800 ms total, two jittered
+  retries, circuit breaker with manual control) and `erp-write` (3 s per attempt, 10 s total, no
+  retry); an integration log with one row per HTTP attempt (program, transaction, outcome, error
+  code, duration, trace id, span id, web order number); price and availability caches keyed by
+  customer, ship-to, warehouse, product, unit, currency and quantity with a 30 s TTL that answers
+  `source: cache`; a background outbox dispatcher with backoff, max attempts, dead-letter and a
+  wake-up; resumable dispatch that records every step and the batch number, looks the web order
+  up at the ERP before creating anything, adopts batch and lines by reference and reads the batch
+  status before repeating Confirm; pre-fix mode (`Demo:NaiveRetry`); the ops routes; reset also
+  clears the log, chaos and demo mode, closes the breaker and warms the caches.
+- MockErp: chaos controls (latency, error rate, down, one-shot `timeoutAfterCommit` that commits
+  the Confirm and answers 504), `MockLstBatchHeadByRef`, line references, confirmed order number
+  on the batch head.
+- Web: the ops console at `/ops` (integration log with filters, outbox with retry and a
+  dead-letter filter, ERP orders, chaos controls, pre-fix mode, reset); price provenance labels
+  ("Price as of HH:MM, confirmed at checkout.", "(cached)", "Live price"); the cart's stale-price
+  line; the order page polls while `Queued` and explains a dead letter; a W3C `traceparent` on
+  every request and the trace id in every error alert.
+- Tests: 89 new .NET tests (514 in all), 22 new Vitest tests (136), two new Playwright flows (16):
+  the correlation id through the ops console and the ERP-down queue.
+- Docs: ADR-0007 resumable dispatch, RCA-001, the runbook, M2 decisions and gaps, walkthrough M2,
+  README status and label rows, Mock-prefixed names in the platform notes, status lines on
+  ADR-0002 and ADR-0004.
+
+Changed
+
+- `POST /orders` no longer waits for the ERP: it answers 202 with status `Queued` and the
+  dispatcher delivers in the background; the same `Idempotency-Key` still answers the same order.
+- Outbox rows carry `Step`, `ErpBatchNumber`, `NextAttemptAt` and `TraceId`; price cache rows
+  carry ship-to, warehouse and currency (the migration deletes the old rows); SQLite runs in WAL
+  mode.
+- Dispatcher calls run under the trace id of the browser request that placed the order.
+
+Gate
+
+- [x] Chaos latency 3000 ms: the product page renders in under 1.2 s with a stale or cached price
+      and the label; no unhandled error. `Pricing/ResiliencePipelineTests` (pricing and
+      availability answer from the cache as `stale` in under 1200 ms; a second read within the
+      TTL answers `cache` with no ERP request); `PriceProvenance.test.tsx` and
+      `ProductPage.test.tsx` for the label.
+- [x] ERP down: submit returns 202 Queued; after the ERP returns the order reaches Submitted
+      exactly once (the mock holds one order). `Outbox/BackgroundDispatchTests.G2_...`; in the
+      browser `tests/e2e/specs/gate-erp-down.spec.ts`.
+- [x] `timeoutAfterCommit` with retries: exactly one ERP order; with pre-fix mode on, two.
+      `Outbox/TimeoutAfterCommitTests.G3_With_the_Confirm_response_lost_...` and
+      `G3_RCA_001_reproduction_with_pre_fix_mode_...`.
+- [x] Dead-letter after max attempts; Retry succeeds once chaos is cleared.
+      `Outbox/DeadLetterTests.G4_...`.
+- [x] A dispatcher restart between any two steps resumes without a second batch.
+      `Outbox/ResumeAtEveryStepTests.G5_...` stops after each of the five ERP calls and loses each
+      of the five responses; one batch, one order, both lines every time.
+- [x] Every integration log row carries the correlation id visible in the browser.
+      `Ops/IntegrationLogTests.G6_...`; in the browser `tests/e2e/specs/gate-correlation.spec.ts`.
+
 ## M1P: Public preview (2026-12-11, branch `m1p-preview`, published from `main`)
 
 Added

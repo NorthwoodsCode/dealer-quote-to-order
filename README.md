@@ -4,7 +4,7 @@
 
 A small, runnable proof of concept of one slice of a B2B building-materials dealer platform: **configure → quote → order → ERP**, plus an EDI lane and an AI-agent lane that share the same order pipeline. Runs offline on one laptop with one command.
 
-Status: Milestones 0, 1 and 1P complete; the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order that the Api pushes to the ERP mock through the handler chain and the outbox. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
+Status: Milestones 0, 1, 1P and 2 complete; the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order. The Api queues the order and a background dispatcher delivers it to the ERP mock in recorded steps, so a retry after a lost response never creates a second ERP order; every ERP read has a time budget, a circuit breaker and a short cache whose fallback is labelled on the page; the ops console at `/ops` shows the integration log by trace id, the outbox with retry, the ERP's orders and the chaos controls that inject latency, errors, an outage or a lost Confirm into the mock. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
 
 ## Quick start (Linux)
 
@@ -46,15 +46,16 @@ npm --prefix web run preview:serve   # http://localhost:4173/dealer-quote-to-ord
 The published preview is at <https://northwoodscode.github.io/dealer-quote-to-order/> (GitHub Pages, deployed
 from `main` by `.github/workflows/pages.yml`; `docs/preview-qr.svg` encodes the same URL for a
 phone). The full version is the three-service stack started by `./dev.sh`. In preview, the sign-in picker, the prices and availability, and
-order submission (numbers `P-000001` and up) are **Simulated** and labelled so; the screens that
-only describe the full system are listed on the in-app "What is real" page.
+order submission (numbers `P-000001` and up) are **Simulated** and labelled so; the ops console
+needs the full version and says so; the screens that only describe the full system are listed on
+the in-app "What is real" page.
 
 ## Real, simulated, concept
 
 | Class | Meaning | In this repo |
 |---|---|---|
-| Real | Code in this repository does the work | Seed model and validation, demo sign-in with cookie sessions and anti-forgery, transactional reset, problem details with trace ids, the storefront shell (M0) |
-| Simulated | Stand-in for a system this project does not own | ERP (`src/MockErp`: OAuth token endpoint in M0, order interface from M1), trading partner, hosted model; in preview mode also the sign-in picker, prices, availability and order submission |
+| Real | Code in this repository does the work | Seed model and validation, demo sign-in with cookie sessions and anti-forgery, transactional reset, problem details with trace ids, the storefront shell (M0); catalog, configurator rules, pricing, cart, order handler chain (M1); ERP client budgets, retry and circuit breaker, price and availability cache with labelled fallback, transactional outbox with a resumable background dispatcher, integration log keyed by the browser's trace id, ops console (M2) |
+| Simulated | Stand-in for a system this project does not own | ERP (`src/MockErp`: OAuth token endpoint in M0, order interface from M1, chaos faults and batch lookup from M2), trading partner, hosted model; in preview mode also the sign-in picker, prices, availability, order submission and the ops console (a sentence saying it needs the full version) |
 | Concept | Static mock-up of an idea that is not built | None yet |
 
 ## AI-assistance note

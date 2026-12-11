@@ -3,7 +3,7 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
-## After M2 (backend)
+## After M2
 
 - **The ERP token fetch is outside the 800 ms read budget.** The token client has its own 5 s
   timeout; a cold or expired token with a slow ERP makes the first read slow. Warm tokens are the
@@ -16,6 +16,17 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   cold start and costs a few seconds per reset.
 - **Two Api hosts on one database both dispatch.** Rows are claimed atomically so nothing is sent
   twice, but a second host races the first for work; the tests pause one.
+- **The browser suite proves two of the six gate items.** `gate-erp-down.spec.ts` (ERP down,
+  Queued, delivered once) and `gate-correlation.spec.ts` (the trace id on every log row, found in
+  the ops console). Latency, the lost Confirm in both modes, dead-letter with retry and the
+  restart at every step are proven at Api level only; the walkthrough's "Try it" shows them by
+  hand.
+- **The mock does not record the trace id it receives.** The correlation gate is asserted on the
+  Api's integration log; `HttpClient` propagates `traceparent` to the mock by default, and nothing
+  reads it there.
+- **The ops console shows a 409 alert when a Retry races the dispatcher.** The Retry button is
+  hidden on `Done` rows, but a list fetched up to two seconds earlier can still show it on a row
+  that has since been delivered or claimed; the alert explains and the next poll removes the button.
 
 ## After M1P
 
@@ -71,13 +82,14 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   awaiting Brandon's approval.
 - **Dealer-scoped bearer tokens are not issued.** Only the admin token exists. Dealer tokens
   (HMAC-derived from the admin token, one per customer) arrive with the MCP server in M4.
-- **No page-level simulated or concept screens exist yet.** M1 tags ERP-sourced widgets
-  "ERP: simulated"; the first whole-page "Simulated" surface (the preview backend) is M1P and the
-  concept ribbons arrive with the ops console.
-- **`GET /health` 503 path is untested.** It needs a database failure injected into the test host;
-  M2 adds the resilience tests that make this cheap.
-- **`docs/ARCHITECTURE.md`, `RUNBOOK.md`, `SECURITY.md`, `AGENT_SAFETY.md`, `AZURE_MAPPING.md`,
-  `DEMO_SCRIPT.md` and `RCA-001.md`** are written by the milestones that produce their content.
+- **No Concept screen exists yet.** M1 tags ERP-sourced widgets "ERP: simulated"; the first
+  whole-page "Simulated" surface (the preview backend) is M1P; M2's ops console is Real in the
+  full version and a one-paragraph Simulated screen in the preview.
+- **`GET /health` 503 path is untested.** It needs a database failure injected into the test host,
+  which no milestone has needed yet.
+- **`docs/ARCHITECTURE.md`, `SECURITY.md`, `AGENT_SAFETY.md`, `AZURE_MAPPING.md` and
+  `DEMO_SCRIPT.md`** are written by the milestones that produce their content (`RUNBOOK.md` and
+  `RCA-001-duplicate-order-on-retry.md` arrived with M2).
 - **`dev.sh` Ctrl+C handling is only verifiable from a terminal or a launcher that leaves SIGINT
   at its default.** A background job started from a non-interactive shell ignores SIGINT by
   design; SIGTERM cleanup and SIGINT through a Python launcher were both verified.

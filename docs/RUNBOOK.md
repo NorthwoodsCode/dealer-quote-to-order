@@ -1,6 +1,6 @@
 # Runbook
 
-Ops routes need the admin session; the ops console reads the same ones.
+Ops routes need the ops user's session or the admin bearer token; the ops console calls the same routes.
 
 ## ERP slow
 

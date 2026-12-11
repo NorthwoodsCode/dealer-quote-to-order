@@ -55,7 +55,7 @@ What the pages do not say, and how the mock fills the gap:
   `MockInventoryMI`; transactions `MockGetPrice` and `MockGetAvailability`; output fields
   `MockBatchOrno`, `MockListPrice`, `MockAvailableQty`, `MockConfirmedOrno` (on `GetBatchHead`); the
   transaction `MockLstBatchHeadByRef` (M2, lists batches by `CUOR`); and the mock-only routes `/_chaos`
-  (GET and PUT) and `/_reset`. `CUOR` on `AddBatchLine` is an input the public pages list and is used
+  (GET and POST) and `/_reset`. `CUOR` on `AddBatchLine` is an input the public pages list and is used
   as the line reference the dispatcher matches on resume. The
   program index does list availability and price transactions ("Calculate ATP for given item",
   "Retrieve warehouse balance for given item", price updates), but their transaction names were not
