@@ -3,6 +3,35 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## M1P: Public preview (in progress, branch `m1p-preview`)
+
+Added
+
+- Preview mode: the storefront built to run entirely in the browser (`VITE_BACKEND=local`) behind
+  a backend seam, with a hash router, a hand-written service worker for offline use, and a banner,
+  footer and what-is-real page that label everything simulated.
+- `Domain.Wasm`: the Domain rules compiled to WebAssembly, called through two JSON exports;
+  twenty shared configurations compared between the Api, the Domain and the built preview.
+- Storefront contract v0.3.0: the `simulated` price source.
+- `scripts/build-preview.sh`, `./test.sh --e2e-preview`, the Playwright preview suite in
+  `tests/e2e/preview`, a `preview` CI job and the `pages.yml` deploy workflow.
+- Docs: ADR-0005, `PREVIEW_MODE.md`, M1P decisions and gaps, walkthrough M1P (draft), README
+  preview section.
+
+Gate
+
+- [ ] A phone-sized browser can complete sign in, configure, add to cart and submit against the
+      published preview URL, with no request to another origin.
+- [ ] The catalog, a product page and the cart never load the WebAssembly runtime.
+- [ ] Reloading a nested order URL renders the order.
+- [ ] The banner and Simulated labels are present on the pages that need them, and nothing
+      claims a live ERP.
+- [ ] After one online visit, the shell renders offline.
+- [ ] The twenty shared configurations give identical results in the Api, the Domain and the
+      browser.
+- [ ] The Pages workflow deploys from `main` and the URL, build size and Lighthouse scores are
+      recorded in the walkthrough.
+
 ## M1: Spine (2026-12-10, branch `m1-spine`)
 
 Added

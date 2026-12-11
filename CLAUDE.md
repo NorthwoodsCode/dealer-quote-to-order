@@ -117,6 +117,9 @@ dotnet build DealerQuoteToOrder.slnx
 dotnet test DealerQuoteToOrder.slnx
 dotnet ef migrations add <Name> --project src/Api --startup-project src/Api -o Data/Migrations
 npm --prefix web run dev | lint | typecheck | test | build | generate:api
+scripts/build-preview.sh    publish Domain.Wasm and build the browser-only preview into web/dist
+./test.sh --e2e-preview     typecheck and run the Playwright preview suite against web/dist (build first)
+npm --prefix web run build:preview | preview:serve
 ```
 
 Toolchain: the scripts never rely on the interactive shell profile. They load
