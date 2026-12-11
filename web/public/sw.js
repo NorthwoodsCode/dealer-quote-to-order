@@ -7,6 +7,10 @@ const CACHE_PREFIX = 'ndsp-preview-'
 const CACHE = CACHE_PREFIX + VERSION
 const SCOPE = self.registration.scope
 const INDEX = new URL('index.html', SCOPE).href
+// Dev servers answer with `Vary: Origin`, and a module-script request carries an Origin header
+// that the precache requests did not, so a header-aware match misses offline. Same-origin static
+// files never differ by request header here, so matching ignores Vary.
+const MATCH = { ignoreVary: true }
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -34,7 +38,7 @@ self.addEventListener('activate', (event) => {
 
 async function answer(request) {
   const cache = await caches.open(CACHE)
-  const cached = await cache.match(request)
+  const cached = await cache.match(request, MATCH)
   if (cached) return cached
   try {
     const response = await fetch(request)
@@ -43,7 +47,7 @@ async function answer(request) {
     return response
   } catch (error) {
     if (request.mode === 'navigate') {
-      const shell = await cache.match(INDEX)
+      const shell = await cache.match(INDEX, MATCH)
       if (shell) return shell
     }
     throw error
