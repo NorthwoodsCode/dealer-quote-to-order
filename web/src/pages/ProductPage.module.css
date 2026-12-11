@@ -1,0 +1,22 @@
+.attributes {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.attributes div {
+  display: contents;
+}
+
+.attributes dt {
+  font-weight: 600;
+}
+
+.attributes dd {
+  margin: 0;
+}
+
+.price {
+  font-size: 1.25rem;
+  font-weight: 700;
+}

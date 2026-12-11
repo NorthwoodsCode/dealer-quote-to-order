@@ -1,0 +1,73 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.product {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem 1rem;
+  background: #fff;
+  border: 1px solid #ccd3cd;
+  border-radius: 6px;
+}
+
+.product h2 {
+  margin: 0.25rem 0 0;
+  font-size: 1.1rem;
+}
+
+.product p {
+  margin: 0.25rem 0;
+}
+
+.attributes {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.attributes div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.attributes dt {
+  font-weight: 600;
+}
+
+.attributes dd {
+  margin: 0;
+}
+
+.price {
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.chip {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #1f3d2b;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.chip[aria-pressed='true'] {
+  background: #1f3d2b;
+  color: #fff;
+}
+
+@media (max-width: 768px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

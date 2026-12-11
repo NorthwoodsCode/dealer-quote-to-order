@@ -1,0 +1,73 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.table th,
+.table td {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #ccd3cd;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table .num {
+  text-align: right;
+}
+
+.card {
+  padding: 0.5rem 1rem 1rem;
+  background: #fff;
+  border: 1px solid #ccd3cd;
+  border-radius: 6px;
+}
+
+.linkButton {
+  display: inline-block;
+  padding: 0.35rem 0.8rem;
+  border-radius: 4px;
+  background: #1f3d2b;
+  color: #fff;
+  text-decoration: none;
+}
+
+.primary {
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 4px;
+  background: #1f3d2b;
+  color: #fff;
+}
+
+.primary:disabled {
+  background: #6b786f;
+  cursor: not-allowed;
+}
+
+.error {
+  color: #8f1d1d;
+}
+
+.muted {
+  color: #4a554d;
+}
+
+.struck {
+  text-decoration: line-through;
+  color: #4a554d;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+@media (max-width: 768px) {
+  .table {
+    display: block;
+    overflow-x: auto;
+  }
+}

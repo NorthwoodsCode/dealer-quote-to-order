@@ -8,6 +8,37 @@ export type SessionOption = components['schemas']['SessionOption']
 export type Session = components['schemas']['Session']
 export type CreateSessionRequest = components['schemas']['CreateSessionRequest']
 export type Problem = components['schemas']['Problem']
+export type Product = components['schemas']['Product']
+export type ProductPage = components['schemas']['ProductPage']
+export type ProductCategory = components['schemas']['ProductCategory']
+export type UnitOfMeasure = components['schemas']['UnitOfMeasure']
+export type PricingLine = components['schemas']['PricingLine']
+export type PricingRequest = components['schemas']['PricingRequest']
+export type PriceResult = components['schemas']['PriceResult']
+export type PricingResponse = components['schemas']['PricingResponse']
+export type InventoryResult = components['schemas']['InventoryResult']
+export type InventoryResponse = components['schemas']['InventoryResponse']
+export type ConfiguratorSchema = components['schemas']['ConfiguratorSchema']
+export type OptionDefinition = components['schemas']['OptionDefinition']
+export type ConfigurationResult = components['schemas']['ConfigurationResult']
+export type Violation = components['schemas']['Violation']
+export type ConfiguredPrice = components['schemas']['ConfiguredPrice']
+export type LineConfiguration = components['schemas']['LineConfiguration']
+export type Cart = components['schemas']['Cart']
+export type CartLine = components['schemas']['CartLine']
+export type AddCartLineRequest = components['schemas']['AddCartLineRequest']
+export type SubmitOrderRequest = components['schemas']['SubmitOrderRequest']
+export type OrderSubmitted = components['schemas']['OrderSubmitted']
+export type OrderSummary = components['schemas']['OrderSummary']
+export type OrderStatus = components['schemas']['OrderStatus']
+export type Order = components['schemas']['Order']
+
+export interface ProductSearch {
+  q?: string
+  category?: ProductCategory
+  page?: number
+  pageSize?: number
+}
 
 const baseQuery = fetchBaseQuery({
   baseUrl: '/',
@@ -22,7 +53,7 @@ const baseQuery = fetchBaseQuery({
 export const storefrontApi = createApi({
   reducerPath: 'storefrontApi',
   baseQuery,
-  tagTypes: ['Session'],
+  tagTypes: ['Session', 'Cart', 'Orders'],
   endpoints: (build) => ({
     getHealth: build.query<Health, void>({ query: () => 'health' }),
     getSettings: build.query<Settings, void>({ query: () => 'api/v1/settings' }),
@@ -46,7 +77,85 @@ export const storefrontApi = createApi({
     }),
     deleteSession: build.mutation<void, void>({
       query: () => ({ url: 'api/v1/sessions/current', method: 'DELETE' }),
-      invalidatesTags: ['Session'],
+      invalidatesTags: ['Session', 'Cart', 'Orders'],
+    }),
+    listProducts: build.query<ProductPage, ProductSearch>({
+      query: ({ q, category, page, pageSize }) => ({
+        url: 'api/v1/products',
+        params: { q: q || undefined, category, page, pageSize },
+      }),
+    }),
+    getProduct: build.query<Product, string>({
+      query: (id) => `api/v1/products/${encodeURIComponent(id)}`,
+    }),
+    // Prices depend on who is signed in, so they refetch when the session changes.
+    getRealTimePricing: build.query<PricingResponse, PricingRequest>({
+      query: (body) => ({ url: 'api/v1/realtimepricing', method: 'POST', body }),
+      providesTags: ['Session'],
+    }),
+    getRealTimeInventory: build.query<InventoryResponse, string[]>({
+      query: (productIds) => ({
+        url: 'api/v1/realtimeinventory',
+        method: 'POST',
+        body: { productIds },
+      }),
+    }),
+    getConfiguratorSchema: build.query<ConfiguratorSchema, string>({
+      query: (model) => `api/v1/configurator/${encodeURIComponent(model)}/schema`,
+    }),
+    validateConfiguration: build.query<
+      ConfigurationResult,
+      { model: string; selections: Record<string, string> }
+    >({
+      query: ({ model, selections }) => ({
+        url: `api/v1/configurator/${encodeURIComponent(model)}/validate`,
+        method: 'POST',
+        body: { selections },
+      }),
+      providesTags: ['Session'],
+    }),
+    getCurrentCart: build.query<Cart, void>({
+      query: () => 'api/v1/carts/current',
+      providesTags: ['Cart'],
+    }),
+    addCartLine: build.mutation<CartLine, AddCartLineRequest>({
+      query: (body) => ({ url: 'api/v1/carts/current/cartlines', method: 'POST', body }),
+      invalidatesTags: ['Cart'],
+    }),
+    updateCartLine: build.mutation<CartLine, { id: string; qty: number }>({
+      query: ({ id, qty }) => ({
+        url: `api/v1/carts/current/cartlines/${encodeURIComponent(id)}`,
+        method: 'PATCH',
+        body: { qty },
+      }),
+      invalidatesTags: ['Cart'],
+    }),
+    removeCartLine: build.mutation<void, string>({
+      query: (id) => ({
+        url: `api/v1/carts/current/cartlines/${encodeURIComponent(id)}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Cart'],
+    }),
+    submitOrder: build.mutation<
+      OrderSubmitted,
+      { body: SubmitOrderRequest; idempotencyKey: string }
+    >({
+      query: ({ body, idempotencyKey }) => ({
+        url: 'api/v1/orders',
+        method: 'POST',
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+      invalidatesTags: ['Cart', 'Orders'],
+    }),
+    listOrders: build.query<OrderSummary[], void>({
+      query: () => 'api/v1/orders',
+      providesTags: ['Orders'],
+    }),
+    getOrder: build.query<Order, string>({
+      query: (webOrderNumber) => `api/v1/orders/${encodeURIComponent(webOrderNumber)}`,
+      providesTags: ['Orders'],
     }),
   }),
 })
@@ -58,7 +167,36 @@ export const {
   useGetCurrentSessionQuery,
   useCreateSessionMutation,
   useDeleteSessionMutation,
+  useListProductsQuery,
+  useGetProductQuery,
+  useGetRealTimePricingQuery,
+  useGetRealTimeInventoryQuery,
+  useGetConfiguratorSchemaQuery,
+  useValidateConfigurationQuery,
+  useGetCurrentCartQuery,
+  useAddCartLineMutation,
+  useUpdateCartLineMutation,
+  useRemoveCartLineMutation,
+  useSubmitOrderMutation,
+  useListOrdersQuery,
+  useGetOrderQuery,
 } = storefrontApi
+
+/** The problem body of a failed request, when the Api answered with one. */
+export function problemOf(error: unknown): Partial<Problem> | undefined {
+  if (typeof error === 'object' && error !== null && 'data' in error) {
+    const data = (error as { data?: unknown }).data
+    if (typeof data === 'object' && data !== null) return data as Partial<Problem>
+  }
+  return undefined
+}
+
+/** True when no response arrived at all (offline, refused, timed out). */
+export function isNetworkError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('status' in error)) return false
+  const status = (error as { status: unknown }).status
+  return status === 'FETCH_ERROR' || status === 'TIMEOUT_ERROR'
+}
 
 export function describeProblem(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'data' in error) {

@@ -1,0 +1,11 @@
+.tag {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid #8a6d00;
+  border-radius: 3px;
+  background: #fff4cc;
+  color: #5c4800;
+  font-size: 0.75rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
