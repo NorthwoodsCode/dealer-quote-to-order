@@ -112,3 +112,29 @@ transaction pages linked from it.
   `cache.addAll` had stored, while the navigation and favicon did, so the offline shell rendered
   blank. `cache.match(request, { ignoreVary: true })` fixes it. GitHub Pages sends
   `Vary: Accept-Encoding`, which Cache Storage does not see on either request.
+
+## EDI lookups for M3 (2026-12-11)
+
+The SSCC-18 gate asks the check digit to match published GS1 examples. GS1's own page "How to
+calculate a check digit manually" (https://www.gs1.org/services/how-calculate-check-digit-manually)
+answered HTTP 403 to the tool's fetch, so it was not read directly; per the operating rules the
+refusal was not worked around. The examples below were taken from public copies and from vendor
+documentation that reproduce the same method, and the GS1 page is listed for Brandon to confirm by
+hand.
+
+| Example | Source | Check digit |
+|---|---|---|
+| GTIN-13 body `629104150021` (the worked example of GS1's manual method: weights 3 and 1 from the right, check digit brings the sum to the next multiple of ten) | GS1's method as reproduced at https://www.ibm.com/support/pages/how-calculate-check-digit-manually; original at https://www.gs1.org/services/how-calculate-check-digit-manually | 3 |
+| SSCC-18 body `10614141192837465` (extension digit 1, the GS1 US documentation prefix `0614141`) | Sample check digit computations in a warehouse-management product's documentation, https://docs.infor.com/wms/11.5.x/en-us/sceolh/cts1612894308275.html (modeled on public documentation of Infor; not affiliated with Infor) | 7 |
+| SSCC-18 body `10614141123456789` | A labeling vendor's explainer, https://www.cleverence.com/label/blog/sscc-serial-numbers-never-reuse (not affiliated) | 7 |
+
+`tests/Edi.Tests/Labels/Sscc18Tests.cs` pins all three plus the single-digit cases that fix the
+weight pattern (`1` gives 7, `10` gives 9). The demo partner's company prefix `0999999` is
+synthetic; `0614141` appears only in the two published examples above.
+
+X12 004010 codes the writers use, from the standard's element dictionary as commonly published:
+data element 717 (AK501 transaction set acknowledgment code `A`, `E`, `R`), 718 (AK502 transaction
+set syntax error codes `1` to `5`), 715 (AK901 group acknowledgment code `A`, `E`, `R`, `P`), 716
+(AK905 group syntax error codes `1` to `6`), 587 (BAK02 acknowledgment type `AD`, `AC`, `RJ`) and
+668 (ACK01 line item status `IA`, `IP`, `IQ`, `IR`). The 856 uses the shipment, order, pack, item
+hierarchy (BSN05 `0001`) with the SSCC in `MAN*GM`; the 810 totals in `TDS` are in cents.

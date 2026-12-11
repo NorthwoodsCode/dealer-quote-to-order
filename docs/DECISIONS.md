@@ -383,3 +383,30 @@ Defaults chosen where the brief left room; each is the simplest honest option.
 - The integration log uses its own short-lived context, swallows its own failures, uses a random trace id without an Activity, and caps detail at 500 characters.
 - The migration turns `ConfirmSent` into a `Step` column and copies the batch number onto the row.
 - Test host only: `FailAfterErpCalls`, `LoseResponseOfErpCall`, `WithSettings`, and `ErpDown=false` also closes the breakers.
+
+## EDI (M3)
+
+Defaults for the EDI lane, chosen before the build so the three lanes agreed; each is the simplest
+honest option. The playground and the inbox run the same C#.
+
+- Delimiters always come from the ISA inbound and from the partner profile outbound; `Delimiters.Default` is the only place `*`, `>` and `~` are spelled out in code.
+- Envelope validation returns a result and never throws; only an unreadable ISA (`EdiFormatException`) stops the pipeline, and then there is no 997 because the ids a 997 needs were not readable. The document is `Rejected` with the reader's message.
+- Rejections carry X12 codes: AK502 `1` to `5` on the transaction set, AK905 `1` to `6` on the group; interchange problems (ISA13 vs IEA02, IEA01 count, sender or receiver not the profile's) reject the group with AK905 `6` and the detail in the message. A missing required segment rejects with AK502 `5` plus an AK3 note; an unknown segment is accepted with errors (`E`), not rejected.
+- 855 line statuses are `IA` accepted, `IP` price changed, `IQ` quantity changed, `IR` rejected; BAK02 is `AD` when every line is accepted as ordered, `AC` with changes, `RJ` when nothing is accepted. A rejected line's reason travels in `REF*ZZ` after its ACK.
+- The cross-reference is keyed on the buyer's part number (`PO1` qualifier `BP`); the vendor part is informational.
+- Units: translate through the profile's map, keep the unit when the product sells it, otherwise convert to the base unit through a unit the product lists and report `IQ`; otherwise reject the line.
+- Price variance is measured against the seeded contract price book (the same data the ERP mock prices from) in the resolved unit and quantity; within tolerance the line is accepted at the PO price and still recorded as a variance row; beyond tolerance the profile's action applies (`accept-at-contract` gives `IP` at the contract price, `reject-line` gives `IR`, `hold` holds the whole document with no order and no 855). Dollar impact is `(PO price - contract) x quantity`, signed. The order chain still reprices live through the ERP as for any order.
+- A duplicate PO (same partner, same BEG03, an order or a held document already exists) creates nothing and is acknowledged with an 855 `RJ` so the partner learns of it; the playground never runs the duplicate check because it is stateless.
+- EDI orders go through the one chain by way of the partner customer's database cart, so `PersistOrder`'s cart check and cart emptying stay untouched; the idempotency key is `edi:{partner}:{po}:{ISA13}` and the user is the marker `edi@{partner}.partner`.
+- A missing `N1*ST` means the customer's default ship-to; an unknown location code fails the document (`RJ`), it does not guess.
+- Outbound control numbers are per partner and kind (`ISA`, `GS`, `ST`), start at 1 and advance in the transaction that stores the document; SSCC serials are per partner and start at 1. Writers emit one segment per line; the reader tolerates it.
+- The 856 spreads order lines over packs round-robin and carries one SSCC-18 per pack in `MAN*GM`; the 810 states terms from the profile and its `TDS` total is in cents.
+- Ship and invoice events update every order (`Shipped`, `Invoiced` with timeline steps); only EDI orders get an 856 and an 810. An invoice before a shipment is 409; a repeated event is applied once.
+- The mock ships first and posts both events; when the Api does not accept them the mock un-ships and answers 502 so the console button can be pressed again. `/_orders` and `/_events/*` are control routes exempt from chaos.
+- The internal events route authenticates with the startup shared secret `ERP_EVENTS_SECRET` in a header; without one configured the route answers 401 and the Api logs a warning at startup.
+- `EDI_ROOT` defaults to `<repo root>/edi`, found by walking up from the content root to `DealerQuoteToOrder.slnx`. The inbox is polled (default 1 s), one file at a time, skipping a file whose size is still changing; processed files move to `processed/`, failed ones to `failed/`.
+- `edi certify <partner>` runs in the Api process with a temporary database, no dispatcher and no watcher, needs the ERP mock up (it reprices live like every order) and loads `.run/secrets.env` when the environment has no ERP credentials; exit code 2 means "start ./dev.sh". Its expectations derive from the profile so a second partner with another variance action passes without a code change.
+- The `/api/v1/edi/*` routes (partners, fixtures, playground) need the ops role in full mode because an 855 shows a partner's contract prices; the preview has no roles.
+- Preview parity for the playground is proven through the committed golden acknowledgments: the Api test and the preview browser test both compare to the same files after normalising dates and control numbers.
+- The variance report endpoint runs `reports/edi_price_variance.sql` as written (hand-written) and maps its columns by name.
+
