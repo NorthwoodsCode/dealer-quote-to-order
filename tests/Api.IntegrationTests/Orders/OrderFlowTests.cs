@@ -59,9 +59,10 @@ public sealed class OrderFlowTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         using HttpClient erp = await factory.CreateErpClientAsync();
         OrdersSnapshotDocument snapshot = await erp.GetOrdersAsync();
-        ConfirmedOrderDocument confirmed = snapshot.Orders.ShouldHaveSingleItem();
+        // The mock is shared by the class, so other tests' orders may sit beside this one; exactly one
+        // confirmed order must carry this web order number.
+        ConfirmedOrderDocument confirmed = snapshot.Orders.Where(candidate => candidate.Cuor == order.WebOrderNumber).ShouldHaveSingleItem();
         confirmed.Orno.ShouldBe(order.ErpOrderNumber);
-        confirmed.Cuor.ShouldBe(order.WebOrderNumber);
         confirmed.Cuno.ShouldBe("HOMETOWN");
         confirmed.Yref.ShouldBe("PO-FLOW-1");
         confirmed.Oref.ShouldBe("Maple Street");
