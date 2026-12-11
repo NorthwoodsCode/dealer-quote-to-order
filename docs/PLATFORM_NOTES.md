@@ -1,0 +1,43 @@
+# Platform notes
+
+Results of the "verify before you build" checklist, recorded on 2026-12-10 before Milestone 0.
+Each entry says what was found, where, and whether it contradicts the specification. Vendor names
+appear here only as "modeled on public documentation of X; not affiliated with X".
+
+**Lookup caveat.** The sandbox's DNS resolver could not resolve the hosts for checks 5 to 8. The
+morning lookups for those four checks went through a DNS-over-HTTPS resolver; the operating rules
+since forbid working around a network failure, so the four entries below are marked
+*re-open in a browser* for Brandon to confirm. Nothing in M0 depends on them.
+
+| # | Check | Result | Source |
+|---|---|---|---|
+| 1 | `ModelContextProtocol` NuGet | Current stable **2.4.1** (published 2026-12-04), 2.x implements the 2026-07-28 MCP revision. Server registration is `services.AddMcpServer().WithStdioServerTransport()`; tool registration happens on the same builder and is re-confirmed when M4 starts. Matches the spec. | https://www.nuget.org/packages/ModelContextProtocol and https://github.com/modelcontextprotocol/csharp-sdk/releases |
+| 2 | WebMCP | Entry point is `document.modelContext`; `navigator.modelContext` was removed in Chrome 152. Availability is an origin trial. Matches the spec; the storefront's WebMCP tools stay optional behind `enableWebMcpTools`. | https://developer.chrome.com/docs/ai/webmcp/updates.md.txt and https://developer.chrome.com/docs/ai/webmcp/imperative-api.md.txt |
+| 3 | `OIS100MI` transactions and fields | Transactions confirmed: `AddBatchHead`, `AddBatchLine`, `Confirm`, `GetBatchHead`, `GetHead`, `GetLine`, `LstBatchLine`. Field meanings: `CUOR` "Customers order number (20)", `OREF` "Our reference (30)", `YREF` "Reference at customer (30)", `NREF` "Reference number (20)". `GetBatchHead` returns the `ORST` and `ORSL` statuses plus `CUOR`, `OREF`, `YREF`. The `Confirm` page documents no error codes and no dedupe, which is why the outbox and the resumable dispatch exist. Modeled on public documentation of Infor M3; not affiliated with Infor. | https://developer.infor.com/ois100mi-739941/ois100mi-customer-order-interface |
+| 4 | MI REST execute path and gateway token flow | Programs are called through the gateway at `…/M3/m3api-rest/v2/execute`. The documented token flow for a backend-service application is the OAuth 2.0 password grant. Matches the spec; MockErp implements the password and client-credentials grants. Modeled on public documentation of Infor ION API; not affiliated with Infor. | https://developer.infor.com/tutorials/api-gateway/new-section-5 |
+| 5 | Handler and pipeline extension model | Base class with an `Order` property and a `NextHandler` link, synchronous in the real platform. Matches the spec's §5.5 model (ours is async). *Re-open in a browser.* Modeled on public documentation of Optimizely Configured Commerce; not affiliated with Optimizely. | https://docs.developers.optimizely.com/configured-commerce/docs/overview-of-handlers and https://docs.developers.optimizely.com/configured-commerce/docs/working-with-handlers |
+| 6 | Front-end handler model in Spire | Front-end handlers are chained the same way as back-end handlers. No contradiction. *Re-open in a browser.* | https://docs.developers.optimizely.com/configured-commerce/docs/working-with-front-end-handlers-in-spire |
+| 7 | Real-time pricing endpoint names | `/api/v1/realtimepricing` confirmed. `/api/v1/realtimeinventory` was **not** found on the fetched page and stays unconfirmed; the contract keeps the name the spec gives and labels it as ours. Cache key composition is per product, unit of measure, quantity and customer context. *Re-open in a browser.* | https://docs.developers.optimizely.com/configured-commerce/docs/real-time-pricing |
+| 8 | WebMCP storefront tools in the August 2026 release | `enableWebMcpTools` appears in the platform's public storefront settings response as an observed key; it is not in the developer docs. Cited as observed, not documented, which is how the spec words it. *Re-open in a browser.* | https://docs.optimizely.com/configured-commerce/release-notes/august-2026-release |
+| 9 | .NET support status | .NET 10 is the current LTS; .NET 11 shipped 2026-11-10 as STS. SDK installed: 10.0.405 (Microsoft build, user-local). Node release schedule: v20 end of life 2026-04-30, v22 2027-04-30, **v24 2028-04-30** (pinned in `.nvmrc`), v26 2029-04-30. | https://dotnet.microsoft.com/platform/support/policy and https://github.com/nodejs/Release |
+| 10 | .NET from JavaScript without Blazor | The `wasmbrowser` template with `[JSExport]` interop needs the `wasm-tools` workload, which distro-packaged SDKs do not ship (dotnet/core issue 10103). The Microsoft build in `~/.dotnet` is used for that reason. Workload install is deferred to M1P. | https://learn.microsoft.com/aspnet/core/client-side/dotnet-interop and https://github.com/dotnet/core/issues/10103 |
+| 11 | GitHub Pages from Actions | Current versions on 2026-12-10: `actions/checkout@v7.0.1`, `actions/setup-dotnet@v6.1.0`, `actions/setup-node@v7.2.0`, `gitleaks/gitleaks-action@v3.0.0`, `actions/configure-pages@v6.0.0`, `actions/upload-pages-artifact@v5.0.0`, `actions/deploy-pages@v5.0.1`. The first four are used in `.github/workflows/ci.yml`; the Pages trio waits for M1P. The Pages source must be set to "GitHub Actions" once, by hand. | https://docs.github.com/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages |
+
+## Toolchain facts found while building M0
+
+- **xunit.v3 on the .NET 10 SDK requires Microsoft.Testing.Platform mode.** `dotnet test` prints
+  "Testing with VSTest target is no longer supported" otherwise. The opt-in moved into
+  `global.json` (`"test": { "runner": "Microsoft.Testing.Platform" }`); `dotnet.config` is not read
+  by SDK 10.0.405. A test project with zero tests makes `dotnet test` exit 8, so every test project
+  must hold at least one test. https://aka.ms/dotnet-test-mtp-error
+- **`coverlet.collector` is VSTest-only** and cannot run under the new runner.
+- **Shouldly expression-tree assertions** (`ShouldAllBe`, `ShouldContain` with a predicate) cannot
+  contain `is` patterns; use `!= null`.
+- **IDE0005 (unnecessary usings) needs `GenerateDocumentationFile`** on, so test projects keep XML
+  doc generation enabled and suppress CS1591 instead of turning docs off.
+- **create-vite 8** scaffolds non-interactively with
+  `npm create vite@latest web -- --template react-ts --eslint --no-devtools --no-immediate --no-interactive`
+  and ships TypeScript 6; `openapi-typescript` 7.13 still declares a TypeScript 5 peer (see
+  `docs/DECISIONS.md`).
+- **nvm in scripts:** `. "$NVM_DIR/nvm.sh" --no-use` then `nvm use --silent` from the folder
+  holding `.nvmrc`; `nvm.sh` is not written for `set -u`, so the guard relaxes it around the call.
