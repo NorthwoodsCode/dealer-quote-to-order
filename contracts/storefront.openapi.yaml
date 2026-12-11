@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Northwoods Demo Supply Storefront API
-  version: 0.4.0
-  summary: "v0.4 contract: the M1 surface plus background order dispatch and the M2 ops routes (integration log, outbox and dead-letter retry, chaos controls, pre-fix mode, ERP inspection)"
+  version: 0.5.0
+  summary: "v0.5 contract: the M2 surface plus the EDI lane (ERP ship and invoice events, the EDI playground and fixtures, the ops EDI document list and detail, the variance report, an inbox drop and a ship-order control, shipment and invoice on an order)"
   description: |
     Storefront API of a fictional building-materials dealer platform. All data is
     synthetic. Route names follow the public Storefront API of the commerce platform
@@ -16,6 +16,14 @@ info:
     - Scripts and the MCP server: `Authorization: Bearer <demo token>`. Dealer tokens
       are scoped to one customer. The admin token grants `/api/v1/ops/*`.
     - 401 when unauthenticated, 403 for the wrong customer or role.
+    - ERP mock to Api: `POST /api/v1/internal/erp-events` carries the shared secret that
+      `dev.sh` generates at startup in the `X-Erp-Events-Secret` header. No session, no demo
+      token.
+
+    EDI (M3): the `edi` routes need the ops role in full mode because an acknowledgment shows a
+    partner's contract prices; the browser preview has no roles and runs the same C# through
+    WebAssembly. Documents an inbound file produces, and the 856 and 810 a ship event produces,
+    are listed under `/api/v1/ops/edi/documents`.
 
     Errors use `application/problem+json` and always include `traceId`.
   license:
@@ -32,6 +40,8 @@ tags:
   - name: configurator
   - name: carts
   - name: orders
+  - name: edi
+  - name: internal
   - name: ops
 paths:
   /health:
@@ -485,9 +495,11 @@ paths:
         reseeds in one transaction, then clears the ERP mock's batches, orders and chaos settings,
         returns pre-fix mode to its configured value, closes the ERP circuit breaker and pre-warms
         the price and availability caches for the demo customers (`counts` reports the warmed
-        rows). Later milestones extend the same operation to EDI folders and the agent audit so
-        that every demo beat has one recovery action. Requires the ops user's session (with the
-        anti-forgery header) or the startup admin bearer token.
+        rows). It also deletes the EDI documents, variance rows, control numbers and SSCC
+        serials, empties `edi/outbox/*` and the processed and failed folders under `edi/inbox/*`,
+        and resets the ERP mock's shipments. Later milestones extend the same operation to the
+        agent audit so that every demo beat has one recovery action. Requires the ops user's
+        session (with the anti-forgery header) or the startup admin bearer token.
       parameters:
         - $ref: "#/components/parameters/XsrfHeader"
       responses:
@@ -733,6 +745,347 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "503":
           $ref: "#/components/responses/ErpUnavailable"
+  /api/v1/internal/erp-events:
+    post:
+      tags: [internal]
+      operationId: receiveErpEvent
+      summary: Ship and invoice events posted by the ERP mock
+      description: |
+        The ERP mock posts one `shipped` event and then one `invoiced` event for an order after
+        `POST /_events/ship/{orderNo}` on the mock (the ops console's "Ship order" button). The
+        Api finds the order by its ERP order number, records the shipment or the invoice on the
+        order with a timeline step, moves the status to `Shipped` or `Invoiced`, and for an EDI
+        order writes the 856 ship notice or the 810 invoice into `edi/outbox/{partner}` and lists
+        it as an outbound document. The Api assigns one SSCC-18 per pack from the partner's GS1
+        company prefix. The same event twice is applied once (`applied: false` the second time).
+        Authenticated with the startup-generated shared secret only; the browser never calls it.
+      security:
+        - erpEventsSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErpEvent"
+      responses:
+        "200":
+          description: The event was applied, or had been applied before
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErpEventOutcome"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          description: Missing or wrong shared secret
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: No order carries that ERP order number
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: An invoice event arrived for an order that has not shipped
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/edi/partners:
+    get:
+      tags: [edi]
+      operationId: listEdiPartners
+      summary: Trading partner profiles found in `edi/partners`
+      description: |
+        One entry per `edi/partners/{id}.json`. A partner is configuration: its profile, its item
+        cross-reference file and a seeded customer; adding one needs no code change. Requires the
+        ops role in full mode.
+      responses:
+        "200":
+          description: Partner profiles, by id
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EdiPartner"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/edi/fixtures:
+    get:
+      tags: [edi]
+      operationId: listEdiFixtures
+      summary: The sample 850 documents in `edi/fixtures`
+      description: |
+        The committed sample purchase orders the playground offers and the inbox drop accepts by
+        name: clean, unknown item, unit-of-measure mismatch, price variance, duplicate PO, malformed
+        envelope and non-default delimiters. Content is returned so the page needs no second call.
+        Requires the ops role in full mode.
+      responses:
+        "200":
+          description: Fixtures with their content
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EdiFixture"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/edi/playground:
+    post:
+      tags: [edi]
+      operationId: runEdiPlayground
+      summary: Parse an X12 850 and build the 997 and 855 it would produce, without side effects
+      description: |
+        Runs the inbound pipeline up to the acknowledgments: segments, envelope validation,
+        the parsed purchase order, the mapping against the partner profile, cross-reference and
+        contract prices (variance policy applied), then the 997 and, when the envelope is
+        accepted, the 855. Nothing is stored, no order is created and the duplicate-PO check is
+        not run (it needs history; the inbox has it). Control numbers in the acknowledgments are
+        fixed at 1 and the dates come from the server clock, so two runs of one fixture differ only
+        in the dates. The browser preview computes the same result in WebAssembly from the same C#.
+        Requires the ops role in full mode and the anti-forgery header from the browser.
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdiPlaygroundRequest"
+      responses:
+        "200":
+          description: Parsed document, validation, mapping and acknowledgments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdiPlaygroundResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown partner id
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/ops/edi/documents:
+    get:
+      tags: [ops]
+      operationId: listEdiDocuments
+      summary: EDI documents received and sent, newest first
+      description: |
+        Every inbound 850 and the 997, 855, 856 and 810 the Api produced, linked to the order they
+        belong to. Filters narrow by partner, direction, document type, status and web order
+        number. A duplicate PO shows as status `Duplicate` with no order; a rejected envelope as
+        `Rejected`.
+      parameters:
+        - name: partnerId
+          in: query
+          schema:
+            type: string
+            maxLength: 32
+        - name: direction
+          in: query
+          schema:
+            $ref: "#/components/schemas/EdiDirection"
+        - name: type
+          in: query
+          schema:
+            $ref: "#/components/schemas/EdiDocumentType"
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/EdiDocumentStatus"
+        - name: webOrderNumber
+          in: query
+          schema:
+            type: string
+            maxLength: 12
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Document summaries, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EdiDocumentSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/ops/edi/documents/{id}:
+    get:
+      tags: [ops]
+      operationId: getEdiDocument
+      summary: One document with its raw text and its parsed form side by side
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The document, its segments, validation, mapping and related documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdiDocumentDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/v1/ops/edi/variance-report:
+    get:
+      tags: [ops]
+      operationId: getEdiVarianceReport
+      summary: Price variance report with signed dollar impact
+      description: |
+        Runs `reports/edi_price_variance.sql` (hand-written) against the variance rows the inbound
+        pipeline records: one row per PO line whose price differed from the contract price, with
+        the action the partner's policy took, the signed dollar impact `(PO price - contract
+        price) x quantity`, and per-partner running and total impact from a window function.
+        Newest first.
+      parameters:
+        - name: partnerId
+          in: query
+          schema:
+            type: string
+            maxLength: 32
+      responses:
+        "200":
+          description: Variance rows
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EdiVarianceRow"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/ops/edi/inbox/{partnerId}:
+    post:
+      tags: [ops]
+      operationId: dropEdiDocument
+      summary: Write an 850 into `edi/inbox/{partnerId}` for the watcher to pick up
+      description: |
+        The demo's one-click file drop. Either a fixture name or raw content, written as a new
+        file in the partner's inbox folder; the inbox watcher processes it within its poll
+        interval and the document then appears in the list. The same as copying the file by hand.
+      parameters:
+        - name: partnerId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 32
+        - $ref: "#/components/parameters/XsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EdiInboxDrop"
+      responses:
+        "202":
+          description: The file was written; processing follows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdiInboxDropped"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown partner id or fixture name
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/ops/erp-orders/{orderNo}/ship:
+    post:
+      tags: [ops]
+      operationId: shipErpOrder
+      summary: Ask the ERP mock to ship an order; it posts the ship and invoice events back
+      description: |
+        Calls `POST /_events/ship/{orderNo}` on the mock through the Api, so the browser never
+        talks to the mock. The mock marks the order shipped, then posts a `shipped` and an
+        `invoiced` event to `/api/v1/internal/erp-events`; by the time this call returns, the order
+        is `Invoiced` and, for an EDI order, the 856 and 810 exist.
+      parameters:
+        - name: orderNo
+          in: path
+          required: true
+          description: The ERP customer order number (`CO` and six digits)
+          schema:
+            type: string
+            pattern: "^CO[0-9]{6}$"
+        - $ref: "#/components/parameters/XsrfHeader"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShipOrderRequest"
+      responses:
+        "200":
+          description: What the mock shipped and invoiced
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShipOrderOutcome"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: The mock holds no such order
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: The order has already shipped
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          $ref: "#/components/responses/ErpUnavailable"
 components:
   securitySchemes:
     sessionCookie:
@@ -743,6 +1096,11 @@ components:
       type: http
       scheme: bearer
       description: Startup-generated demo token (dealer-scoped or admin)
+    erpEventsSecret:
+      type: apiKey
+      in: header
+      name: X-Erp-Events-Secret
+      description: Shared secret `dev.sh` generates at startup for the ERP mock's event posts
   parameters:
     ProductId:
       name: id
@@ -1446,7 +1804,7 @@ components:
           format: date-time
         step:
           type: string
-          examples: [Received, Validated, Repriced, Persisted, Enqueued, HeadCreated, LinesAdded, Confirmed, Submitted]
+          examples: [Received, Validated, Repriced, Persisted, Enqueued, HeadCreated, LinesAdded, Confirmed, Submitted, EdiReceived, EdiAcknowledged, Shipped, Invoiced]
         message:
           type: string
         traceId:
@@ -1497,6 +1855,13 @@ components:
           type: string
         priceConfirmedAtDispatch:
           type: boolean
+        partnerId:
+          type: string
+          description: The EDI trading partner, for an order that came in as an 850
+        shipment:
+          $ref: "#/components/schemas/OrderShipment"
+        invoice:
+          $ref: "#/components/schemas/OrderInvoice"
         submittedAt:
           type: string
           format: date-time
@@ -1504,6 +1869,44 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TimelineEvent"
+    OrderShipment:
+      type: object
+      description: What the ERP reported when the order shipped
+      required: [shippedAt, carrier, billOfLading, packCount]
+      properties:
+        shippedAt:
+          type: string
+          format: date-time
+        carrier:
+          type: string
+          description: Carrier code (SCAC-like, synthetic)
+        carrierName:
+          type: string
+        billOfLading:
+          type: string
+        packCount:
+          type: integer
+          minimum: 1
+        ssccs:
+          type: array
+          description: The SSCC-18 the Api assigned to each pack, for an EDI order
+          items:
+            type: string
+            pattern: "^[0-9]{18}$"
+    OrderInvoice:
+      type: object
+      description: What the ERP reported when the order was invoiced
+      required: [invoicedAt, invoiceNumber, amount, currency]
+      properties:
+        invoicedAt:
+          type: string
+          format: date-time
+        invoiceNumber:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
     ResetResult:
       type: object
       required: [resetAt, durationMs, counts]
@@ -1750,6 +2153,523 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ErpConfirmedOrder"
+    ErpEventType:
+      type: string
+      enum: [shipped, invoiced]
+    ErpShipmentEvent:
+      type: object
+      required: [carrier, carrierName, billOfLading, packCount, packWeightsLbs]
+      properties:
+        carrier:
+          type: string
+          minLength: 2
+          maxLength: 4
+          description: Carrier code (SCAC-like, synthetic)
+        carrierName:
+          type: string
+          maxLength: 60
+        billOfLading:
+          type: string
+          minLength: 1
+          maxLength: 30
+        packCount:
+          type: integer
+          minimum: 1
+          maximum: 999
+        packWeightsLbs:
+          type: array
+          description: One weight per pack, in pounds
+          minItems: 1
+          maxItems: 999
+          items:
+            type: number
+            exclusiveMinimum: 0
+    ErpInvoiceEvent:
+      type: object
+      required: [invoiceNumber, amount, currency]
+      properties:
+        invoiceNumber:
+          type: string
+          minLength: 1
+          maxLength: 20
+        amount:
+          type: number
+          minimum: 0
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+    ErpEvent:
+      type: object
+      description: "`shipment` is required with `type: shipped`, `invoice` with `type: invoiced`"
+      required: [type, orderNo, at]
+      properties:
+        type:
+          $ref: "#/components/schemas/ErpEventType"
+        orderNo:
+          type: string
+          pattern: "^CO[0-9]{6}$"
+          description: The ERP customer order number
+        at:
+          type: string
+          format: date-time
+        shipment:
+          $ref: "#/components/schemas/ErpShipmentEvent"
+        invoice:
+          $ref: "#/components/schemas/ErpInvoiceEvent"
+    ErpEventOutcome:
+      type: object
+      required: [orderNo, webOrderNumber, type, applied, status, documents]
+      properties:
+        orderNo:
+          type: string
+        webOrderNumber:
+          type: string
+        type:
+          $ref: "#/components/schemas/ErpEventType"
+        applied:
+          type: boolean
+          description: False when the same event had been applied before; nothing changed
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        documents:
+          type: array
+          description: The outbound EDI documents this event produced (none for a web order)
+          items:
+            $ref: "#/components/schemas/EdiDocumentSummary"
+    EdiVarianceAction:
+      type: string
+      description: What the partner's profile does with a line priced beyond tolerance
+      enum: [accept-at-contract, reject-line, hold]
+    EdiPartner:
+      type: object
+      required: [id, name, customerId, version, interchangeQualifier, interchangeId, priceTolerancePercent, priceVarianceAction, gs1CompanyPrefix]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        customerId:
+          type: string
+          description: The seeded customer the partner's orders belong to
+        version:
+          type: string
+          description: X12 version in GS08, `004010`
+        interchangeQualifier:
+          type: string
+        interchangeId:
+          type: string
+          description: The partner's ISA sender id (padded to 15 on the wire)
+        priceTolerancePercent:
+          type: number
+        priceVarianceAction:
+          $ref: "#/components/schemas/EdiVarianceAction"
+        gs1CompanyPrefix:
+          type: string
+          description: Synthetic GS1 company prefix the SSCC-18 numbers are built from
+    EdiScenario:
+      type: string
+      enum: [clean, unknown-item, uom-mismatch, price-variance, duplicate-po, malformed-envelope, non-default-delimiters]
+    EdiFixture:
+      type: object
+      required: [name, partnerId, scenario, title, content]
+      properties:
+        name:
+          type: string
+          description: File name without extension, as accepted by the inbox drop
+        partnerId:
+          type: string
+        scenario:
+          $ref: "#/components/schemas/EdiScenario"
+        title:
+          type: string
+        content:
+          type: string
+    EdiPlaygroundRequest:
+      type: object
+      required: [partnerId, content]
+      properties:
+        partnerId:
+          type: string
+          maxLength: 32
+        content:
+          type: string
+          minLength: 1
+          maxLength: 65536
+    EdiSegment:
+      type: object
+      required: [position, id, elements]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+          description: One-based position in the interchange
+        id:
+          type: string
+        elements:
+          type: array
+          description: Elements after the segment id, as written (components not split)
+          items:
+            type: string
+    EdiValidationStatus:
+      type: string
+      description: The 997 outcome, `A`, `E` or `R` in AK501 and AK901
+      enum: [accepted, accepted-with-errors, rejected]
+    EdiValidationError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: X12 error code as written to AK502 or AK905, or a reader code when the text could not be read
+        message:
+          type: string
+        segmentId:
+          type: string
+        segmentPosition:
+          type: integer
+    EdiEnvelopeValidation:
+      type: object
+      required: [status, errors]
+      properties:
+        status:
+          $ref: "#/components/schemas/EdiValidationStatus"
+        interchangeControlNumber:
+          type: string
+        groupControlNumber:
+          type: string
+        transactionControlNumber:
+          type: string
+        senderId:
+          type: string
+        receiverId:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/EdiValidationError"
+    EdiPurchaseOrderLine:
+      type: object
+      required: [lineNumber, qty, uom, unitPrice, productIds]
+      properties:
+        lineNumber:
+          type: string
+          description: PO101 as written
+        qty:
+          type: number
+        uom:
+          type: string
+        unitPrice:
+          type: number
+        productIds:
+          type: object
+          description: PO1 qualifier to id pairs, for example `BP` buyer part and `VP` vendor part
+          additionalProperties:
+            type: string
+        description:
+          type: string
+    EdiPurchaseOrder:
+      type: object
+      required: [poNumber, purpose, orderType, poDate, lines]
+      properties:
+        poNumber:
+          type: string
+        purpose:
+          type: string
+          description: BEG01
+        orderType:
+          type: string
+          description: BEG02
+        poDate:
+          type: string
+          description: BEG05 as written, CCYYMMDD
+        requestedDeliveryDate:
+          type: string
+          description: DTM*002 as written, when present
+        department:
+          type: string
+          description: REF*DP, when present
+        shipToLocationCode:
+          type: string
+          description: N104 of the N1*ST party, when present
+        shipToName:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/EdiPurchaseOrderLine"
+        lineCountDeclared:
+          type: integer
+          description: CTT01, when present
+    EdiLineStatus:
+      type: string
+      description: The ACK01 code the 855 carries for the line
+      enum: [accepted, price-changed, quantity-changed, rejected]
+    EdiMappedLine:
+      type: object
+      required: [poLineNumber, buyerPartNumber, qty, poUnitPrice, status]
+      properties:
+        poLineNumber:
+          type: string
+        buyerPartNumber:
+          type: string
+        productId:
+          type: string
+          description: Our item number from the cross-reference; absent for an unknown item
+        productName:
+          type: string
+        uom:
+          type: string
+          description: Our unit after the profile's map or a conversion; absent when rejected for the unit
+        qty:
+          type: integer
+          description: Quantity in our unit after conversion
+        poUnitPrice:
+          type: number
+        contractUnitPrice:
+          type: number
+        unitPrice:
+          type: number
+          description: The price the line is accepted at
+        status:
+          $ref: "#/components/schemas/EdiLineStatus"
+        reason:
+          type: string
+        variancePercent:
+          type: number
+        dollarImpact:
+          type: number
+          description: (PO price - contract price) x quantity, signed
+        withinTolerance:
+          type: boolean
+    EdiMapping:
+      type: object
+      required: [customerId, lines, hold, acknowledgmentType]
+      properties:
+        customerId:
+          type: string
+        shipToId:
+          type: string
+        shipToError:
+          type: string
+        requestedDeliveryDate:
+          type: string
+          format: date
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/EdiMappedLine"
+        hold:
+          type: boolean
+          description: True when the profile's action is `hold` and a line is beyond tolerance; no order and no 855
+        acknowledgmentType:
+          type: string
+          description: BAK02 the 855 carries, `AD` accepted, `AC` accepted with changes, `RJ` rejected
+          enum: [AD, AC, RJ]
+    EdiPlaygroundResult:
+      type: object
+      required: [partnerId, segments, envelope]
+      properties:
+        partnerId:
+          type: string
+        segments:
+          type: array
+          items:
+            $ref: "#/components/schemas/EdiSegment"
+        envelope:
+          $ref: "#/components/schemas/EdiEnvelopeValidation"
+        document:
+          $ref: "#/components/schemas/EdiPurchaseOrder"
+        mapping:
+          $ref: "#/components/schemas/EdiMapping"
+        ack997:
+          type: string
+          description: Absent only when the ISA could not be read
+        ack855:
+          type: string
+          description: Present when the envelope was accepted and the mapping did not hold the document
+    EdiDirection:
+      type: string
+      enum: [inbound, outbound]
+    EdiDocumentType:
+      type: string
+      enum: ["850", "997", "855", "856", "810", unknown]
+    EdiDocumentStatus:
+      type: string
+      description: Inbound 850 statuses `Received` to `Ordered`; outbound documents are `Sent`
+      enum: [Received, Rejected, Duplicate, Held, Failed, Ordered, Sent]
+    EdiDocumentSummary:
+      type: object
+      required: [id, partnerId, direction, type, status, fileName, at, hasVariance]
+      properties:
+        id:
+          type: integer
+        partnerId:
+          type: string
+        direction:
+          $ref: "#/components/schemas/EdiDirection"
+        type:
+          $ref: "#/components/schemas/EdiDocumentType"
+        status:
+          $ref: "#/components/schemas/EdiDocumentStatus"
+        fileName:
+          type: string
+        at:
+          type: string
+          format: date-time
+        interchangeControlNumber:
+          type: string
+        transactionControlNumber:
+          type: string
+        poNumber:
+          type: string
+        webOrderNumber:
+          type: string
+        relatedDocumentId:
+          type: integer
+          description: For a 997 or 855, the 850 it answers; for an 856 or 810, the 850 of the order
+        summary:
+          type: string
+          description: One line for the list, for example "2 lines, 1 price changed"
+        hasVariance:
+          type: boolean
+    EdiDocumentDetail:
+      allOf:
+        - $ref: "#/components/schemas/EdiDocumentSummary"
+        - type: object
+          required: [raw, segments, related]
+          properties:
+            raw:
+              type: string
+            segments:
+              type: array
+              items:
+                $ref: "#/components/schemas/EdiSegment"
+            envelope:
+              $ref: "#/components/schemas/EdiEnvelopeValidation"
+            document:
+              $ref: "#/components/schemas/EdiPurchaseOrder"
+            mapping:
+              $ref: "#/components/schemas/EdiMapping"
+            errors:
+              type: array
+              description: Why an inbound document ended `Failed`, from the order chain
+              items:
+                type: string
+            related:
+              type: array
+              items:
+                $ref: "#/components/schemas/EdiDocumentSummary"
+    EdiVarianceRow:
+      type: object
+      required: [partnerId, poNumber, receivedAt, lineNumber, buyerPartNumber, productId, qty, uom, poUnitPrice, contractUnitPrice, variancePercent, dollarImpact, action, withinTolerance, partnerRunningImpact, partnerTotalImpact]
+      properties:
+        partnerId:
+          type: string
+        poNumber:
+          type: string
+        webOrderNumber:
+          type: string
+        receivedAt:
+          type: string
+          format: date-time
+        lineNumber:
+          type: string
+        buyerPartNumber:
+          type: string
+        productId:
+          type: string
+        qty:
+          type: integer
+        uom:
+          type: string
+        poUnitPrice:
+          type: number
+        contractUnitPrice:
+          type: number
+        variancePercent:
+          type: number
+        dollarImpact:
+          type: number
+          description: (PO price - contract price) x quantity, signed
+        action:
+          type: string
+          description: What happened to the line, `accepted`, `accept-at-contract`, `reject-line` or `hold`
+        withinTolerance:
+          type: boolean
+        partnerRunningImpact:
+          type: number
+          description: Window function, running sum of dollar impact per partner in received order
+        partnerTotalImpact:
+          type: number
+          description: Window function, total dollar impact per partner
+    EdiInboxDrop:
+      type: object
+      description: Exactly one of `fixture` or `content`
+      properties:
+        fixture:
+          type: string
+          maxLength: 64
+          description: A fixture name from `GET /api/v1/edi/fixtures`
+        content:
+          type: string
+          minLength: 1
+          maxLength: 65536
+        fileName:
+          type: string
+          maxLength: 64
+          pattern: "^[A-Za-z0-9._-]+$"
+          description: Optional file name; a timestamped name is generated when absent
+    EdiInboxDropped:
+      type: object
+      required: [partnerId, fileName]
+      properties:
+        partnerId:
+          type: string
+        fileName:
+          type: string
+    ShipOrderRequest:
+      type: object
+      properties:
+        carrier:
+          type: string
+          minLength: 2
+          maxLength: 4
+        billOfLading:
+          type: string
+          maxLength: 30
+        packCount:
+          type: integer
+          minimum: 1
+          maximum: 999
+    ShipOrderOutcome:
+      type: object
+      required: [orderNo, webOrderNumber, shippedAt, carrier, billOfLading, packCount, invoiceNumber, invoiceAmount, status, documents]
+      properties:
+        orderNo:
+          type: string
+        webOrderNumber:
+          type: string
+        shippedAt:
+          type: string
+          format: date-time
+        carrier:
+          type: string
+        billOfLading:
+          type: string
+        packCount:
+          type: integer
+        invoiceNumber:
+          type: string
+        invoiceAmount:
+          type: number
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        documents:
+          type: array
+          description: The 856 and 810 for an EDI order, none otherwise
+          items:
+            $ref: "#/components/schemas/EdiDocumentSummary"
 security:
   - sessionCookie: []
   - demoBearer: []

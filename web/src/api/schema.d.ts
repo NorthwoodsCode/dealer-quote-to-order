@@ -328,9 +328,11 @@ export interface paths {
          *     reseeds in one transaction, then clears the ERP mock's batches, orders and chaos settings,
          *     returns pre-fix mode to its configured value, closes the ERP circuit breaker and pre-warms
          *     the price and availability caches for the demo customers (`counts` reports the warmed
-         *     rows). Later milestones extend the same operation to EDI folders and the agent audit so
-         *     that every demo beat has one recovery action. Requires the ops user's session (with the
-         *     anti-forgery header) or the startup admin bearer token.
+         *     rows). It also deletes the EDI documents, variance rows, control numbers and SSCC
+         *     serials, empties `edi/outbox/*` and the processed and failed folders under `edi/inbox/*`,
+         *     and resets the ERP mock's shipments. Later milestones extend the same operation to the
+         *     agent audit so that every demo beat has one recovery action. Requires the ops user's
+         *     session (with the anti-forgery header) or the startup admin bearer token.
          */
         post: operations["resetDemo"];
         delete?: never;
@@ -458,6 +460,214 @@ export interface paths {
         get: operations["listErpOrders"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/internal/erp-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ship and invoice events posted by the ERP mock
+         * @description The ERP mock posts one `shipped` event and then one `invoiced` event for an order after
+         *     `POST /_events/ship/{orderNo}` on the mock (the ops console's "Ship order" button). The
+         *     Api finds the order by its ERP order number, records the shipment or the invoice on the
+         *     order with a timeline step, moves the status to `Shipped` or `Invoiced`, and for an EDI
+         *     order writes the 856 ship notice or the 810 invoice into `edi/outbox/{partner}` and lists
+         *     it as an outbound document. The Api assigns one SSCC-18 per pack from the partner's GS1
+         *     company prefix. The same event twice is applied once (`applied: false` the second time).
+         *     Authenticated with the startup-generated shared secret only; the browser never calls it.
+         */
+        post: operations["receiveErpEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/edi/partners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trading partner profiles found in `edi/partners`
+         * @description One entry per `edi/partners/{id}.json`. A partner is configuration: its profile, its item
+         *     cross-reference file and a seeded customer; adding one needs no code change. Requires the
+         *     ops role in full mode.
+         */
+        get: operations["listEdiPartners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/edi/fixtures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The sample 850 documents in `edi/fixtures`
+         * @description The committed sample purchase orders the playground offers and the inbox drop accepts by
+         *     name: clean, unknown item, unit-of-measure mismatch, price variance, duplicate PO, malformed
+         *     envelope and non-default delimiters. Content is returned so the page needs no second call.
+         *     Requires the ops role in full mode.
+         */
+        get: operations["listEdiFixtures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/edi/playground": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Parse an X12 850 and build the 997 and 855 it would produce, without side effects
+         * @description Runs the inbound pipeline up to the acknowledgments: segments, envelope validation,
+         *     the parsed purchase order, the mapping against the partner profile, cross-reference and
+         *     contract prices (variance policy applied), then the 997 and, when the envelope is
+         *     accepted, the 855. Nothing is stored, no order is created and the duplicate-PO check is
+         *     not run (it needs history; the inbox has it). Control numbers in the acknowledgments are
+         *     fixed at 1 and the dates come from the server clock, so two runs of one fixture differ only
+         *     in the dates. The browser preview computes the same result in WebAssembly from the same C#.
+         *     Requires the ops role in full mode and the anti-forgery header from the browser.
+         */
+        post: operations["runEdiPlayground"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/edi/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * EDI documents received and sent, newest first
+         * @description Every inbound 850 and the 997, 855, 856 and 810 the Api produced, linked to the order they
+         *     belong to. Filters narrow by partner, direction, document type, status and web order
+         *     number. A duplicate PO shows as status `Duplicate` with no order; a rejected envelope as
+         *     `Rejected`.
+         */
+        get: operations["listEdiDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/edi/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One document with its raw text and its parsed form side by side */
+        get: operations["getEdiDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/edi/variance-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Price variance report with signed dollar impact
+         * @description Runs `reports/edi_price_variance.sql` (hand-written) against the variance rows the inbound
+         *     pipeline records: one row per PO line whose price differed from the contract price, with
+         *     the action the partner's policy took, the signed dollar impact `(PO price - contract
+         *     price) x quantity`, and per-partner running and total impact from a window function.
+         *     Newest first.
+         */
+        get: operations["getEdiVarianceReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/edi/inbox/{partnerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write an 850 into `edi/inbox/{partnerId}` for the watcher to pick up
+         * @description The demo's one-click file drop. Either a fixture name or raw content, written as a new
+         *     file in the partner's inbox folder; the inbox watcher processes it within its poll
+         *     interval and the document then appears in the list. The same as copying the file by hand.
+         */
+        post: operations["dropEdiDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/erp-orders/{orderNo}/ship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the ERP mock to ship an order; it posts the ship and invoice events back
+         * @description Calls `POST /_events/ship/{orderNo}` on the mock through the Api, so the browser never
+         *     talks to the mock. The mock marks the order shipped, then posts a `shipped` and an
+         *     `invoiced` event to `/api/v1/internal/erp-events`; by the time this call returns, the order
+         *     is `Invoiced` and, for an EDI order, the 856 and 810 exist.
+         */
+        post: operations["shipErpOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -825,6 +1035,10 @@ export interface components {
              * @example LinesAdded
              * @example Confirmed
              * @example Submitted
+             * @example EdiReceived
+             * @example EdiAcknowledged
+             * @example Shipped
+             * @example Invoiced
              */
             step: string;
             message: string;
@@ -851,9 +1065,33 @@ export interface components {
             erpOrderNumber?: string;
             erpBatchNumber?: string;
             priceConfirmedAtDispatch?: boolean;
+            /** @description The EDI trading partner, for an order that came in as an 850 */
+            partnerId?: string;
+            shipment?: components["schemas"]["OrderShipment"];
+            invoice?: components["schemas"]["OrderInvoice"];
             /** Format: date-time */
             submittedAt: string;
             timeline: components["schemas"]["TimelineEvent"][];
+        };
+        /** @description What the ERP reported when the order shipped */
+        OrderShipment: {
+            /** Format: date-time */
+            shippedAt: string;
+            /** @description Carrier code (SCAC-like, synthetic) */
+            carrier: string;
+            carrierName?: string;
+            billOfLading: string;
+            packCount: number;
+            /** @description The SSCC-18 the Api assigned to each pack, for an EDI order */
+            ssccs?: string[];
+        };
+        /** @description What the ERP reported when the order was invoiced */
+        OrderInvoice: {
+            /** Format: date-time */
+            invoicedAt: string;
+            invoiceNumber: string;
+            amount: number;
+            currency: string;
         };
         ResetResult: {
             /** Format: date-time */
@@ -993,6 +1231,280 @@ export interface components {
         ErpOrdersSnapshot: {
             batches: components["schemas"]["ErpBatch"][];
             orders: components["schemas"]["ErpConfirmedOrder"][];
+        };
+        /** @enum {string} */
+        ErpEventType: "shipped" | "invoiced";
+        ErpShipmentEvent: {
+            /** @description Carrier code (SCAC-like, synthetic) */
+            carrier: string;
+            carrierName: string;
+            billOfLading: string;
+            packCount: number;
+            /** @description One weight per pack, in pounds */
+            packWeightsLbs: number[];
+        };
+        ErpInvoiceEvent: {
+            invoiceNumber: string;
+            amount: number;
+            currency: string;
+        };
+        /** @description `shipment` is required with `type: shipped`, `invoice` with `type: invoiced` */
+        ErpEvent: {
+            type: components["schemas"]["ErpEventType"];
+            /** @description The ERP customer order number */
+            orderNo: string;
+            /** Format: date-time */
+            at: string;
+            shipment?: components["schemas"]["ErpShipmentEvent"];
+            invoice?: components["schemas"]["ErpInvoiceEvent"];
+        };
+        ErpEventOutcome: {
+            orderNo: string;
+            webOrderNumber: string;
+            type: components["schemas"]["ErpEventType"];
+            /** @description False when the same event had been applied before; nothing changed */
+            applied: boolean;
+            status: components["schemas"]["OrderStatus"];
+            /** @description The outbound EDI documents this event produced (none for a web order) */
+            documents: components["schemas"]["EdiDocumentSummary"][];
+        };
+        /**
+         * @description What the partner's profile does with a line priced beyond tolerance
+         * @enum {string}
+         */
+        EdiVarianceAction: "accept-at-contract" | "reject-line" | "hold";
+        EdiPartner: {
+            id: string;
+            name: string;
+            /** @description The seeded customer the partner's orders belong to */
+            customerId: string;
+            /** @description X12 version in GS08, `004010` */
+            version: string;
+            interchangeQualifier: string;
+            /** @description The partner's ISA sender id (padded to 15 on the wire) */
+            interchangeId: string;
+            priceTolerancePercent: number;
+            priceVarianceAction: components["schemas"]["EdiVarianceAction"];
+            /** @description Synthetic GS1 company prefix the SSCC-18 numbers are built from */
+            gs1CompanyPrefix: string;
+        };
+        /** @enum {string} */
+        EdiScenario: "clean" | "unknown-item" | "uom-mismatch" | "price-variance" | "duplicate-po" | "malformed-envelope" | "non-default-delimiters";
+        EdiFixture: {
+            /** @description File name without extension, as accepted by the inbox drop */
+            name: string;
+            partnerId: string;
+            scenario: components["schemas"]["EdiScenario"];
+            title: string;
+            content: string;
+        };
+        EdiPlaygroundRequest: {
+            partnerId: string;
+            content: string;
+        };
+        EdiSegment: {
+            /** @description One-based position in the interchange */
+            position: number;
+            id: string;
+            /** @description Elements after the segment id, as written (components not split) */
+            elements: string[];
+        };
+        /**
+         * @description The 997 outcome, `A`, `E` or `R` in AK501 and AK901
+         * @enum {string}
+         */
+        EdiValidationStatus: "accepted" | "accepted-with-errors" | "rejected";
+        EdiValidationError: {
+            /** @description X12 error code as written to AK502 or AK905, or a reader code when the text could not be read */
+            code: string;
+            message: string;
+            segmentId?: string;
+            segmentPosition?: number;
+        };
+        EdiEnvelopeValidation: {
+            status: components["schemas"]["EdiValidationStatus"];
+            interchangeControlNumber?: string;
+            groupControlNumber?: string;
+            transactionControlNumber?: string;
+            senderId?: string;
+            receiverId?: string;
+            errors: components["schemas"]["EdiValidationError"][];
+        };
+        EdiPurchaseOrderLine: {
+            /** @description PO101 as written */
+            lineNumber: string;
+            qty: number;
+            uom: string;
+            unitPrice: number;
+            /** @description PO1 qualifier to id pairs, for example `BP` buyer part and `VP` vendor part */
+            productIds: {
+                [key: string]: string;
+            };
+            description?: string;
+        };
+        EdiPurchaseOrder: {
+            poNumber: string;
+            /** @description BEG01 */
+            purpose: string;
+            /** @description BEG02 */
+            orderType: string;
+            /** @description BEG05 as written, CCYYMMDD */
+            poDate: string;
+            /** @description DTM*002 as written, when present */
+            requestedDeliveryDate?: string;
+            /** @description REF*DP, when present */
+            department?: string;
+            /** @description N104 of the N1*ST party, when present */
+            shipToLocationCode?: string;
+            shipToName?: string;
+            lines: components["schemas"]["EdiPurchaseOrderLine"][];
+            /** @description CTT01, when present */
+            lineCountDeclared?: number;
+        };
+        /**
+         * @description The ACK01 code the 855 carries for the line
+         * @enum {string}
+         */
+        EdiLineStatus: "accepted" | "price-changed" | "quantity-changed" | "rejected";
+        EdiMappedLine: {
+            poLineNumber: string;
+            buyerPartNumber: string;
+            /** @description Our item number from the cross-reference; absent for an unknown item */
+            productId?: string;
+            productName?: string;
+            /** @description Our unit after the profile's map or a conversion; absent when rejected for the unit */
+            uom?: string;
+            /** @description Quantity in our unit after conversion */
+            qty: number;
+            poUnitPrice: number;
+            contractUnitPrice?: number;
+            /** @description The price the line is accepted at */
+            unitPrice?: number;
+            status: components["schemas"]["EdiLineStatus"];
+            reason?: string;
+            variancePercent?: number;
+            /** @description (PO price - contract price) x quantity, signed */
+            dollarImpact?: number;
+            withinTolerance?: boolean;
+        };
+        EdiMapping: {
+            customerId: string;
+            shipToId?: string;
+            shipToError?: string;
+            /** Format: date */
+            requestedDeliveryDate?: string;
+            lines: components["schemas"]["EdiMappedLine"][];
+            /** @description True when the profile's action is `hold` and a line is beyond tolerance; no order and no 855 */
+            hold: boolean;
+            /**
+             * @description BAK02 the 855 carries, `AD` accepted, `AC` accepted with changes, `RJ` rejected
+             * @enum {string}
+             */
+            acknowledgmentType: "AD" | "AC" | "RJ";
+        };
+        EdiPlaygroundResult: {
+            partnerId: string;
+            segments: components["schemas"]["EdiSegment"][];
+            envelope: components["schemas"]["EdiEnvelopeValidation"];
+            document?: components["schemas"]["EdiPurchaseOrder"];
+            mapping?: components["schemas"]["EdiMapping"];
+            /** @description Absent only when the ISA could not be read */
+            ack997?: string;
+            /** @description Present when the envelope was accepted and the mapping did not hold the document */
+            ack855?: string;
+        };
+        /** @enum {string} */
+        EdiDirection: "inbound" | "outbound";
+        /** @enum {string} */
+        EdiDocumentType: "850" | "997" | "855" | "856" | "810" | "unknown";
+        /**
+         * @description Inbound 850 statuses `Received` to `Ordered`; outbound documents are `Sent`
+         * @enum {string}
+         */
+        EdiDocumentStatus: "Received" | "Rejected" | "Duplicate" | "Held" | "Failed" | "Ordered" | "Sent";
+        EdiDocumentSummary: {
+            id: number;
+            partnerId: string;
+            direction: components["schemas"]["EdiDirection"];
+            type: components["schemas"]["EdiDocumentType"];
+            status: components["schemas"]["EdiDocumentStatus"];
+            fileName: string;
+            /** Format: date-time */
+            at: string;
+            interchangeControlNumber?: string;
+            transactionControlNumber?: string;
+            poNumber?: string;
+            webOrderNumber?: string;
+            /** @description For a 997 or 855, the 850 it answers; for an 856 or 810, the 850 of the order */
+            relatedDocumentId?: number;
+            /** @description One line for the list, for example "2 lines, 1 price changed" */
+            summary?: string;
+            hasVariance: boolean;
+        };
+        EdiDocumentDetail: components["schemas"]["EdiDocumentSummary"] & {
+            raw: string;
+            segments: components["schemas"]["EdiSegment"][];
+            envelope?: components["schemas"]["EdiEnvelopeValidation"];
+            document?: components["schemas"]["EdiPurchaseOrder"];
+            mapping?: components["schemas"]["EdiMapping"];
+            /** @description Why an inbound document ended `Failed`, from the order chain */
+            errors?: string[];
+            related: components["schemas"]["EdiDocumentSummary"][];
+        };
+        EdiVarianceRow: {
+            partnerId: string;
+            poNumber: string;
+            webOrderNumber?: string;
+            /** Format: date-time */
+            receivedAt: string;
+            lineNumber: string;
+            buyerPartNumber: string;
+            productId: string;
+            qty: number;
+            uom: string;
+            poUnitPrice: number;
+            contractUnitPrice: number;
+            variancePercent: number;
+            /** @description (PO price - contract price) x quantity, signed */
+            dollarImpact: number;
+            /** @description What happened to the line, `accepted`, `accept-at-contract`, `reject-line` or `hold` */
+            action: string;
+            withinTolerance: boolean;
+            /** @description Window function, running sum of dollar impact per partner in received order */
+            partnerRunningImpact: number;
+            /** @description Window function, total dollar impact per partner */
+            partnerTotalImpact: number;
+        };
+        /** @description Exactly one of `fixture` or `content` */
+        EdiInboxDrop: {
+            /** @description A fixture name from `GET /api/v1/edi/fixtures` */
+            fixture?: string;
+            content?: string;
+            /** @description Optional file name; a timestamped name is generated when absent */
+            fileName?: string;
+        };
+        EdiInboxDropped: {
+            partnerId: string;
+            fileName: string;
+        };
+        ShipOrderRequest: {
+            carrier?: string;
+            billOfLading?: string;
+            packCount?: number;
+        };
+        ShipOrderOutcome: {
+            orderNo: string;
+            webOrderNumber: string;
+            /** Format: date-time */
+            shippedAt: string;
+            carrier: string;
+            billOfLading: string;
+            packCount: number;
+            invoiceNumber: string;
+            invoiceAmount: number;
+            status: components["schemas"]["OrderStatus"];
+            /** @description The 856 and 810 for an EDI order, none otherwise */
+            documents: components["schemas"]["EdiDocumentSummary"][];
         };
     };
     responses: {
@@ -1838,6 +2350,323 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            503: components["responses"]["ErpUnavailable"];
+        };
+    };
+    receiveErpEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErpEvent"];
+            };
+        };
+        responses: {
+            /** @description The event was applied, or had been applied before */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErpEventOutcome"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description Missing or wrong shared secret */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No order carries that ERP order number */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description An invoice event arrived for an order that has not shipped */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listEdiPartners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Partner profiles, by id */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdiPartner"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listEdiFixtures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fixtures with their content */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdiFixture"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    runEdiPlayground: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdiPlaygroundRequest"];
+            };
+        };
+        responses: {
+            /** @description Parsed document, validation, mapping and acknowledgments */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdiPlaygroundResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Unknown partner id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listEdiDocuments: {
+        parameters: {
+            query?: {
+                partnerId?: string;
+                direction?: components["schemas"]["EdiDirection"];
+                type?: components["schemas"]["EdiDocumentType"];
+                status?: components["schemas"]["EdiDocumentStatus"];
+                webOrderNumber?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document summaries, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdiDocumentSummary"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getEdiDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document, its segments, validation, mapping and related documents */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdiDocumentDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getEdiVarianceReport: {
+        parameters: {
+            query?: {
+                partnerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Variance rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdiVarianceRow"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    dropEdiDocument: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+            };
+            path: {
+                partnerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EdiInboxDrop"];
+            };
+        };
+        responses: {
+            /** @description The file was written; processing follows */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdiInboxDropped"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Unknown partner id or fixture name */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    shipErpOrder: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+            };
+            path: {
+                /** @description The ERP customer order number (`CO` and six digits) */
+                orderNo: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ShipOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description What the mock shipped and invoiced */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipOrderOutcome"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The mock holds no such order */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The order has already shipped */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             503: components["responses"]["ErpUnavailable"];
         };
     };
