@@ -77,10 +77,12 @@ public sealed class IntegrationLogTests(ApiFactory factory) : IClassFixture<ApiF
     [Fact]
     public async Task The_token_call_shows_up_as_the_oauth_program()
     {
-        string traceId = ActivityTraceId.CreateRandom().ToString();
-        using Activity activity = new Activity("test.token").SetParentId(ActivityTraceId.CreateFromString(traceId), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded).Start();
+        // Warm and drop the cached token outside the traced activity: when this test runs first in a fresh
+        // factory, the warm-up itself fetches a token and must not be logged under the trace id asserted below.
         ErpTokenProvider tokens = factory.Services.GetRequiredService<ErpTokenProvider>();
         await tokens.InvalidateAsync(await tokens.GetTokenAsync(Ct), Ct);
+        string traceId = ActivityTraceId.CreateRandom().ToString();
+        using Activity activity = new Activity("test.token").SetParentId(ActivityTraceId.CreateFromString(traceId), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded).Start();
         await tokens.GetTokenAsync(Ct);
         using HttpClient ops = await factory.SignedInOpsAsync();
 
