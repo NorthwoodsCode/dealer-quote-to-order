@@ -20,7 +20,7 @@ public sealed class OpsResetTests(ApiFactory factory) : IClassFixture<ApiFactory
         ["settings"] = 1,
         ["products"] = 64,
         ["carts"] = 0,
-        ["orders"] = 0,
+        ["orders"] = 1,
         ["outbox"] = 0,
         ["priceCache"] = 128,
         ["inventoryCache"] = 64,

@@ -27,7 +27,7 @@ public sealed class ResetClearsOrdersTests(ApiFactory factory) : IClassFixture<A
 
         reset.StatusCode.ShouldBe(HttpStatusCode.OK);
         ResetResultDocument result = await reset.ReadAsync<ResetResultDocument>();
-        result.Counts["orders"].ShouldBe(0);
+        result.Counts["orders"].ShouldBe(1);
         result.Counts["carts"].ShouldBe(0);
         result.Counts["outbox"].ShouldBe(0);
         result.Counts["products"].ShouldBe(64);
@@ -38,8 +38,8 @@ public sealed class ResetClearsOrdersTests(ApiFactory factory) : IClassFixture<A
         {
             AppDbContext db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             (await db.CartLines.CountAsync(Ct)).ShouldBe(0);
-            (await db.OrderLines.CountAsync(Ct)).ShouldBe(0);
-            (await db.OrderEvents.CountAsync(Ct)).ShouldBe(0);
+            (await db.OrderLines.CountAsync(Ct)).ShouldBe(3);
+            (await db.OrderEvents.CountAsync(Ct)).ShouldBe(4);
             (await db.PriceCache.CountAsync(row => row.Qty != 1, Ct)).ShouldBe(0);
             (await db.PriceCache.CountAsync(Ct)).ShouldBe(result.Counts["priceCache"]);
             (await db.InventoryCache.CountAsync(Ct)).ShouldBe(result.Counts["inventoryCache"]);

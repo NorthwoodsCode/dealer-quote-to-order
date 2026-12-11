@@ -237,6 +237,7 @@ public sealed class DatabaseSeeder(
         }
 
         db.Products.AddRange(seed.Products.Select(ProductMapping.ToEntity));
+        db.Orders.Add(SeedHistoryOrder.Build(seed));
 
         await db.Settings.AddAsync(
             new StorefrontSettingsEntity
