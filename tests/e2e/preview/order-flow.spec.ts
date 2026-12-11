@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { placeConfiguredOrder } from './support'
 
-test('a configured door becomes a simulated order without leaving the origin', async ({ page }) => {
+test('a configured door becomes a simulated order without leaving the origin', async ({
+  page,
+}, testInfo) => {
+  const origin = new URL(testInfo.project.use.baseURL ?? '').origin
   const foreign: string[] = []
   page.on('request', (request) => {
-    if (new URL(request.url()).origin !== new URL(page.url()).origin) foreign.push(request.url())
+    if (new URL(request.url()).origin !== origin) foreign.push(request.url())
   })
 
   await placeConfiguredOrder(page, 'PO-2001')
