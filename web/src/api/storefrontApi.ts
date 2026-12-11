@@ -1,6 +1,7 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
+import { createApi } from '@reduxjs/toolkit/query/react'
+import { backend } from '../backend'
+import { createBackendBaseQuery } from '../backend/baseQuery'
 import type { components } from './schema'
-import { readXsrfToken } from './xsrf'
 
 export type Health = components['schemas']['Health']
 export type Settings = components['schemas']['Settings']
@@ -40,15 +41,7 @@ export interface ProductSearch {
   pageSize?: number
 }
 
-const baseQuery = fetchBaseQuery({
-  baseUrl: '/',
-  credentials: 'include',
-  prepareHeaders: (headers) => {
-    const token = readXsrfToken()
-    if (token) headers.set('X-XSRF-TOKEN', token)
-    return headers
-  },
-})
+const baseQuery = createBackendBaseQuery(backend)
 
 export const storefrontApi = createApi({
   reducerPath: 'storefrontApi',

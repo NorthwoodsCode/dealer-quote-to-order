@@ -21,6 +21,7 @@ coverage/
 # Node
 node_modules/
 web/dist/
+web/public/_framework/
 web/coverage/
 web/playwright-report/
 web/test-results/
