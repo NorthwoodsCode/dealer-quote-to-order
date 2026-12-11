@@ -102,6 +102,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog search. No prices in this response */
+        get: operations["listProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One product. No prices in this response */
+        get: operations["getProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/realtimepricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prices for product lines from the ERP, scoped to the signed-in customer
+         * @description Ship-to, warehouse and currency come from the session. Each result says where the price
+         *     came from: `live` (ERP answered now), `cache` (recent ERP answer), `stale` (older cached
+         *     answer kept because the ERP failed). The Api never invents a price: with no cached price
+         *     and no ERP it answers 503.
+         */
+        post: operations["getRealTimePricing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/realtimeinventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Availability per warehouse from the ERP */
+        post: operations["getRealTimeInventory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurator/{model}/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options, rule list and constants of a configurable model */
+        get: operations["getConfiguratorSchema"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/configurator/{model}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate the rules for a set of selections
+         * @description Always returns violations, derived values, bill of materials and lead time. The price block
+         *     is present only for a signed-in buyer: the ERP prices the base model with the contract
+         *     adjustment and the Domain adds the option adders. Validation itself needs no sign-in.
+         */
+        post: operations["validateConfiguration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carts/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in buyer's cart, priced */
+        get: operations["getCurrentCart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carts/current/cartlines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a line; a plain line for the same product and unit merges into the existing one */
+        post: operations["addCartLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/carts/current/cartlines/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a line */
+        delete: operations["removeCartLine"];
+        options?: never;
+        head?: never;
+        /** Change the quantity of a line */
+        patch: operations["updateCartLine"];
+        trace?: never;
+    };
+    "/api/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders of the signed-in customer, newest first */
+        get: operations["listOrders"];
+        put?: never;
+        /**
+         * Submit the current cart as an order
+         * @description Runs the order handler chain (validate cart, reprice from the ERP, apply PO rules, persist,
+         *     enqueue) and, in this milestone, dispatches the outbox entry to the ERP before answering, so
+         *     the response already carries the ERP order number. `Idempotency-Key` is required: a repeat
+         *     with the same key for the same customer returns the original order instead of a second one.
+         *     A PO number is required for every customer; some customers also need a job name (the
+         *     LAKESIDE rule lives in `src/Api/Extensions`). The cart is emptied on success.
+         */
+        post: operations["submitOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{webOrderNumber}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One order with its status timeline and ERP order number */
+        get: operations["getOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/reset": {
         parameters: {
             query?: never;
@@ -113,9 +321,10 @@ export interface paths {
         put?: never;
         /**
          * Return the database to its seed state
-         * @description Deletes all data and reseeds in one transaction. Later milestones extend the
-         *     same operation to clear ERP mock state, chaos settings, EDI folders and the agent
-         *     audit so that every demo beat has one recovery action. Requires the ops user's
+         * @description Deletes all data (including carts, orders and the outbox) and reseeds in one
+         *     transaction, then clears the ERP mock's batches and orders. Later milestones extend the
+         *     same operation to chaos settings, EDI folders and the agent audit so that every demo beat
+         *     has one recovery action. Requires the ops user's
          *     session (with the anti-forgery header) or the startup admin bearer token.
          */
         post: operations["resetDemo"];
@@ -188,6 +397,331 @@ export interface components {
                 name: string;
             };
         };
+        /** @enum {string} */
+        ProductCategory: "entryDoors" | "siding" | "trim" | "accessories";
+        /** @description A sellable unit. `factor` is how many base units one of this unit holds */
+        UnitOfMeasure: {
+            /** @enum {string} */
+            uom: "EA" | "PK" | "CT";
+            /**
+             * @example Each
+             * @example Pack of 2
+             * @example Carton of 12
+             */
+            label: string;
+            factor: number;
+        };
+        Product: {
+            /** @description The SKU */
+            id: string;
+            name: string;
+            category: components["schemas"]["ProductCategory"];
+            description: string;
+            /** @enum {string} */
+            baseUom: "EA" | "PK" | "CT";
+            units: components["schemas"]["UnitOfMeasure"][];
+            isConfigurable: boolean;
+            /** @description Present when the product is configured rather than stocked */
+            configuratorModel?: string;
+            /** @description Display attributes for facets and the product page */
+            attributes: {
+                [key: string]: string;
+            };
+        };
+        ProductPage: {
+            items: components["schemas"]["Product"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
+        PricingLine: {
+            productId: string;
+            /** @enum {string} */
+            uom: "EA" | "PK" | "CT";
+            qty: number;
+        };
+        PricingRequest: {
+            lines: components["schemas"]["PricingLine"][];
+        };
+        /** @enum {string} */
+        PriceSource: "live" | "cache" | "stale";
+        PriceBreak: {
+            minQty: number;
+            unitPrice: number;
+        };
+        PriceResult: {
+            productId: string;
+            uom: string;
+            qty: number;
+            /** @description Contract price for the unit at this quantity */
+            unitPrice: number;
+            extendedPrice: number;
+            listPrice?: number;
+            /** @example USD */
+            currency: string;
+            source: components["schemas"]["PriceSource"];
+            /** Format: date-time */
+            asOf: string;
+            /** @description Quantity breaks the customer qualifies for, ascending */
+            breaks?: components["schemas"]["PriceBreak"][];
+        };
+        PricingResponse: {
+            results: components["schemas"]["PriceResult"][];
+        };
+        InventoryRequest: {
+            productIds: string[];
+        };
+        WarehouseAvailability: {
+            warehouseId: string;
+            name: string;
+            available: number;
+            uom: string;
+        };
+        InventoryResult: {
+            productId: string;
+            warehouses: components["schemas"]["WarehouseAvailability"][];
+            source: components["schemas"]["PriceSource"];
+            /** Format: date-time */
+            asOf: string;
+        };
+        InventoryResponse: {
+            results: components["schemas"]["InventoryResult"][];
+        };
+        OptionValue: {
+            value: string;
+            label: string;
+        };
+        OptionDefinition: {
+            /**
+             * @example material
+             * @example slabWidth
+             * @example height
+             * @example handing
+             * @example swing
+             * @example glass
+             * @example sidelites
+             * @example sideliteWidth
+             * @example transom
+             * @example jambDepth
+             * @example bore
+             * @example hingeType
+             * @example finish
+             * @example brickMold
+             * @example fireRating
+             */
+            id: string;
+            label: string;
+            values: components["schemas"]["OptionValue"][];
+            defaultValue: string;
+        };
+        /** @enum {string} */
+        RuleKind: "excludes" | "requires" | "derived" | "adder";
+        RuleDefinition: {
+            id: string;
+            kind: components["schemas"]["RuleKind"];
+            description: string;
+        };
+        ConfiguratorSchema: {
+            model: string;
+            name: string;
+            /** @description The catalog product the ERP prices for a configured unit */
+            baseProductId: string;
+            options: components["schemas"]["OptionDefinition"][];
+            rules: components["schemas"]["RuleDefinition"][];
+            /** @description Named constants the derived rules use (inches), for the rules table in the docs */
+            constants: {
+                [key: string]: number;
+            };
+        };
+        ConfigurationRequest: {
+            /** @description Option id to chosen value */
+            selections: {
+                [key: string]: string;
+            };
+            /** @default 1 */
+            qty: number;
+        };
+        Violation: {
+            ruleId: string;
+            /** @description Plain-language reason shown in the UI */
+            message: string;
+            optionIds: string[];
+        };
+        BomLine: {
+            sku: string;
+            description: string;
+            qty: number;
+        };
+        PriceAdder: {
+            ruleId: string;
+            label: string;
+            amount: number;
+        };
+        ConfiguredPrice: {
+            /** @description ERP list price of the base model */
+            base: number;
+            adders: components["schemas"]["PriceAdder"][];
+            /** @description Customer contract adjustment on the base, negative for a discount */
+            contractAdjustment: number;
+            total: number;
+            currency: string;
+            source: components["schemas"]["PriceSource"];
+            /** Format: date-time */
+            asOf: string;
+        };
+        ConfigurationResult: {
+            model: string;
+            valid: boolean;
+            violations: components["schemas"]["Violation"][];
+            /** @description Values computed by the derived rules, by name */
+            derived: {
+                [key: string]: string;
+            };
+            bom: components["schemas"]["BomLine"][];
+            price?: components["schemas"]["ConfiguredPrice"];
+            leadTimeDays: number;
+        };
+        /** @description A configured unit on a cart or order line */
+        LineConfiguration: {
+            model: string;
+            selections: {
+                [key: string]: string;
+            };
+            derived: {
+                [key: string]: string;
+            };
+            adderTotal: number;
+            leadTimeDays: number;
+        };
+        CartLine: {
+            /** Format: uuid */
+            id: string;
+            productId: string;
+            productName: string;
+            uom: string;
+            qty: number;
+            /** @description Priced on read; absent when the ERP could not price the line */
+            unitPrice?: number;
+            extendedPrice?: number;
+            priceSource?: components["schemas"]["PriceSource"];
+            configuration?: components["schemas"]["LineConfiguration"];
+        };
+        Cart: {
+            /** Format: uuid */
+            id: string;
+            customerId: string;
+            shipToId: string;
+            currency: string;
+            lines: components["schemas"]["CartLine"][];
+            /** @description Sum of the priced lines; absent when any line is unpriced */
+            subtotal?: number;
+            /** Format: date-time */
+            priceAsOf?: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AddCartLineRequest: {
+            productId: string;
+            /** @enum {string} */
+            uom: "EA" | "PK" | "CT";
+            qty: number;
+            /** @description Required for a configurable product; the selections are validated again server-side */
+            configuration?: {
+                model: string;
+                selections: {
+                    [key: string]: string;
+                };
+            };
+        };
+        UpdateCartLineRequest: {
+            qty: number;
+        };
+        /** @enum {string} */
+        OrderSource: "web" | "edi" | "agent";
+        /** @enum {string} */
+        OrderStatus: "Queued" | "Submitted" | "Shipped" | "Invoiced" | "DeadLettered";
+        SubmitOrderRequest: {
+            poNumber: string;
+            jobName?: string;
+            /** @description Defaults to the customer's default ship-to */
+            shipToId?: string;
+            notes?: string;
+        };
+        OrderSubmitted: {
+            webOrderNumber: string;
+            status: components["schemas"]["OrderStatus"];
+            /** @description Present once the ERP has confirmed the order */
+            erpOrderNumber?: string;
+            /** @description True when a line kept a cached price because the ERP was unavailable */
+            priceConfirmedAtDispatch?: boolean;
+        };
+        OrderSummary: {
+            webOrderNumber: string;
+            status: components["schemas"]["OrderStatus"];
+            poNumber: string;
+            jobName?: string;
+            source: components["schemas"]["OrderSource"];
+            erpOrderNumber?: string;
+            total: number;
+            currency: string;
+            /** Format: date-time */
+            submittedAt: string;
+        };
+        OrderLine: {
+            lineNumber: number;
+            productId: string;
+            productName: string;
+            uom: string;
+            qty: number;
+            unitPrice: number;
+            extendedPrice: number;
+            /** @description The ERP's line number once the line reached the ERP */
+            erpLineNumber?: string;
+            configuration?: components["schemas"]["LineConfiguration"];
+        };
+        TimelineEvent: {
+            /** Format: date-time */
+            at: string;
+            /**
+             * @example Received
+             * @example Validated
+             * @example Repriced
+             * @example Persisted
+             * @example Enqueued
+             * @example HeadCreated
+             * @example LinesAdded
+             * @example Confirmed
+             * @example Submitted
+             */
+            step: string;
+            message: string;
+            traceId?: string;
+        };
+        Order: {
+            webOrderNumber: string;
+            status: components["schemas"]["OrderStatus"];
+            source: components["schemas"]["OrderSource"];
+            poNumber: string;
+            jobName?: string;
+            notes?: string;
+            customer: {
+                id: string;
+                name: string;
+            };
+            shipTo: {
+                id: string;
+                name: string;
+            };
+            lines: components["schemas"]["OrderLine"][];
+            total: number;
+            currency: string;
+            erpOrderNumber?: string;
+            erpBatchNumber?: string;
+            priceConfirmedAtDispatch?: boolean;
+            /** Format: date-time */
+            submittedAt: string;
+            timeline: components["schemas"]["TimelineEvent"][];
+        };
         ResetResult: {
             /** Format: date-time */
             resetAt: string;
@@ -241,8 +775,32 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description No such resource for this customer */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The ERP did not answer and no cached price exists */
+        ErpUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
     };
     parameters: {
+        ProductId: string;
+        /** @description Configurable model id; this milestone has one, `entry-door` */
+        ConfiguratorModel: string;
+        CartLineId: string;
+        /** @description Client-generated key, unique per submit attempt from the user's point of view */
+        IdempotencyKey: string;
         /**
          * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
          *     A missing or mismatched header is rejected with 400 before the call does anything.
@@ -410,6 +968,369 @@ export interface operations {
                 content?: never;
             };
             400: components["responses"]["BadRequest"];
+        };
+    };
+    listProducts: {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive match on id, name and description */
+                q?: string;
+                category?: components["schemas"]["ProductCategory"];
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of products */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+        };
+    };
+    getProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getRealTimePricing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PricingRequest"];
+            };
+        };
+        responses: {
+            /** @description Prices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricingResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ErpUnavailable"];
+        };
+    };
+    getRealTimeInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InventoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Availability */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            503: components["responses"]["ErpUnavailable"];
+        };
+    };
+    getConfiguratorSchema: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Configurable model id; this milestone has one, `entry-door` */
+                model: components["parameters"]["ConfiguratorModel"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The schema */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguratorSchema"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    validateConfiguration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Configurable model id; this milestone has one, `entry-door` */
+                model: components["parameters"]["ConfiguratorModel"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigurationRequest"];
+            };
+        };
+        responses: {
+            /** @description Result of the rule evaluation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfigurationResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ErpUnavailable"];
+        };
+    };
+    getCurrentCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cart, created empty on first access */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    addCartLine: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCartLineRequest"];
+            };
+        };
+        responses: {
+            /** @description The line as stored (merged quantity when merged) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartLine"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    removeCartLine: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+            };
+            path: {
+                id: components["parameters"]["CartLineId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCartLine: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+            };
+            path: {
+                id: components["parameters"]["CartLineId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCartLineRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated line */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartLine"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Order summaries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSummary"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    submitOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Required for cookie-authenticated state-changing calls; ignored for bearer tokens.
+                 *     A missing or mismatched header is rejected with 400 before the call does anything.
+                 */
+                "X-XSRF-TOKEN"?: components["parameters"]["XsrfHeader"];
+                /** @description Client-generated key, unique per submit attempt from the user's point of view */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Order accepted; status says how far it got */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderSubmitted"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ErpUnavailable"];
+        };
+    };
+    getOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                webOrderNumber: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     resetDemo: {
