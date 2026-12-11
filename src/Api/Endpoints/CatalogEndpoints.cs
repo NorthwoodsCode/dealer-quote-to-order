@@ -78,11 +78,11 @@ public static class CatalogEndpoints
 
         if (!string.IsNullOrWhiteSpace(q))
         {
-            string pattern = "%" + q.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+            string pattern = LikePattern.Contains(q);
             query = query.Where(product =>
-                EF.Functions.Like(product.Id, pattern, "\\")
-                || EF.Functions.Like(product.Name, pattern, "\\")
-                || EF.Functions.Like(product.Description, pattern, "\\"));
+                EF.Functions.Like(product.Id, pattern, LikePattern.Escape)
+                || EF.Functions.Like(product.Name, pattern, LikePattern.Escape)
+                || EF.Functions.Like(product.Description, pattern, LikePattern.Escape));
         }
 
         int total = await query.CountAsync(cancellationToken);

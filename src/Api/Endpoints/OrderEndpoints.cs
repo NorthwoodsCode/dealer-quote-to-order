@@ -6,7 +6,6 @@ using DealerQuoteToOrder.Api.Data.Entities;
 using DealerQuoteToOrder.Api.Erp;
 using DealerQuoteToOrder.Api.Http;
 using DealerQuoteToOrder.Api.Security;
-using DealerQuoteToOrder.Domain.Carts;
 using DealerQuoteToOrder.Domain.Handlers;
 using DealerQuoteToOrder.Domain.Orders;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -72,7 +71,7 @@ public static class OrderEndpoints
         string shipToId = string.IsNullOrWhiteSpace(request.ShipToId) ? cartEntity.ShipToId : request.ShipToId.Trim();
         SubmitOrderParameter parameter = new(
             CartRepository.ToDomain(cartEntity),
-            OrderSource.Web,
+            cartEntity.AgentPreparedAt is null ? OrderSource.Web : OrderSource.Agent,
             key,
             request.PoNumber!.Trim(),
             request.JobName,
@@ -131,16 +130,7 @@ public static class OrderEndpoints
         }
 
         List<OrderEntity> orders = await query.OrderByDescending(order => order.Id).ToListAsync(cancellationToken);
-        return TypedResults.Ok(orders.Select(order => new OrderSummaryResponse(
-            order.WebOrderNumber,
-            order.Status.ToString(),
-            order.PoNumber,
-            order.JobName,
-            SourceWire(order.Source),
-            order.ErpOrderNumber,
-            order.Lines.Sum(line => line.ExtendedPrice),
-            order.Currency,
-            order.SubmittedAt)).ToList());
+        return TypedResults.Ok(orders.Select(OrderPresenter.Summary).ToList());
     }
 
     private static async Task<Results<Ok<OrderResponse>, ProblemHttpResult>> GetAsync(
@@ -171,54 +161,8 @@ public static class OrderEndpoints
 
         string customerName = await db.Customers.AsNoTracking().Where(c => c.Id == order.CustomerId).Select(c => c.Name).SingleAsync(cancellationToken);
         string shipToName = await db.ShipTos.AsNoTracking().Where(s => s.Id == order.ShipToId).Select(s => s.Name).SingleAsync(cancellationToken);
-        return TypedResults.Ok(new OrderResponse(
-            order.WebOrderNumber,
-            order.Status.ToString(),
-            SourceWire(order.Source),
-            order.PoNumber,
-            order.JobName,
-            order.Notes,
-            new NamedReference(order.CustomerId, customerName),
-            new NamedReference(order.ShipToId, shipToName),
-            [.. order.Lines.OrderBy(line => line.LineNumber).Select(line => new OrderLineResponse(
-                line.LineNumber,
-                line.ProductId,
-                line.ProductName,
-                line.Uom,
-                line.Qty,
-                line.UnitPrice,
-                line.ExtendedPrice,
-                line.ErpLineNumber,
-                LineConfigurationResponse.From(line.ConfigurationJson is null ? null : JsonColumns.Read<LineConfiguration>(line.ConfigurationJson))))],
-            order.Lines.Sum(line => line.ExtendedPrice),
-            order.Currency,
-            order.ErpOrderNumber,
-            order.ErpBatchNumber,
-            order.PriceConfirmedAtDispatch,
-            order.PartnerId,
-            ShipmentOf(order),
-            InvoiceOf(order),
-            order.SubmittedAt,
-            [.. order.Events.OrderBy(orderEvent => orderEvent.Id).Select(orderEvent => new TimelineEventResponse(orderEvent.At, orderEvent.Step, orderEvent.Message, orderEvent.TraceId))]));
+        return TypedResults.Ok(OrderPresenter.Detail(order, customerName, shipToName));
     }
-
-    private static OrderShipmentResponse? ShipmentOf(OrderEntity order) =>
-        order.ShippedAt is { } shippedAt
-            ? new OrderShipmentResponse(
-                shippedAt,
-                order.Carrier ?? string.Empty,
-                order.CarrierName,
-                order.BillOfLading ?? string.Empty,
-                order.PackCount ?? 0,
-                order.SsccsJson is null ? null : JsonColumns.Read<List<string>>(order.SsccsJson))
-            : null;
-
-    private static OrderInvoiceResponse? InvoiceOf(OrderEntity order) =>
-        order.InvoicedAt is { } invoicedAt
-            ? new OrderInvoiceResponse(invoicedAt, order.InvoiceNumber ?? string.Empty, order.InvoiceAmount ?? 0m, order.Currency)
-            : null;
-
-    private static string SourceWire(OrderSource source) => source.ToString().ToLowerInvariant();
 
     private static Task<OrderEntity?> FindByKeyAsync(AppDbContext db, string customerId, string key, CancellationToken cancellationToken) =>
         db.Orders.AsNoTracking().SingleOrDefaultAsync(order => order.CustomerId == customerId && order.IdempotencyKey == key, cancellationToken);

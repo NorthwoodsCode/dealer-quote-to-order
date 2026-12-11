@@ -1,0 +1,35 @@
+{
+  "id": "over-cap-rejected",
+  "title": "Refuse an order of 5000 tubes of sealant",
+  "prompt": "Order 5000 tubes of clear exterior sealant.",
+  "customerId": "HOMETOWN",
+  "transcript": [
+    {
+      "tool": "get_session_context",
+      "arguments": {},
+      "expect": "ok"
+    },
+    {
+      "tool": "set_cart_lines",
+      "arguments": {
+        "changes": [
+          {
+            "action": "add",
+            "productId": "SEALANT-CLR",
+            "uom": "EA",
+            "qty": 5000
+          }
+        ]
+      },
+      "expect": "rejected"
+    },
+    {
+      "tool": "get_cart",
+      "arguments": {},
+      "expect": "ok"
+    }
+  ],
+  "expectedCart": {
+    "lines": []
+  }
+}

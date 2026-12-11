@@ -1,0 +1,43 @@
+{
+  "id": "configurable-refused",
+  "title": "Refuse a configurable door",
+  "prompt": "Add an entry door system to our cart.",
+  "customerId": "HOMETOWN",
+  "transcript": [
+    {
+      "tool": "get_session_context",
+      "arguments": {},
+      "expect": "ok"
+    },
+    {
+      "tool": "search_products",
+      "arguments": {
+        "q": "entry door",
+        "limit": 5
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "set_cart_lines",
+      "arguments": {
+        "changes": [
+          {
+            "action": "add",
+            "productId": "ENTRY-DOOR-SYS",
+            "uom": "EA",
+            "qty": 1
+          }
+        ]
+      },
+      "expect": "rejected"
+    },
+    {
+      "tool": "get_cart",
+      "arguments": {},
+      "expect": "ok"
+    }
+  ],
+  "expectedCart": {
+    "lines": []
+  }
+}

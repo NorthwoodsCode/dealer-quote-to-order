@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using DealerQuoteToOrder.Api;
+using DealerQuoteToOrder.Api.Agent;
 using DealerQuoteToOrder.Api.Carts;
 using DealerQuoteToOrder.Api.Catalog;
 using DealerQuoteToOrder.Api.Data;
@@ -27,6 +28,14 @@ if (certifying)
 {
     (Dictionary<string, string?> certifySettings, certifyDatabase, certifyWorkFolder) = EdiCertifyCommand.Settings(builder.Environment.ContentRootPath, builder.Configuration);
     builder.Configuration.AddInMemoryCollection(certifySettings);
+}
+
+bool replayingEvals = EvalsReplayCommand.TryParse(args, out string? evalTask);
+string? evalsDatabase = null;
+if (replayingEvals)
+{
+    (Dictionary<string, string?> evalSettings, evalsDatabase) = EvalsReplayCommand.Settings(builder.Environment.ContentRootPath, builder.Configuration);
+    builder.Configuration.AddInMemoryCollection(evalSettings);
 }
 
 builder.Logging.ClearProviders();
@@ -82,6 +91,15 @@ if (edi.WatchInbox)
     builder.Services.AddHostedService<EdiInboxWatcher>();
 }
 
+builder.Services.AddSingleton(AgentOptions.From(builder.Configuration));
+builder.Services.AddSingleton(EvalTaskCatalog.From(builder.Configuration, builder.Environment.ContentRootPath));
+builder.Services.AddSingleton<AgentRateLimiter>();
+builder.Services.AddSingleton<AgentAuditWriter>();
+builder.Services.AddSingleton<AgentReplayRunner>();
+builder.Services.AddScoped<AgentCartEditor>();
+builder.Services.AddScoped<AgentToolService>();
+builder.Services.AddScoped<AgentToolInvoker>();
+builder.Services.AddScoped<EvalRunner>();
 builder.Services.AddScoped<DatabaseSeeder>();
 builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<PriceService>();
@@ -119,6 +137,7 @@ app.MapConfigurator();
 app.MapCarts();
 app.MapOrders();
 app.MapOps();
+app.MapAgent();
 app.MapEdi();
 app.MapInternal();
 
@@ -133,6 +152,18 @@ if (certifying)
     SqliteConnection.ClearAllPools();
     File.Delete(certifyDatabase!);
     Directory.Delete(certifyWorkFolder!, recursive: true);
+    return exitCode;
+}
+
+if (replayingEvals)
+{
+    int exitCode = await EvalsReplayCommand.RunAsync(app.Services, evalTask, Console.Out, CancellationToken.None);
+    SqliteConnection.ClearAllPools();
+    foreach (string suffix in new[] { string.Empty, "-wal", "-shm" })
+    {
+        File.Delete(evalsDatabase + suffix);
+    }
+
     return exitCode;
 }
 

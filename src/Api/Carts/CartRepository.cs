@@ -39,8 +39,11 @@ public sealed class CartRepository(AppDbContext db, TimeProvider clock)
             line.Qty,
             line.ConfigurationJson is null ? null : JsonColumns.Read<LineConfiguration>(line.ConfigurationJson)))]);
 
-    /// <summary>Writes the Domain cart's lines back: removes dropped lines, updates kept ones and adds new ones.</summary>
-    public async Task SaveAsync(CartEntity entity, Cart cart, CancellationToken cancellationToken)
+    /// <summary>
+    /// Writes the Domain cart's lines back: removes dropped lines, updates kept ones and adds new ones.
+    /// A manual change clears the agent-prepared mark; an agent tool passes <paramref name="agentPrepared"/> to set it.
+    /// </summary>
+    public async Task SaveAsync(CartEntity entity, Cart cart, CancellationToken cancellationToken, bool agentPrepared = false)
     {
         Dictionary<Guid, CartLineEntity> existing = entity.Lines.ToDictionary(line => line.Id);
         foreach (CartLineEntity dropped in existing.Values.Where(line => cart.Lines.All(candidate => candidate.Id != line.Id)))
@@ -72,6 +75,7 @@ public sealed class CartRepository(AppDbContext db, TimeProvider clock)
         }
 
         entity.UpdatedAt = clock.GetUtcNow();
+        entity.AgentPreparedAt = agentPrepared ? entity.UpdatedAt : null;
         await db.SaveChangesAsync(cancellationToken);
     }
 }

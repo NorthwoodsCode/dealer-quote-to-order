@@ -12,7 +12,7 @@ public sealed class CartPresenter(ProductCatalog catalog, PriceService prices)
     private const string Currency = "USD";
 
     /// <summary>Prices every line and builds the cart document; unpriced lines simply carry no price.</summary>
-    public async Task<CartResponse> PresentAsync(Cart cart, DateTimeOffset updatedAt, CancellationToken cancellationToken)
+    public async Task<CartResponse> PresentAsync(Cart cart, DateTimeOffset updatedAt, DateTimeOffset? agentPreparedAt, CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<string, Product> products = await catalog.FindManyAsync(cart.Lines.Select(line => line.ProductId), cancellationToken);
         List<CartLineResponse> lines = [];
@@ -36,7 +36,9 @@ public sealed class CartPresenter(ProductCatalog catalog, PriceService prices)
             lines,
             allPriced ? lines.Sum(line => line.ExtendedPrice!.Value) : null,
             asOf.Count == 0 ? null : asOf.Min(),
-            updatedAt);
+            updatedAt,
+            agentPreparedAt is not null,
+            agentPreparedAt);
     }
 
     /// <summary>Prices one line and shapes its document.</summary>

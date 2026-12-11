@@ -39,7 +39,7 @@ public static class CartEndpoints
         }
 
         CartEntity entity = await carts.GetOrCreateAsync(customerId, cancellationToken);
-        return TypedResults.Ok(await presenter.PresentAsync(CartRepository.ToDomain(entity), entity.UpdatedAt, cancellationToken));
+        return TypedResults.Ok(await presenter.PresentAsync(CartRepository.ToDomain(entity), entity.UpdatedAt, entity.AgentPreparedAt, cancellationToken));
     }
 
     private static async Task<Results<Created<CartLineResponse>, ValidationProblem, ProblemHttpResult>> AddAsync(

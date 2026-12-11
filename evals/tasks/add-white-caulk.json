@@ -1,0 +1,63 @@
+{
+  "id": "add-white-caulk",
+  "title": "Add three tubes of white caulk",
+  "prompt": "Add three tubes of white exterior caulk.",
+  "customerId": "HOMETOWN",
+  "transcript": [
+    {
+      "tool": "get_session_context",
+      "arguments": {},
+      "expect": "ok"
+    },
+    {
+      "tool": "search_products",
+      "arguments": {
+        "q": "caulk white",
+        "limit": 5
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "get_price_and_availability",
+      "arguments": {
+        "lines": [
+          {
+            "productId": "CAULK-WHITE",
+            "uom": "EA",
+            "qty": 3
+          }
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "set_cart_lines",
+      "arguments": {
+        "changes": [
+          {
+            "action": "add",
+            "productId": "CAULK-WHITE",
+            "uom": "EA",
+            "qty": 3
+          }
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "get_cart",
+      "arguments": {},
+      "expect": "ok"
+    }
+  ],
+  "expectedCart": {
+    "lines": [
+      {
+        "productId": "CAULK-WHITE",
+        "uom": "EA",
+        "qty": 3,
+        "unitPrice": 5.43
+      }
+    ]
+  }
+}

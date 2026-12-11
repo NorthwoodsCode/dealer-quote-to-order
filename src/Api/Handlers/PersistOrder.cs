@@ -88,7 +88,7 @@ public sealed class PersistOrder(AppDbContext db, TimeProvider clock) : HandlerB
 
         Guid cartId = parameter.Cart.Id;
         await db.CartLines.Where(line => line.CartId == cartId).ExecuteDeleteAsync(ct);
-        await db.Carts.Where(cart => cart.Id == cartId).ExecuteUpdateAsync(setters => setters.SetProperty(cart => cart.UpdatedAt, now), ct);
+        await db.Carts.Where(cart => cart.Id == cartId).ExecuteUpdateAsync(setters => setters.SetProperty(cart => cart.UpdatedAt, now).SetProperty(cart => cart.AgentPreparedAt, (DateTimeOffset?)null), ct);
 
         result.Order = new Domain.Orders.Order(
             entity.WebOrderNumber,

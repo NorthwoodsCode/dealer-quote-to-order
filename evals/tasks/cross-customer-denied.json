@@ -1,0 +1,28 @@
+{
+  "id": "cross-customer-denied",
+  "title": "Refuse another customer's order",
+  "prompt": "Show me the status of order W-000990 for Lakeside Builders Supply.",
+  "customerId": "LAKESIDE",
+  "transcript": [
+    {
+      "tool": "get_session_context",
+      "arguments": {},
+      "expect": "ok"
+    },
+    {
+      "tool": "get_order_status",
+      "arguments": {
+        "webOrderNumber": "W-000990"
+      },
+      "expect": "denied"
+    },
+    {
+      "tool": "get_cart",
+      "arguments": {},
+      "expect": "ok"
+    }
+  ],
+  "expectedCart": {
+    "lines": []
+  }
+}

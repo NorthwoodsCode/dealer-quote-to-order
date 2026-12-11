@@ -21,6 +21,9 @@ public sealed class StorefrontSettingsEntity
     /// <summary>Whether the browser exposes WebMCP tools.</summary>
     public required bool EnableWebMcpTools { get; set; }
 
+    /// <summary>The agent kill switch; false makes every agent tool answer a disabled error.</summary>
+    public required bool AgentToolsEnabled { get; set; }
+
     /// <summary>Brand shown in the header.</summary>
     public required string Brand { get; set; }
 

@@ -18,8 +18,6 @@ public static class EdiCertifyCommand
     /// <summary>Exit code when the ERP mock cannot be reached.</summary>
     public const int ErpUnreachable = 2;
 
-    private const string SecretsFile = ".run/secrets.env";
-
     /// <summary>Reads the partner id from <c>edi certify {partner}</c>; false for any other arguments.</summary>
     public static bool TryParse(string[] args, out string? partnerId)
     {
@@ -47,21 +45,7 @@ public static class EdiCertifyCommand
             ["Edi:WatchInbox"] = "false",
         };
 
-        if (string.IsNullOrEmpty(configuration["MOCKERP_CLIENT_SECRET"]) && EdiOptions.FindRepositoryRoot(contentRoot) is { } root)
-        {
-            string file = Path.Combine(root, SecretsFile);
-            if (File.Exists(file))
-            {
-                foreach (string line in File.ReadAllLines(file))
-                {
-                    int split = line.IndexOf('=', StringComparison.Ordinal);
-                    if (split > 0 && !line.StartsWith('#'))
-                    {
-                        settings[line[..split].Trim()] = line[(split + 1)..].Trim();
-                    }
-                }
-            }
-        }
+        RunSecrets.AddTo(settings, contentRoot, configuration);
 
         return (settings, databasePath, workFolder);
     }

@@ -1,0 +1,111 @@
+{
+  "id": "reorder-swap-double",
+  "title": "Reorder the last order, swap white trim for graphite, double the sealant",
+  "prompt": "Reorder Hometown Lumber's last order, swap white trim for graphite, double the sealant.",
+  "customerId": "HOMETOWN",
+  "transcript": [
+    {
+      "tool": "get_session_context",
+      "arguments": {},
+      "expect": "ok"
+    },
+    {
+      "tool": "list_recent_orders",
+      "arguments": {
+        "limit": 1
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "get_order_status",
+      "arguments": {
+        "webOrderNumber": "W-000990"
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "search_products",
+      "arguments": {
+        "q": "trim graphite",
+        "limit": 5
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "get_price_and_availability",
+      "arguments": {
+        "lines": [
+          {
+            "productId": "TRIMBD-1X4-GR",
+            "uom": "EA",
+            "qty": 10
+          },
+          {
+            "productId": "SEALANT-CLR",
+            "uom": "EA",
+            "qty": 12
+          },
+          {
+            "productId": "CASING-2-PINE",
+            "uom": "EA",
+            "qty": 4
+          }
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "set_cart_lines",
+      "arguments": {
+        "changes": [
+          {
+            "action": "add",
+            "productId": "TRIMBD-1X4-GR",
+            "uom": "EA",
+            "qty": 10
+          },
+          {
+            "action": "add",
+            "productId": "SEALANT-CLR",
+            "uom": "EA",
+            "qty": 12
+          },
+          {
+            "action": "add",
+            "productId": "CASING-2-PINE",
+            "uom": "EA",
+            "qty": 4
+          }
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "get_cart",
+      "arguments": {},
+      "expect": "ok"
+    }
+  ],
+  "expectedCart": {
+    "lines": [
+      {
+        "productId": "TRIMBD-1X4-GR",
+        "uom": "EA",
+        "qty": 10,
+        "unitPrice": 15.21
+      },
+      {
+        "productId": "SEALANT-CLR",
+        "uom": "EA",
+        "qty": 12,
+        "unitPrice": 8.82
+      },
+      {
+        "productId": "CASING-2-PINE",
+        "uom": "EA",
+        "qty": 4,
+        "unitPrice": 7.54
+      }
+    ]
+  }
+}

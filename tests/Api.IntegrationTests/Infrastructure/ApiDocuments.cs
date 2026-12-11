@@ -114,7 +114,9 @@ public sealed record CartDocument(
     List<CartLineDocument> Lines,
     decimal? Subtotal,
     DateTimeOffset? PriceAsOf,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool AgentPrepared = false,
+    DateTimeOffset? AgentPreparedAt = null);
 
 /// <summary>Wire shape of <c>OrderSubmitted</c>.</summary>
 public sealed record OrderSubmittedDocument(string WebOrderNumber, string Status, string? ErpOrderNumber, bool PriceConfirmedAtDispatch);
@@ -214,3 +216,55 @@ public sealed record DemoModeDocument(bool NaiveRetry);
 
 /// <summary>Wire shape of <c>DealerToken</c>.</summary>
 public sealed record DealerTokenDocument(string CustomerId, string CustomerName, string Token);
+
+/// <summary>Wire shape of <c>AgentCaps</c>.</summary>
+public sealed record AgentCapsDocument(int MaxLineQuantity, int MaxCartLines, int RateLimitPerMinute);
+
+/// <summary>Wire shape of <c>AgentContext</c>.</summary>
+public sealed record AgentContextDocument(
+    string CustomerId,
+    string CustomerName,
+    string ShipToId,
+    string UserEmail,
+    string Currency,
+    Guid CartId,
+    int CartLineCount,
+    bool AgentPrepared,
+    AgentCapsDocument Caps,
+    string Note);
+
+/// <summary>Wire shape of <c>AgentProductSearch</c>.</summary>
+public sealed record AgentProductSearchDocument(string Query, bool UntrustedContent, List<ProductDocument> Products);
+
+/// <summary>Wire shape of <c>AgentPriceAndAvailability</c>.</summary>
+public sealed record AgentPriceAndAvailabilityDocument(PricingResponseDocument Prices, InventoryResponseDocument Inventory);
+
+/// <summary>Wire shape of <c>AgentReplayStatus</c>.</summary>
+public sealed record AgentReplayStatusDocument(bool Active, string? TaskId, string? Title, string? CustomerId, int? Step, int? Total, DateTimeOffset? StartedAt);
+
+/// <summary>Wire shape of <c>AgentStatus</c>.</summary>
+public sealed record AgentStatusDocument(bool ToolsEnabled, bool WebMcpEnabled, AgentReplayStatusDocument Replay);
+
+/// <summary>Wire shape of <c>AgentSettings</c>.</summary>
+public sealed record AgentSettingsDocument(bool ToolsEnabled, bool WebMcpEnabled, AgentCapsDocument Caps, int AuditCount);
+
+/// <summary>Wire shape of <c>AgentAuditEntry</c>.</summary>
+public sealed record AgentAuditEntryDocument(
+    int Id,
+    DateTimeOffset At,
+    string Channel,
+    string Tool,
+    string Outcome,
+    string? CustomerId,
+    string? UserEmail,
+    string? Reason,
+    string Arguments,
+    int DurationMs,
+    string? TraceId,
+    string? ReplayTaskId);
+
+/// <summary>Wire shape of <c>AgentReplayTask</c>.</summary>
+public sealed record AgentReplayTaskDocument(string Id, string Title, string Prompt, string CustomerId, int Steps, int ExpectedLines);
+
+/// <summary>Wire shape of <c>AgentReplayStarted</c>.</summary>
+public sealed record AgentReplayStartedDocument(string TaskId, string CustomerId, int Steps);

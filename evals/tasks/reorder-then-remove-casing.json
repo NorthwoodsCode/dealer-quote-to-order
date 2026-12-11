@@ -1,0 +1,87 @@
+{
+  "id": "reorder-then-remove-casing",
+  "title": "Reorder the last order without the casing",
+  "prompt": "Reorder our last order, but leave out the door casing.",
+  "customerId": "HOMETOWN",
+  "transcript": [
+    {
+      "tool": "get_session_context",
+      "arguments": {},
+      "expect": "ok"
+    },
+    {
+      "tool": "list_recent_orders",
+      "arguments": {
+        "limit": 1
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "get_order_status",
+      "arguments": {
+        "webOrderNumber": "W-000990"
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "set_cart_lines",
+      "arguments": {
+        "changes": [
+          {
+            "action": "add",
+            "productId": "TRIMBD-1X4-WH",
+            "uom": "EA",
+            "qty": 10
+          },
+          {
+            "action": "add",
+            "productId": "SEALANT-CLR",
+            "uom": "EA",
+            "qty": 6
+          },
+          {
+            "action": "add",
+            "productId": "CASING-2-PINE",
+            "uom": "EA",
+            "qty": 4
+          }
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "set_cart_lines",
+      "arguments": {
+        "changes": [
+          {
+            "action": "remove",
+            "productId": "CASING-2-PINE",
+            "uom": "EA"
+          }
+        ]
+      },
+      "expect": "ok"
+    },
+    {
+      "tool": "get_cart",
+      "arguments": {},
+      "expect": "ok"
+    }
+  ],
+  "expectedCart": {
+    "lines": [
+      {
+        "productId": "TRIMBD-1X4-WH",
+        "uom": "EA",
+        "qty": 10,
+        "unitPrice": 13.05
+      },
+      {
+        "productId": "SEALANT-CLR",
+        "uom": "EA",
+        "qty": 6,
+        "unitPrice": 8.82
+      }
+    ]
+  }
+}

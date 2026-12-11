@@ -52,6 +52,8 @@ public sealed record CartLineResponse(
 /// <param name="Subtotal">Sum of the lines; absent when any line is unpriced.</param>
 /// <param name="PriceAsOf">The oldest price time among the lines.</param>
 /// <param name="UpdatedAt">When the cart last changed.</param>
+/// <param name="AgentPrepared">True when an agent tool last changed the lines.</param>
+/// <param name="AgentPreparedAt">When an agent tool last changed the lines.</param>
 public sealed record CartResponse(
     Guid Id,
     string CustomerId,
@@ -60,7 +62,9 @@ public sealed record CartResponse(
     IReadOnlyList<CartLineResponse> Lines,
     decimal? Subtotal,
     DateTimeOffset? PriceAsOf,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool AgentPrepared,
+    DateTimeOffset? AgentPreparedAt);
 
 /// <summary>The configuration part of <c>AddCartLineRequest</c>.</summary>
 /// <param name="Model">Configurator model id.</param>

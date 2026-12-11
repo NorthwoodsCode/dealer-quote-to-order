@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DealerQuoteToOrder.Api.Agent;
 using DealerQuoteToOrder.Api.Data.Entities;
 using DealerQuoteToOrder.Api.Edi;
 using DealerQuoteToOrder.Api.Erp;
@@ -26,6 +27,8 @@ public sealed class DatabaseSeeder(
     InventoryService inventory,
     CircuitBreakerManualControl breaker,
     EdiOptions edi,
+    AgentReplayRunner replay,
+    AgentRateLimiter agentLimiter,
     ILogger<DatabaseSeeder> logger)
 {
     private static readonly string[] WarmedCustomers = ["HOMETOWN", "LAKESIDE"];
@@ -57,8 +60,10 @@ public sealed class DatabaseSeeder(
     public async Task<ResetOutcome> ResetAsync(CancellationToken cancellationToken)
     {
         Stopwatch clock = Stopwatch.StartNew();
+        await replay.CancelAndWaitAsync();
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        await db.AgentAudit.ExecuteDeleteAsync(cancellationToken);
         await db.EdiLineVariances.ExecuteDeleteAsync(cancellationToken);
         await db.EdiDocuments.ExecuteDeleteAsync(cancellationToken);
         await db.EdiControlNumbers.ExecuteDeleteAsync(cancellationToken);
@@ -73,7 +78,7 @@ public sealed class DatabaseSeeder(
         await db.PriceCache.ExecuteDeleteAsync(cancellationToken);
         await db.InventoryCache.ExecuteDeleteAsync(cancellationToken);
         await db.Products.ExecuteDeleteAsync(cancellationToken);
-        await db.Database.ExecuteSqlRawAsync("DELETE FROM sqlite_sequence WHERE name IN ('Orders', 'OrderEvents', 'Outbox', 'PriceCache', 'IntegrationLog', 'EdiDocuments', 'EdiLineVariances')", cancellationToken);
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM sqlite_sequence WHERE name IN ('Orders', 'OrderEvents', 'Outbox', 'PriceCache', 'IntegrationLog', 'EdiDocuments', 'EdiLineVariances', 'AgentAudit')", cancellationToken);
         await db.Users.ExecuteDeleteAsync(cancellationToken);
         await db.ShipTos.ExecuteDeleteAsync(cancellationToken);
         await db.Customers.ExecuteDeleteAsync(cancellationToken);
@@ -96,9 +101,11 @@ public sealed class DatabaseSeeder(
             ["carts"] = await db.Carts.CountAsync(cancellationToken),
             ["orders"] = await db.Orders.CountAsync(cancellationToken),
             ["outbox"] = await db.Outbox.CountAsync(cancellationToken),
+            ["agentAudit"] = await db.AgentAudit.CountAsync(cancellationToken),
         };
         ClearEdiFolders();
         demoMode.Reset();
+        agentLimiter.Reset();
         using (integrationLog.Suppress())
         {
             await ResetErpAsync(cancellationToken);
@@ -246,6 +253,7 @@ public sealed class DatabaseSeeder(
                 RealTimeInventory = seed.Settings.RealTimeInventory,
                 StorefrontAccess = seed.Settings.StorefrontAccess.ToString(),
                 EnableWebMcpTools = seed.Settings.EnableWebMcpTools,
+                AgentToolsEnabled = seed.Settings.AgentToolsEnabled,
                 Brand = seed.Settings.Brand,
                 DemoBadge = seed.Settings.DemoBadge,
             },

@@ -14,8 +14,11 @@ namespace DealerQuoteToOrder.Api.Endpoints;
 /// <summary>ERP-backed pricing and inventory: <c>/api/v1/realtimepricing</c> and <c>/api/v1/realtimeinventory</c>.</summary>
 public static class PricingEndpoints
 {
-    private const int MaxLines = 50;
-    private const int MaxQuantity = 9999;
+    /// <summary>Most lines or products one pricing or inventory request may carry.</summary>
+    internal const int MaxLines = 50;
+
+    /// <summary>Largest quantity one pricing line may ask for.</summary>
+    internal const int MaxQuantity = 9999;
 
     /// <summary>Maps both routes; pricing needs a signed-in buyer, inventory is anonymous.</summary>
     public static IEndpointRouteBuilder MapPricing(this IEndpointRouteBuilder routes)
@@ -131,7 +134,8 @@ public static class PricingEndpoints
         return TypedResults.Ok(new InventoryResponse(results));
     }
 
-    private static Dictionary<string, string[]> Validate(List<PricingLineRequest> lines, IReadOnlyDictionary<string, Product> products)
+    /// <summary>Checks pricing lines against the catalog: known product, sold unit, quantity in range.</summary>
+    internal static Dictionary<string, string[]> Validate(List<PricingLineRequest> lines, IReadOnlyDictionary<string, Product> products)
     {
         Dictionary<string, string[]> errors = [];
         for (int index = 0; index < lines.Count; index++)

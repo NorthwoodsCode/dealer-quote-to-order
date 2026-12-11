@@ -57,6 +57,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     /// <summary>Price variance rows recorded for inbound purchase orders.</summary>
     public DbSet<EdiLineVarianceEntity> EdiLineVariances => Set<EdiLineVarianceEntity>();
 
+    /// <summary>One row per agent tool call, whatever its outcome.</summary>
+    public DbSet<AgentAuditEntity> AgentAudit => Set<AgentAuditEntity>();
+
     /// <summary>Outbound control number counters.</summary>
     public DbSet<EdiControlNumberEntity> EdiControlNumbers => Set<EdiControlNumberEntity>();
 
@@ -120,6 +123,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             settings.HasKey(s => s.Id);
             settings.Property(s => s.Id).ValueGeneratedNever();
             settings.Property(s => s.StorefrontAccess).HasMaxLength(64);
+            settings.Property(s => s.AgentToolsEnabled).HasDefaultValue(true);
             settings.Property(s => s.Brand).HasMaxLength(100);
             settings.Property(s => s.DemoBadge).HasMaxLength(100);
         });
@@ -301,6 +305,22 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             variance.Property(v => v.Action).HasMaxLength(24);
             variance.HasIndex(v => v.PartnerId);
             variance.HasOne<EdiDocumentEntity>().WithMany().HasForeignKey(v => v.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<AgentAuditEntity>(audit =>
+        {
+            audit.ToTable("AgentAudit");
+            audit.HasKey(a => a.Id);
+            audit.Property(a => a.Channel).HasMaxLength(16);
+            audit.Property(a => a.Tool).HasMaxLength(32);
+            audit.Property(a => a.Outcome).HasMaxLength(16);
+            audit.Property(a => a.CustomerId).HasMaxLength(32);
+            audit.Property(a => a.UserEmail).HasMaxLength(254);
+            audit.Property(a => a.Reason).HasMaxLength(500);
+            audit.Property(a => a.Arguments).HasMaxLength(AgentAuditEntity.MaxArgumentsLength);
+            audit.Property(a => a.TraceId).HasMaxLength(32);
+            audit.Property(a => a.ReplayTaskId).HasMaxLength(64);
+            audit.HasIndex(a => a.At);
         });
 
         modelBuilder.Entity<EdiControlNumberEntity>(counter =>
