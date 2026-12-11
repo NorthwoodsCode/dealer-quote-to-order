@@ -1,0 +1,125 @@
+import { Link, useParams } from 'react-router'
+import { describeProblem, useGetOrderQuery, type Order } from '../api/storefrontApi'
+import type { DemoClass } from '../app/demoClass'
+import { ErpTag } from '../components/ErpTag'
+import { StatusBadge } from '../components/StatusBadge'
+import shared from '../components/Shared.module.css'
+import { formatDateTime, formatMoney } from '../lib/format'
+import styles from './OrderPage.module.css'
+
+export const demoClass: DemoClass = 'real'
+
+function OrderDetails({ order }: { order: Order }) {
+  return (
+    <>
+      <h1>Order {order.webOrderNumber}</h1>
+      <p className={shared.row}>
+        <StatusBadge status={order.status} />
+        {order.erpOrderNumber && (
+          <span>
+            ERP order {order.erpOrderNumber} <ErpTag />
+          </span>
+        )}
+      </p>
+      <dl className={styles.facts}>
+        <dt>PO number</dt>
+        <dd>{order.poNumber}</dd>
+        {order.jobName && (
+          <>
+            <dt>Job name</dt>
+            <dd>{order.jobName}</dd>
+          </>
+        )}
+        <dt>Customer</dt>
+        <dd>{order.customer.name}</dd>
+        <dt>Ship to</dt>
+        <dd>{order.shipTo.name}</dd>
+        <dt>Placed</dt>
+        <dd>{formatDateTime(order.submittedAt)}</dd>
+        {order.notes && (
+          <>
+            <dt>Notes</dt>
+            <dd>{order.notes}</dd>
+          </>
+        )}
+      </dl>
+      {order.priceConfirmedAtDispatch && (
+        <p role="status">
+          At least one line kept a cached price because the ERP was unavailable at dispatch.
+        </p>
+      )}
+      <h2>Lines</h2>
+      <table className={shared.table}>
+        <thead>
+          <tr>
+            <th scope="col">Line</th>
+            <th scope="col">Product</th>
+            <th scope="col">Unit</th>
+            <th scope="col" className={shared.num}>
+              Qty
+            </th>
+            <th scope="col" className={shared.num}>
+              Unit price
+            </th>
+            <th scope="col" className={shared.num}>
+              Extended price
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {order.lines.map((line) => (
+            <tr key={line.lineNumber}>
+              <td>{line.lineNumber}</td>
+              <td>
+                <strong>{line.productName}</strong>
+                <div className={shared.muted}>{line.productId}</div>
+                {line.configuration && <div>{line.configuration.derived.unitLabel}</div>}
+              </td>
+              <td>{line.uom}</td>
+              <td className={shared.num}>{line.qty}</td>
+              <td className={shared.num}>{formatMoney(line.unitPrice, order.currency)}</td>
+              <td className={shared.num}>{formatMoney(line.extendedPrice, order.currency)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className={styles.total}>Total: {formatMoney(order.total, order.currency)}</p>
+      <h2>Timeline</h2>
+      <table className={shared.table}>
+        <thead>
+          <tr>
+            <th scope="col">Step</th>
+            <th scope="col">Message</th>
+            <th scope="col">Time</th>
+            <th scope="col">Trace id</th>
+          </tr>
+        </thead>
+        <tbody>
+          {order.timeline.map((event, index) => (
+            <tr key={`${event.at}-${index}`}>
+              <td>{event.step}</td>
+              <td>{event.message}</td>
+              <td>{formatDateTime(event.at)}</td>
+              <td>{event.traceId && <code>{event.traceId}</code>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  )
+}
+
+export function OrderPage() {
+  const { webOrderNumber = '' } = useParams()
+  const { data, isLoading, error } = useGetOrderQuery(webOrderNumber)
+  return (
+    <>
+      {isLoading && <p>Loading order…</p>}
+      {error && <p role="alert">{describeProblem(error)}</p>}
+      {data && <OrderDetails order={data} />}
+      <p>
+        <Link to="/products">Keep shopping</Link>
+      </p>
+    </>
+  )
+}

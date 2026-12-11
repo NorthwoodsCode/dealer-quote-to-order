@@ -1,0 +1,32 @@
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.Queued {
+  background: #e3e8ee;
+  color: #26323f;
+}
+
+.Submitted {
+  background: #d6e8fb;
+  color: #0b3d75;
+}
+
+.Shipped {
+  background: #d9f0dc;
+  color: #1b5e28;
+}
+
+.Invoiced {
+  background: #e7dcf7;
+  color: #4a2a80;
+}
+
+.DeadLettered {
+  background: #fbd9d6;
+  color: #7a1712;
+}

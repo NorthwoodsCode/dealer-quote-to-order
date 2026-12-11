@@ -1,0 +1,19 @@
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.facts dt {
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.total {
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: right;
+}
