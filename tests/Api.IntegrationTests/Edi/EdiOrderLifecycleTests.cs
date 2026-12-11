@@ -4,7 +4,6 @@ using DealerQuoteToOrder.Api.IntegrationTests.Infrastructure;
 namespace DealerQuoteToOrder.Api.IntegrationTests.Edi;
 
 /// <summary>An EDI order from the inbox to the invoice: the shipment becomes an 856 with SSCCs and an 810, and price variances reach the report.</summary>
-[Trait("DependsOn", "HandWritten")]
 public sealed class EdiOrderLifecycleTests : IAsyncLifetime
 {
     private ApiFactory factory = null!;

@@ -27,7 +27,6 @@ public sealed class InboxWatcherTests
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public async Task A_file_that_fails_does_not_stop_the_next_file_from_being_processed()
     {
         using ApiFactory factory = new();

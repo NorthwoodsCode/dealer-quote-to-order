@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DealerQuoteToOrder.Api.IntegrationTests.Edi;
 
 /// <summary>Runs every sample scenario for a partner the way <c>edi certify</c> does and compares the replies with the expected ones.</summary>
-[Trait("DependsOn", "HandWritten")]
 public sealed class CertifyTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

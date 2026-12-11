@@ -4,8 +4,6 @@
 # tests/e2e: typecheck, format check and the browser tests; it starts the stack
 # through dev.sh unless one is already running), --e2e-preview (typecheck, format check and the
 # Playwright preview suite in tests/e2e/preview against web/dist; run scripts/build-preview.sh first).
-# --no-hand-written leaves out the tests that depend on a hand-written zone Brandon has not committed
-# yet: the .NET tests with the trait DependsOn=HandWritten and the Playwright specs titled [hand-written].
 set -euo pipefail
 
 # shellcheck source=scripts/lib/toolchain.sh
@@ -16,15 +14,13 @@ run_dotnet=1
 run_web=1
 run_e2e=0
 run_e2e_preview=0
-run_hand_written=1
 for arg in "$@"; do
   case "$arg" in
     --dotnet-only) run_web=0 ;;
     --web-only) run_dotnet=0 ;;
     --e2e) run_e2e=1 ;;
     --e2e-preview) run_e2e_preview=1 ;;
-    --no-hand-written) run_hand_written=0 ;;
-    *) die "unknown option: $arg (use --dotnet-only, --web-only, --e2e, --e2e-preview or --no-hand-written)" ;;
+    *) die "unknown option: $arg (use --dotnet-only, --web-only, --e2e or --e2e-preview)" ;;
   esac
 done
 
@@ -39,12 +35,7 @@ step() {
 }
 
 if [[ "$run_dotnet" == 1 ]]; then
-  if [[ "$run_hand_written" == 1 ]]; then
-    step "dotnet test" dotnet test DealerQuoteToOrder.slnx
-  else
-    step "dotnet test (without the tests that depend on the hand-written zones)" \
-      dotnet test DealerQuoteToOrder.slnx -- --filter-not-trait "DependsOn=HandWritten"
-  fi
+  step "dotnet test" dotnet test DealerQuoteToOrder.slnx
 fi
 if [[ "$run_web" == 1 ]]; then
   step "web lint" npm --prefix web run lint
@@ -55,21 +46,13 @@ fi
 if [[ "$run_e2e" == 1 ]]; then
   step "e2e typecheck" npm --prefix tests/e2e run typecheck
   step "e2e format:check" npm --prefix tests/e2e run format:check
-  if [[ "$run_hand_written" == 1 ]]; then
-    step "e2e test" npm --prefix tests/e2e test
-  else
-    step "e2e test (without the [hand-written] specs)" npm --prefix tests/e2e test -- --grep-invert "\\[hand-written\\]"
-  fi
+  step "e2e test" npm --prefix tests/e2e test
 fi
 if [[ "$run_e2e_preview" == 1 ]]; then
   [[ -d web/dist ]] || die "web/dist does not exist: run scripts/build-preview.sh before ./test.sh --e2e-preview"
   step "e2e typecheck" npm --prefix tests/e2e run typecheck
   step "e2e format:check" npm --prefix tests/e2e run format:check
-  if [[ "$run_hand_written" == 1 ]]; then
-    step "e2e preview test" npm --prefix tests/e2e run test:preview
-  else
-    step "e2e preview test (without the [hand-written] specs)" npm --prefix tests/e2e run test:preview -- --grep-invert "\\[hand-written\\]"
-  fi
+  step "e2e preview test" npm --prefix tests/e2e run test:preview
 fi
 
 log "All checks passed."

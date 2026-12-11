@@ -111,7 +111,6 @@ public sealed class EdiInboundPipelineTests
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public void Run_reads_the_text_through_the_segment_reader()
     {
         string clean = TestPartner.Fixture("clean");
@@ -122,7 +121,6 @@ public sealed class EdiInboundPipelineTests
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public void Run_reads_the_unit_fixture_through_the_segment_reader()
     {
         InboundResult result = EdiInboundPipeline.Run(TestPartner.Fixture("uom-mismatch"), TestPartner.Profile, TestPartner.Items, TestPartner.Prices, TestPartner.ShipTos, TestPartner.DefaultShipTo, ControlNumbers.First, TestPartner.Clock);
@@ -131,7 +129,6 @@ public sealed class EdiInboundPipelineTests
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public void Inspect_reads_segments_the_envelope_and_the_order_without_a_partner()
     {
         InboundResult result = EdiInboundPipeline.Inspect(TestPartner.Fixture("clean"));

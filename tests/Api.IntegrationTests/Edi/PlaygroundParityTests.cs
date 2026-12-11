@@ -4,7 +4,6 @@ using DealerQuoteToOrder.Api.IntegrationTests.Infrastructure;
 namespace DealerQuoteToOrder.Api.IntegrationTests.Edi;
 
 /// <summary>The playground replies match the golden files for every sample once the run-dependent values are masked.</summary>
-[Trait("DependsOn", "HandWritten")]
 public sealed partial class PlaygroundParityTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Theory]

@@ -30,7 +30,6 @@ public sealed class VariancePolicyTests : IAsyncLifetime
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public async Task A_reject_line_partner_rejects_the_variant_line_and_orders_the_rest()
     {
         string file = await ops.DropContentAsync("LAKEPART", PriceVarianceFor("LAKEPART"), "lake-variance.edi");
@@ -53,7 +52,6 @@ public sealed class VariancePolicyTests : IAsyncLifetime
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public async Task The_variance_report_lists_the_rejected_variant_line_of_a_reject_line_partner()
     {
         string file = await ops.DropContentAsync("LAKEPART", PriceVarianceFor("LAKEPART"), "lake-variance.edi");
@@ -74,7 +72,6 @@ public sealed class VariancePolicyTests : IAsyncLifetime
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public async Task A_hold_partner_holds_the_document_sends_no_855_and_creates_no_order()
     {
         string file = await ops.DropContentAsync("HOLDPART", PriceVarianceFor("HOLDPART"), "hold-variance.edi");

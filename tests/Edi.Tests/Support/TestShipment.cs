@@ -6,7 +6,7 @@ namespace DealerQuoteToOrder.Edi.Tests.Support;
 internal static class TestShipment
 {
     // Fixed strings the 856 writer places as given. The Api assigns real SSCC-18 numbers from Sscc18.Build; the writer never
-    // builds or checks one, so these tests do not depend on the hand-written check digit.
+    // builds or checks one, so these tests do not depend on the check digit.
     public const string FirstSscc = "009999990000000011";
     public const string SecondSscc = "009999990000000028";
 

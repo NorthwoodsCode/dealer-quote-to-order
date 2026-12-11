@@ -8,9 +8,8 @@ namespace DealerQuoteToOrder.Edi.Tests.Pipeline;
 
 /// <summary>
 /// Every committed fixture runs through the pipeline and its 997 and 855 are compared, byte for byte, with the golden files under
-/// <c>edi/fixtures/expected</c> (fixed clock 2026-12-10T09:30:00Z, control numbers 1/1/1, BIGBOX). The plain tests read the text with
-/// <see cref="FixtureSegments"/> and pass today; the tagged twins read it with <see cref="SegmentReader"/> and pass once the hand-written
-/// <c>Split</c> exists.
+/// <c>edi/fixtures/expected</c> (fixed clock 2026-12-10T09:30:00Z, control numbers 1/1/1, BIGBOX). Each fixture is read twice: with
+/// <see cref="FixtureSegments"/>, so the goldens pin the pipeline independently of the reader, and with <see cref="SegmentReader"/>.
 /// </summary>
 public sealed class FixtureGoldenTests
 {
@@ -51,7 +50,6 @@ public sealed class FixtureGoldenTests
 
     [Theory]
     [MemberData(nameof(AllFixtures))]
-    [Trait("DependsOn", "HandWritten")]
     public void The_acknowledgments_match_the_goldens_with_the_segment_reader(string name)
     {
         InboundResult result = EdiInboundPipeline.Run(

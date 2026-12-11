@@ -34,7 +34,7 @@ function normalize(text: string | undefined): string | undefined {
     .replace(/^SE\*([0-9]+)\*[0-9]+/gm, 'SE*$1*CONTROL')
 }
 
-test('[hand-written] the in-browser pipeline writes the committed acknowledgments for every fixture', async ({
+test('the in-browser pipeline writes the committed acknowledgments for every fixture', async ({
   page,
 }) => {
   expect(manifest).toHaveLength(7)

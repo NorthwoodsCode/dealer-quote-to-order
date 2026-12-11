@@ -3,7 +3,6 @@ using DealerQuoteToOrder.Api.IntegrationTests.Infrastructure;
 namespace DealerQuoteToOrder.Api.IntegrationTests.Edi;
 
 /// <summary>Drops sample files into a partner inbox and follows each one through the watcher, the order chain and the replies.</summary>
-[Trait("DependsOn", "HandWritten")]
 public sealed class InboxProcessingTests : IAsyncLifetime
 {
     private ApiFactory factory = null!;

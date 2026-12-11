@@ -102,7 +102,6 @@ public sealed class CertificationScenariosTests
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public void The_non_default_delimiter_scenario_is_read_with_the_segment_reader_and_meets_the_clean_expectation()
     {
         CertificationCase scenario = Build(TestPartner.Profile).Single(candidate => candidate.Scenario == EdiScenario.NonDefaultDelimiters);

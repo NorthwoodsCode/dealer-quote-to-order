@@ -86,7 +86,6 @@ public sealed class PreviewEdiTests
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public void BuildAcknowledgments_gives_the_committed_goldens_for_the_clean_fixture()
     {
         JsonNode result = JsonNode.Parse(PreviewEdi.BuildAcknowledgments(Request(content: TestPartner.Fixture("clean"))))!;
@@ -98,7 +97,6 @@ public sealed class PreviewEdiTests
     }
 
     [Fact]
-    [Trait("DependsOn", "HandWritten")]
     public void ParseInterchange_returns_segments_envelope_and_the_parsed_order()
     {
         string request = new JsonObject { ["content"] = TestPartner.Fixture("clean") }.ToJsonString();

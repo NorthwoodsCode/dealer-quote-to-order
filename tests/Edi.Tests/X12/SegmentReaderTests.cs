@@ -2,8 +2,7 @@ using DealerQuoteToOrder.Edi.X12;
 
 namespace DealerQuoteToOrder.Edi.Tests.X12;
 
-/// <summary>Pins the rules of <see cref="SegmentReader"/>. The <c>Split</c> tests fail until the hand-written core loop exists.</summary>
-[Trait("DependsOn", "HandWritten")]
+/// <summary>Pins the rules of <see cref="SegmentReader"/>.</summary>
 public sealed class SegmentReaderTests
 {
     private const string Isa = "ISA*00*          *00*          *ZZ*BIGBOXDEMO     *ZZ*NWDEMOSUPPLY   *261210*0930*U*00401*000000101*0*T*>~";

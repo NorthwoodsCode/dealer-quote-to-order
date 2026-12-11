@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Pre-push audit. Prints PASS or FAIL per check and exits non-zero on any FAIL.
-# Flags: --no-tests skips check 1 (./test.sh); --no-hand-written passes that flag on to ./test.sh so the
-# tests that depend on a hand-written zone Brandon has not committed yet are left out.
+# Flags: --no-tests skips check 1 (./test.sh).
 set -euo pipefail
 
 # Helpers only for the audit's own shell: not exported, and cleared again, so the ./test.sh it
@@ -13,12 +12,10 @@ unset TOOLCHAIN_HELPERS_ONLY
 cd "$REPO_ROOT"
 
 run_tests=1
-test_args=()
 for arg in "$@"; do
   case "$arg" in
     --no-tests) run_tests=0 ;;
-    --no-hand-written) test_args+=(--no-hand-written) ;;
-    *) die "unknown option: $arg (use --no-tests or --no-hand-written)" ;;
+    *) die "unknown option: $arg (use --no-tests)" ;;
   esac
 done
 
@@ -47,7 +44,7 @@ run_check() {
 }
 
 check_tests() {
-  "$REPO_ROOT/test.sh" ${test_args[@]+"${test_args[@]}"}
+  "$REPO_ROOT/test.sh"
 }
 
 check_clean_tree() {

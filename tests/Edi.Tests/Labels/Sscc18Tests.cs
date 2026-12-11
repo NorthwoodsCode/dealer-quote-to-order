@@ -4,10 +4,8 @@ namespace DealerQuoteToOrder.Edi.Tests.Labels;
 
 /// <summary>
 /// Pins <see cref="Sscc18"/>. The published examples come from GS1's manual check-digit page (GTIN-13) and from public SSCC-18
-/// worked examples built on GS1 US's documentation prefix; the sources are listed in docs/PLATFORM_NOTES.md. Every test but the
-/// argument checks on <c>Build</c> fails until the hand-written <see cref="Sscc18.CheckDigit"/> exists.
+/// worked examples built on GS1 US's documentation prefix; the sources are listed in docs/PLATFORM_NOTES.md.
 /// </summary>
-[Trait("DependsOn", "HandWritten")]
 public sealed class Sscc18Tests
 {
     [Fact]

@@ -7,7 +7,7 @@ test.beforeEach(async () => {
   await resetDemo()
 })
 
-test('[hand-written] an 850 with price variances becomes an order at contract prices with its 997, 855 and variance rows', async ({
+test('an 850 with price variances becomes an order at contract prices with its 997, 855 and variance rows', async ({
   page,
 }) => {
   await signInAs(page, users.ops)

@@ -7,7 +7,7 @@ test.beforeEach(async () => {
   await resetDemo()
 })
 
-test('[hand-written] shipping the ERP order of an EDI order invoices it and writes the 856 and 810', async ({
+test('shipping the ERP order of an EDI order invoices it and writes the 856 and 810', async ({
   page,
 }) => {
   await signInAs(page, users.ops)
