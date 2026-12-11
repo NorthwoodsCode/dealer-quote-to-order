@@ -139,6 +139,37 @@ public sealed class MiErpClient(IHttpClientFactory httpClients, ErpTokenProvider
         await ReadJsonAsync<ErpOrdersSnapshot>(() => new HttpRequestMessage(HttpMethod.Get, new Uri("/_orders", UriKind.Relative)), ErpClientNames.Read, cancellationToken);
 
     /// <inheritdoc />
+    public async Task<ErpShipOutcome> ShipOrderAsync(string orderNumber, ErpShipRequest request, CancellationToken cancellationToken)
+    {
+        using HttpResponseMessage response = await SendAsync(
+            ErpClientNames.Write,
+            () => new HttpRequestMessage(HttpMethod.Post, new Uri($"/_events/ship/{Uri.EscapeDataString(orderNumber)}", UriKind.Relative)) { Content = JsonContent.Create(request, options: WriteOptions) },
+            cancellationToken,
+            HttpStatusCode.NotFound,
+            HttpStatusCode.Conflict,
+            HttpStatusCode.BadGateway);
+        switch (response.StatusCode)
+        {
+            case HttpStatusCode.NotFound:
+                throw new ErpBusinessException("NOT_FOUND", $"The ERP holds no confirmed order {orderNumber}.", "orderNo");
+            case HttpStatusCode.Conflict:
+                throw new ErpBusinessException("ALREADY_SHIPPED", $"Order {orderNumber} has already shipped.", "orderNo");
+            case HttpStatusCode.BadGateway:
+                throw new ErpUnavailableException(await ProblemDetailAsync(response, cancellationToken));
+        }
+
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<ErpShipOutcome>(JsonOptions, cancellationToken)
+                ?? throw new ErpUnavailableException("The ERP answer is empty.");
+        }
+        catch (JsonException exception)
+        {
+            throw new ErpUnavailableException("The ERP answer is not valid JSON.", exception);
+        }
+    }
+
+    /// <inheritdoc />
     public async Task ResetAsync(CancellationToken cancellationToken)
     {
         using HttpResponseMessage response = await SendAsync(ErpClientNames.Write, () => new HttpRequestMessage(HttpMethod.Post, new Uri("/_reset", UriKind.Relative)), cancellationToken);
@@ -209,24 +240,41 @@ public sealed class MiErpClient(IHttpClientFactory httpClients, ErpTokenProvider
         return result.Records ?? [];
     }
 
-    private async Task<HttpResponseMessage> SendAsync(string clientName, Func<HttpRequestMessage> build, CancellationToken cancellationToken)
+    private static async Task<string> ProblemDetailAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using JsonDocument problem = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken), cancellationToken: cancellationToken);
+            if (problem.RootElement.TryGetProperty("detail", out JsonElement detail) && detail.GetString() is { Length: > 0 } text)
+            {
+                return text;
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return "The ERP answered HTTP 502.";
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(string clientName, Func<HttpRequestMessage> build, CancellationToken cancellationToken, params HttpStatusCode[] alsoAccept)
     {
         HttpClient http = httpClients.CreateClient(clientName);
         HttpResponseMessage response = await SendOnceAsync(http, build, cancellationToken);
         if (response.StatusCode != HttpStatusCode.Unauthorized)
         {
-            return Checked(response);
+            return Checked(response, alsoAccept);
         }
 
         string rejected = response.RequestMessage?.Headers.Authorization?.Parameter ?? string.Empty;
         response.Dispose();
         await tokens.InvalidateAsync(rejected, cancellationToken);
-        return Checked(await SendOnceAsync(http, build, cancellationToken));
+        return Checked(await SendOnceAsync(http, build, cancellationToken), alsoAccept);
     }
 
-    private static HttpResponseMessage Checked(HttpResponseMessage response)
+    private static HttpResponseMessage Checked(HttpResponseMessage response, HttpStatusCode[] alsoAccept)
     {
-        if (response.IsSuccessStatusCode)
+        if (response.IsSuccessStatusCode || alsoAccept.Contains(response.StatusCode))
         {
             return response;
         }

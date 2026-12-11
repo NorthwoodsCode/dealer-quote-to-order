@@ -36,6 +36,15 @@ public static class StorefrontClient
         return client;
     }
 
+    /// <summary>Creates a client signed in as the ops user on a host built with <see cref="ApiFactory.WithSettings"/>.</summary>
+    public static async Task<HttpClient> SignedInOpsAsync(this Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<ApiAssembly> host)
+    {
+        HttpClient client = host.CreateClient();
+        using HttpResponseMessage signIn = await client.SignInAsync("ops@northwoods.demo");
+        signIn.StatusCode.ShouldBe(HttpStatusCode.Created);
+        return client;
+    }
+
     /// <summary>Removes every line of the signed-in buyer's cart.</summary>
     public static async Task EmptyCartAsync(this HttpClient client)
     {

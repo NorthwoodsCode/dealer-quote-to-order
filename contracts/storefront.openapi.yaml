@@ -1034,6 +1034,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "409":
+          description: The inbox already holds a file with that name
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/v1/ops/erp-orders/{orderNo}/ship:
     post:
       tags: [ops]
@@ -2141,6 +2147,34 @@ components:
         confirmedAt:
           type: string
           format: date-time
+        shipment:
+          $ref: "#/components/schemas/ErpShipment"
+    ErpShipment:
+      type: object
+      description: What the mock recorded when `/_events/ship` ran for the order; the console hides its "Ship order" button when present
+      required: [shippedAt, carrier, carrierName, billOfLading, packCount, packWeightsLbs, invoiceNumber, invoiceAmount, currency]
+      properties:
+        shippedAt:
+          type: string
+          format: date-time
+        carrier:
+          type: string
+        carrierName:
+          type: string
+        billOfLading:
+          type: string
+        packCount:
+          type: integer
+        packWeightsLbs:
+          type: array
+          items:
+            type: number
+        invoiceNumber:
+          type: string
+        invoiceAmount:
+          type: number
+        currency:
+          type: string
     ErpOrdersSnapshot:
       type: object
       required: [batches, orders]

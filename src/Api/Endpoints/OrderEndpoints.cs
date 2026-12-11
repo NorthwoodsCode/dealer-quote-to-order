@@ -195,9 +195,28 @@ public static class OrderEndpoints
             order.ErpOrderNumber,
             order.ErpBatchNumber,
             order.PriceConfirmedAtDispatch,
+            order.PartnerId,
+            ShipmentOf(order),
+            InvoiceOf(order),
             order.SubmittedAt,
             [.. order.Events.OrderBy(orderEvent => orderEvent.Id).Select(orderEvent => new TimelineEventResponse(orderEvent.At, orderEvent.Step, orderEvent.Message, orderEvent.TraceId))]));
     }
+
+    private static OrderShipmentResponse? ShipmentOf(OrderEntity order) =>
+        order.ShippedAt is { } shippedAt
+            ? new OrderShipmentResponse(
+                shippedAt,
+                order.Carrier ?? string.Empty,
+                order.CarrierName,
+                order.BillOfLading ?? string.Empty,
+                order.PackCount ?? 0,
+                order.SsccsJson is null ? null : JsonColumns.Read<List<string>>(order.SsccsJson))
+            : null;
+
+    private static OrderInvoiceResponse? InvoiceOf(OrderEntity order) =>
+        order.InvoicedAt is { } invoicedAt
+            ? new OrderInvoiceResponse(invoicedAt, order.InvoiceNumber ?? string.Empty, order.InvoiceAmount ?? 0m, order.Currency)
+            : null;
 
     private static string SourceWire(OrderSource source) => source.ToString().ToLowerInvariant();
 

@@ -51,6 +51,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     /// <summary>Cached ERP availability.</summary>
     public DbSet<InventoryCacheEntity> InventoryCache => Set<InventoryCacheEntity>();
 
+    /// <summary>EDI documents received and sent.</summary>
+    public DbSet<EdiDocumentEntity> EdiDocuments => Set<EdiDocumentEntity>();
+
+    /// <summary>Price variance rows recorded for inbound purchase orders.</summary>
+    public DbSet<EdiLineVarianceEntity> EdiLineVariances => Set<EdiLineVarianceEntity>();
+
+    /// <summary>Outbound control number counters.</summary>
+    public DbSet<EdiControlNumberEntity> EdiControlNumbers => Set<EdiControlNumberEntity>();
+
+    /// <summary>SSCC serial counters.</summary>
+    public DbSet<EdiSsccSerialEntity> EdiSsccSerials => Set<EdiSsccSerialEntity>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -167,6 +179,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             order.Property(o => o.UserEmail).HasMaxLength(254);
             order.Property(o => o.ErpBatchNumber).HasMaxLength(16);
             order.Property(o => o.ErpOrderNumber).HasMaxLength(16);
+            order.Property(o => o.PartnerId).HasMaxLength(32);
+            order.Property(o => o.Carrier).HasMaxLength(4);
+            order.Property(o => o.CarrierName).HasMaxLength(60);
+            order.Property(o => o.BillOfLading).HasMaxLength(30);
+            order.Property(o => o.InvoiceNumber).HasMaxLength(20);
             order.HasIndex(o => o.WebOrderNumber).IsUnique();
             order.HasIndex(o => new { o.CustomerId, o.IdempotencyKey }).IsUnique();
             order.HasOne<CustomerEntity>().WithMany().HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
@@ -239,11 +256,66 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entry.HasIndex(e => e.WebOrderNumber);
         });
 
+        ConfigureEdi(modelBuilder);
+
         modelBuilder.Entity<InventoryCacheEntity>(inventory =>
         {
             inventory.ToTable("InventoryCache");
             inventory.HasKey(i => i.ProductId);
             inventory.Property(i => i.ProductId).HasMaxLength(15);
+        });
+    }
+
+    private static void ConfigureEdi(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<EdiDocumentEntity>(document =>
+        {
+            document.ToTable("EdiDocuments");
+            document.HasKey(d => d.Id);
+            document.Property(d => d.PartnerId).HasMaxLength(32);
+            document.Property(d => d.Direction).HasMaxLength(8);
+            document.Property(d => d.Type).HasMaxLength(8);
+            document.Property(d => d.Status).HasMaxLength(16);
+            document.Property(d => d.FileName).HasMaxLength(200);
+            document.Property(d => d.InterchangeControlNumber).HasMaxLength(9);
+            document.Property(d => d.GroupControlNumber).HasMaxLength(9);
+            document.Property(d => d.TransactionControlNumber).HasMaxLength(9);
+            document.Property(d => d.PoNumber).HasMaxLength(64);
+            document.Property(d => d.Summary).HasMaxLength(200);
+            document.Property(d => d.TraceId).HasMaxLength(32);
+            document.HasIndex(d => new { d.PartnerId, d.PoNumber });
+            document.HasIndex(d => d.OrderId);
+            document.HasIndex(d => d.RelatedDocumentId);
+        });
+
+        modelBuilder.Entity<EdiLineVarianceEntity>(variance =>
+        {
+            variance.ToTable("EdiLineVariances");
+            variance.HasKey(v => v.Id);
+            variance.Property(v => v.PartnerId).HasMaxLength(32);
+            variance.Property(v => v.PoNumber).HasMaxLength(64);
+            variance.Property(v => v.LineNumber).HasMaxLength(20);
+            variance.Property(v => v.BuyerPartNumber).HasMaxLength(48);
+            variance.Property(v => v.ProductId).HasMaxLength(15);
+            variance.Property(v => v.Uom).HasMaxLength(2);
+            variance.Property(v => v.Action).HasMaxLength(24);
+            variance.HasIndex(v => v.PartnerId);
+            variance.HasOne<EdiDocumentEntity>().WithMany().HasForeignKey(v => v.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<EdiControlNumberEntity>(counter =>
+        {
+            counter.ToTable("EdiControlNumbers");
+            counter.HasKey(c => new { c.PartnerId, c.Kind });
+            counter.Property(c => c.PartnerId).HasMaxLength(32);
+            counter.Property(c => c.Kind).HasMaxLength(3);
+        });
+
+        modelBuilder.Entity<EdiSsccSerialEntity>(serial =>
+        {
+            serial.ToTable("EdiSsccSerials");
+            serial.HasKey(s => s.PartnerId);
+            serial.Property(s => s.PartnerId).HasMaxLength(32);
         });
     }
 }

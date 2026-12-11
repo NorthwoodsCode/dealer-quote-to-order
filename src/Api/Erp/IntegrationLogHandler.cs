@@ -16,6 +16,7 @@ public sealed class IntegrationLogHandler(IntegrationLog log, TimeProvider clock
 
     private const int MaxDetailLength = 500;
     private const string ExecutePrefix = "/M3/m3api-rest/v2/execute/";
+    private const string EventsShipPrefix = "/_events/ship/";
 
     /// <inheritdoc />
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -83,6 +84,11 @@ public sealed class IntegrationLogHandler(IntegrationLog log, TimeProvider clock
         {
             string[] parts = path[ExecutePrefix.Length..].Split('/');
             return (parts[0], parts.Length > 1 ? parts[1] : string.Empty, path);
+        }
+
+        if (path.StartsWith(EventsShipPrefix, StringComparison.Ordinal))
+        {
+            return ("inspection", "shipOrder", path);
         }
 
         bool reads = request.Method == HttpMethod.Get;

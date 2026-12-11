@@ -109,7 +109,43 @@ public sealed record ErpSnapshotBatch(string Orno, string Status, string Cuno, s
 /// <param name="Orsl">Lowest status.</param>
 /// <param name="Lines">The order lines.</param>
 /// <param name="ConfirmedAt">When Confirm ran.</param>
-public sealed record ErpSnapshotOrder(string Orno, string BatchOrno, string Cuno, string? Cuor, string? Oref, string? Yref, string Orst, string Orsl, IReadOnlyList<ErpSnapshotLine> Lines, DateTimeOffset ConfirmedAt);
+/// <param name="Shipment">The shipment and invoice, once the order has shipped.</param>
+public sealed record ErpSnapshotOrder(string Orno, string BatchOrno, string Cuno, string? Cuor, string? Oref, string? Yref, string Orst, string Orsl, IReadOnlyList<ErpSnapshotLine> Lines, DateTimeOffset ConfirmedAt, ErpShipment? Shipment = null);
+
+/// <summary>What the ERP mock recorded when it shipped and invoiced an order.</summary>
+/// <param name="ShippedAt">When the mock shipped the order.</param>
+/// <param name="Carrier">Carrier code.</param>
+/// <param name="CarrierName">Carrier name.</param>
+/// <param name="BillOfLading">Bill of lading number.</param>
+/// <param name="PackCount">Number of packs.</param>
+/// <param name="PackWeightsLbs">One weight per pack, in pounds.</param>
+/// <param name="InvoiceNumber">Invoice number.</param>
+/// <param name="InvoiceAmount">Invoice amount.</param>
+/// <param name="Currency">Invoice currency.</param>
+public sealed record ErpShipment(
+    DateTimeOffset ShippedAt,
+    string Carrier,
+    string CarrierName,
+    string BillOfLading,
+    int PackCount,
+    IReadOnlyList<decimal> PackWeightsLbs,
+    string InvoiceNumber,
+    decimal InvoiceAmount,
+    string Currency);
+
+/// <summary>Optional inputs of a ship call; the ERP mock fills what is left out.</summary>
+/// <param name="Carrier">Carrier code.</param>
+/// <param name="CarrierName">Carrier name.</param>
+/// <param name="BillOfLading">Bill of lading number.</param>
+/// <param name="PackCount">Number of packs.</param>
+/// <param name="PackWeightsLbs">One weight per pack, in pounds.</param>
+public sealed record ErpShipRequest(string? Carrier, string? CarrierName, string? BillOfLading, int? PackCount, IReadOnlyList<decimal>? PackWeightsLbs);
+
+/// <summary>What shipping an order recorded in the ERP mock.</summary>
+/// <param name="Orno">The customer order number.</param>
+/// <param name="Shipment">The shipment and invoice.</param>
+/// <param name="Posted">The event types the Api accepted, in order.</param>
+public sealed record ErpShipOutcome(string Orno, ErpShipment Shipment, IReadOnlyList<string> Posted);
 
 /// <summary>Everything the ERP mock holds, batch heads and confirmed orders separately.</summary>
 /// <param name="Batches">Batch heads in creation order.</param>

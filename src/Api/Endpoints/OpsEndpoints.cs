@@ -1,6 +1,7 @@
 using DealerQuoteToOrder.Api.Contracts;
 using DealerQuoteToOrder.Api.Data;
 using DealerQuoteToOrder.Api.Data.Entities;
+using DealerQuoteToOrder.Api.Edi;
 using DealerQuoteToOrder.Api.Erp;
 using DealerQuoteToOrder.Api.Http;
 using DealerQuoteToOrder.Api.Outbox;
@@ -13,12 +14,13 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace DealerQuoteToOrder.Api.Endpoints;
 
 /// <summary>Ops console routes under <c>/api/v1/ops</c>.</summary>
-public static class OpsEndpoints
+public static partial class OpsEndpoints
 {
     private const int DefaultLimit = 100;
     private const int MaxLimit = 500;
     private const int MaxTransactionLength = 40;
     private const int TraceIdLength = 32;
+
 
     /// <summary>Maps the ops routes; all require the ops role.</summary>
     public static IEndpointRouteBuilder MapOps(this IEndpointRouteBuilder routes)
@@ -33,6 +35,8 @@ public static class OpsEndpoints
         group.MapGet("/demo-mode", (DemoMode demo) => TypedResults.Ok(new DemoModeResponse(demo.NaiveRetry))).WithName("getDemoMode");
         group.MapPut("/demo-mode", SetDemoMode).WithName("setDemoMode");
         group.MapGet("/erp-orders", GetErpOrdersAsync).WithName("listErpOrders");
+        group.MapPost("/erp-orders/{orderNo}/ship", ShipErpOrderAsync).WithName("shipErpOrder");
+        group.MapOpsEdi();
         return routes;
     }
 
@@ -282,6 +286,77 @@ public static class OpsEndpoints
         }
     }
 
+    private static async Task<Results<Ok<ShipOrderOutcomeResponse>, ValidationProblem, ProblemHttpResult>> ShipErpOrderAsync(
+        string orderNo,
+        ShipOrderRequest? request,
+        IErpClient erp,
+        AppDbContext db,
+        EdiDocumentReader documents,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<string, string[]> errors = [];
+        if (!ErpOrderNumber().IsMatch(orderNo))
+        {
+            errors["orderNo"] = ["orderNo must be CO followed by six digits."];
+        }
+
+        if (request?.Carrier is { Length: < 2 or > 4 })
+        {
+            errors["carrier"] = ["carrier has 2 to 4 characters."];
+        }
+
+        if (request?.BillOfLading is { Length: 0 or > 30 })
+        {
+            errors["billOfLading"] = ["billOfLading has 1 to 30 characters."];
+        }
+
+        if (request?.PackCount is < 1 or > 999)
+        {
+            errors["packCount"] = ["packCount is from 1 to 999."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        ErpShipOutcome shipped;
+        try
+        {
+            shipped = await erp.ShipOrderAsync(orderNo, new ErpShipRequest(request?.Carrier, null, request?.BillOfLading, request?.PackCount, null), cancellationToken);
+        }
+        catch (ErpBusinessException exception) when (exception.Code == "NOT_FOUND")
+        {
+            return ProblemResults.NotFound(exception.Message);
+        }
+        catch (ErpBusinessException exception)
+        {
+            return ProblemResults.Conflict(exception.Message);
+        }
+        catch (ErpUnavailableException exception)
+        {
+            return ProblemResults.ErpUnavailable(exception.Message);
+        }
+
+        OrderEntity order = await db.Orders.AsNoTracking().SingleAsync(candidate => candidate.ErpOrderNumber == orderNo, cancellationToken);
+        List<EdiDocumentSummaryResponse> produced = await documents.ListAsync(
+            new EdiDocumentFilter(null, EdiDocumentEntity.Outbound, null, null, order.WebOrderNumber, MaxLimit),
+            cancellationToken);
+        produced = [.. produced.Where(document => document.Type is EdiDocumentTypes.ShipNotice or EdiDocumentTypes.Invoice).OrderBy(document => document.Id)];
+        ErpShipment shipment = shipped.Shipment;
+        return TypedResults.Ok(new ShipOrderOutcomeResponse(
+            orderNo,
+            order.WebOrderNumber,
+            shipment.ShippedAt,
+            shipment.Carrier,
+            shipment.BillOfLading,
+            shipment.PackCount,
+            shipment.InvoiceNumber,
+            shipment.InvoiceAmount,
+            order.Status.ToString(),
+            produced));
+    }
+
     private static void ValidateLimit(int? limit, Dictionary<string, string[]> errors)
     {
         if (limit is < 1 or > MaxLimit)
@@ -315,4 +390,7 @@ public static class OpsEndpoints
                 row.TraceId);
         })];
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex("^CO[0-9]{6}$")]
+    private static partial System.Text.RegularExpressions.Regex ErpOrderNumber();
 }

@@ -63,6 +63,28 @@ public sealed record OrderLineResponse(
 /// <param name="TraceId">Trace id of the request or dispatch.</param>
 public sealed record TimelineEventResponse(DateTimeOffset At, string Step, string Message, string? TraceId);
 
+/// <summary><c>OrderShipment</c> in the storefront contract.</summary>
+/// <param name="ShippedAt">When the ERP shipped the order.</param>
+/// <param name="Carrier">Carrier code.</param>
+/// <param name="CarrierName">Carrier name.</param>
+/// <param name="BillOfLading">Bill of lading.</param>
+/// <param name="PackCount">Number of packs.</param>
+/// <param name="Ssccs">The SSCC-18 numbers assigned to the packs, for an EDI order.</param>
+public sealed record OrderShipmentResponse(
+    DateTimeOffset ShippedAt,
+    string Carrier,
+    string? CarrierName,
+    string BillOfLading,
+    int PackCount,
+    IReadOnlyList<string>? Ssccs);
+
+/// <summary><c>OrderInvoice</c> in the storefront contract.</summary>
+/// <param name="InvoicedAt">When the ERP invoiced the order.</param>
+/// <param name="InvoiceNumber">Invoice number.</param>
+/// <param name="Amount">Invoice amount.</param>
+/// <param name="Currency">ISO currency code.</param>
+public sealed record OrderInvoiceResponse(DateTimeOffset InvoicedAt, string InvoiceNumber, decimal Amount, string Currency);
+
 /// <summary><c>Order</c> in the storefront contract.</summary>
 /// <param name="WebOrderNumber">The storefront order number.</param>
 /// <param name="Status">Order status.</param>
@@ -78,6 +100,9 @@ public sealed record TimelineEventResponse(DateTimeOffset At, string Step, strin
 /// <param name="ErpOrderNumber">ERP order number once confirmed.</param>
 /// <param name="ErpBatchNumber">ERP batch number once the batch exists.</param>
 /// <param name="PriceConfirmedAtDispatch">True when a line kept a cached price at submit.</param>
+/// <param name="PartnerId">The EDI trading partner, for an order that came in as an 850.</param>
+/// <param name="Shipment">What the ERP reported when the order shipped.</param>
+/// <param name="Invoice">What the ERP reported when the order was invoiced.</param>
 /// <param name="SubmittedAt">When the order was accepted.</param>
 /// <param name="Timeline">The status timeline, oldest first.</param>
 public sealed record OrderResponse(
@@ -95,5 +120,8 @@ public sealed record OrderResponse(
     string? ErpOrderNumber,
     string? ErpBatchNumber,
     bool PriceConfirmedAtDispatch,
+    string? PartnerId,
+    OrderShipmentResponse? Shipment,
+    OrderInvoiceResponse? Invoice,
     DateTimeOffset SubmittedAt,
     IReadOnlyList<TimelineEventResponse> Timeline);

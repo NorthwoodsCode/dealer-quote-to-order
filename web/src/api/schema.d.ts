@@ -1227,6 +1227,20 @@ export interface components {
             lines: components["schemas"]["ErpBatchLine"][];
             /** Format: date-time */
             confirmedAt: string;
+            shipment?: components["schemas"]["ErpShipment"];
+        };
+        /** @description What the mock recorded when `/_events/ship` ran for the order; the console hides its "Ship order" button when present */
+        ErpShipment: {
+            /** Format: date-time */
+            shippedAt: string;
+            carrier: string;
+            carrierName: string;
+            billOfLading: string;
+            packCount: number;
+            packWeightsLbs: number[];
+            invoiceNumber: string;
+            invoiceAmount: number;
+            currency: string;
         };
         ErpOrdersSnapshot: {
             batches: components["schemas"]["ErpBatch"][];
@@ -2606,6 +2620,15 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             /** @description Unknown partner id or fixture name */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The inbox already holds a file with that name */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

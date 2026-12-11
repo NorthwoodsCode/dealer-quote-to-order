@@ -8,7 +8,8 @@ namespace DealerQuoteToOrder.Api.Http;
 /// <summary>
 /// Double-submit anti-forgery for browser calls. Every response issues a readable
 /// <c>XSRF-TOKEN</c> cookie when the request did not carry one; state-changing calls under
-/// <c>/api/</c> that are not bearer-authenticated must echo the cookie in <c>X-XSRF-TOKEN</c>.
+/// <c>/api/</c> that are not bearer-authenticated must echo the cookie in <c>X-XSRF-TOKEN</c>. The internal routes are exempt:
+/// the ERP mock calls them with a shared secret, not a browser session.
 /// </summary>
 public sealed class AntiForgeryMiddleware(RequestDelegate next, IProblemDetailsService problemDetails)
 {
@@ -19,6 +20,7 @@ public sealed class AntiForgeryMiddleware(RequestDelegate next, IProblemDetailsS
     public const string HeaderName = "X-XSRF-TOKEN";
 
     private const int TokenBytes = 32;
+    private const string InternalRoot = "/api/v1/internal";
 
     /// <summary>Issues the cookie and enforces the header where required.</summary>
     public async Task InvokeAsync(HttpContext context)
@@ -50,6 +52,7 @@ public sealed class AntiForgeryMiddleware(RequestDelegate next, IProblemDetailsS
 
     private static bool RequiresCheck(HttpContext context) =>
         context.Request.Path.StartsWithSegments("/api")
+        && !context.Request.Path.StartsWithSegments(InternalRoot)
         && !HttpMethods.IsGet(context.Request.Method)
         && !HttpMethods.IsHead(context.Request.Method)
         && !HttpMethods.IsOptions(context.Request.Method)

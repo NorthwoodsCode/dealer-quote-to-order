@@ -162,8 +162,17 @@ public sealed record OrderDocument(
     string? ErpOrderNumber,
     string? ErpBatchNumber,
     bool PriceConfirmedAtDispatch,
+    string? PartnerId,
+    ShipmentDocument? Shipment,
+    InvoiceDocument? Invoice,
     DateTimeOffset SubmittedAt,
     List<TimelineEventDocument> Timeline);
+
+/// <summary>Wire shape of <c>OrderShipment</c>.</summary>
+public sealed record ShipmentDocument(DateTimeOffset ShippedAt, string Carrier, string? CarrierName, string BillOfLading, int PackCount, List<string>? Ssccs);
+
+/// <summary>Wire shape of <c>OrderInvoice</c>.</summary>
+public sealed record InvoiceDocument(DateTimeOffset InvoicedAt, string InvoiceNumber, decimal Amount, string Currency);
 
 /// <summary>Wire shape of <c>IntegrationLogEntry</c>.</summary>
 public sealed record IntegrationLogEntryDocument(

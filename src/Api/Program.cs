@@ -3,6 +3,7 @@ using DealerQuoteToOrder.Api;
 using DealerQuoteToOrder.Api.Carts;
 using DealerQuoteToOrder.Api.Catalog;
 using DealerQuoteToOrder.Api.Data;
+using DealerQuoteToOrder.Api.Edi;
 using DealerQuoteToOrder.Api.Endpoints;
 using DealerQuoteToOrder.Api.Erp;
 using DealerQuoteToOrder.Api.Extensions;
@@ -14,10 +15,19 @@ using DealerQuoteToOrder.Api.Security;
 using DealerQuoteToOrder.Domain.Handlers;
 using DealerQuoteToOrder.Domain.Orders;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+bool certifying = EdiCertifyCommand.TryParse(args, out string? certifyPartner);
+string? certifyDatabase = null;
+string? certifyWorkFolder = null;
+if (certifying)
+{
+    (Dictionary<string, string?> certifySettings, certifyDatabase, certifyWorkFolder) = EdiCertifyCommand.Settings(builder.Environment.ContentRootPath, builder.Configuration);
+    builder.Configuration.AddInMemoryCollection(certifySettings);
+}
 
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole(options =>
@@ -42,11 +52,35 @@ builder.Services.AddDbContext<AppDbContext>(options => options
     .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.SaveChangesFailed)));
 builder.Services.AddSingleton(PricingOptions.From(builder.Configuration));
 builder.Services.AddErpClient(erp);
-builder.Services.AddSingleton(OutboxOptions.From(builder.Configuration));
+OutboxOptions outbox = OutboxOptions.From(builder.Configuration);
+EdiOptions edi = EdiOptions.From(builder.Configuration, builder.Environment.ContentRootPath);
+ErpEventsOptions erpEvents = ErpEventsOptions.From(builder.Configuration);
+builder.Services.AddSingleton(outbox);
+builder.Services.AddSingleton(edi);
+builder.Services.AddSingleton(erpEvents);
+builder.Services.AddSingleton<PartnerDirectory>();
+builder.Services.AddSingleton<FixtureCatalog>();
+builder.Services.AddSingleton<EdiCertifier>();
+builder.Services.AddScoped<EdiControlNumberService>();
+builder.Services.AddScoped<SsccAllocator>();
+builder.Services.AddScoped<EdiDocumentStore>();
+builder.Services.AddScoped<EdiDocumentReader>();
+builder.Services.AddScoped<IEdiInboundProcessor, EdiInboundProcessor>();
+builder.Services.AddScoped<ErpEventHandler>();
+builder.Services.AddScoped<VarianceReport>();
 builder.Services.AddSingleton(DemoMode.From(builder.Configuration));
 builder.Services.AddSingleton<OutboxControl>();
 builder.Services.AddSingleton<IOutboxControl>(services => services.GetRequiredService<OutboxControl>());
-builder.Services.AddHostedService<OutboxDispatcherService>();
+if (outbox.Enabled)
+{
+    builder.Services.AddHostedService<OutboxDispatcherService>();
+}
+
+if (edi.WatchInbox)
+{
+    builder.Services.AddHostedService<EdiInboxWatcher>();
+}
+
 builder.Services.AddScoped<DatabaseSeeder>();
 builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<PriceService>();
@@ -84,11 +118,28 @@ app.MapConfigurator();
 app.MapCarts();
 app.MapOrders();
 app.MapOps();
+app.MapEdi();
+app.MapInternal();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().MigrateAndSeedIfEmptyAsync(CancellationToken.None);
 }
 
-StartupBanner.Print(Console.Out, adminToken, database, erp);
+if (certifying)
+{
+    int exitCode = await EdiCertifyCommand.RunAsync(app.Services, certifyPartner, Console.Out, CancellationToken.None);
+    SqliteConnection.ClearAllPools();
+    File.Delete(certifyDatabase!);
+    Directory.Delete(certifyWorkFolder!, recursive: true);
+    return exitCode;
+}
+
+if (erpEvents.Secret is null)
+{
+    app.Logger.LogWarning("{Variable} is not set, so the ERP event route answers 401 and ship events cannot be applied", ErpEventsOptions.SecretVariable);
+}
+
+StartupBanner.Print(Console.Out, adminToken, database, erp, edi);
 await app.RunAsync();
+return 0;

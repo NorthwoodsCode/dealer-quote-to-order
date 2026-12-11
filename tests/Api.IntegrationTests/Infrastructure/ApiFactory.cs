@@ -22,6 +22,16 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
 
     private readonly MockErpFactory mockErp = new();
     private readonly string databasePath = Path.Combine(Path.GetTempPath(), $"dqo-api-{Guid.NewGuid():N}.db");
+    private readonly string ediRoot = Path.Combine(Path.GetTempPath(), $"dqo-edi-{Guid.NewGuid():N}");
+
+    public ApiFactory()
+    {
+        EdiTestRoot.Create(ediRoot);
+        mockErp.ApiHandler = () => Server.CreateHandler();
+    }
+
+    /// <summary>The temporary EDI folder this host uses: a copy of the repository's partners and fixtures, plus the LAKEPART and HOLDPART partners.</summary>
+    public string EdiRoot => ediRoot;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -39,6 +49,9 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
         builder.UseSetting("Outbox:BaseDelayMs", "20");
         builder.UseSetting("Outbox:StaleLockSeconds", "2");
         builder.UseSetting("Demo:NaiveRetry", "false");
+        builder.UseSetting("EDI_ROOT", ediRoot);
+        builder.UseSetting("Edi:PollIntervalMs", "50");
+        builder.UseSetting("ERP_EVENTS_SECRET", MockErpFactory.EventsSecret);
         builder.ConfigureTestServices(services =>
         {
             services.ConfigureHttpClientDefaults(defaults => defaults.ConfigurePrimaryHttpMessageHandler(() =>
@@ -187,6 +200,11 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
         foreach (string suffix in new[] { string.Empty, "-wal", "-shm" })
         {
             File.Delete(databasePath + suffix);
+        }
+
+        if (Directory.Exists(ediRoot))
+        {
+            Directory.Delete(ediRoot, recursive: true);
         }
     }
 }

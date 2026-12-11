@@ -53,6 +53,36 @@ public sealed class OrderEntity
     /// <summary>True when a line kept a cached price because the ERP was unavailable at submit.</summary>
     public bool PriceConfirmedAtDispatch { get; init; }
 
+    /// <summary>The EDI trading partner, for an order that came in as an 850.</summary>
+    public string? PartnerId { get; set; }
+
+    /// <summary>When the ERP reported the shipment.</summary>
+    public DateTimeOffset? ShippedAt { get; set; }
+
+    /// <summary>Carrier code.</summary>
+    public string? Carrier { get; set; }
+
+    /// <summary>Carrier name.</summary>
+    public string? CarrierName { get; set; }
+
+    /// <summary>Bill of lading number.</summary>
+    public string? BillOfLading { get; set; }
+
+    /// <summary>Number of packs.</summary>
+    public int? PackCount { get; set; }
+
+    /// <summary>JSON array of the SSCC-18 numbers assigned to the packs, for an EDI order.</summary>
+    public string? SsccsJson { get; set; }
+
+    /// <summary>Invoice number.</summary>
+    public string? InvoiceNumber { get; set; }
+
+    /// <summary>Invoice amount.</summary>
+    public decimal? InvoiceAmount { get; set; }
+
+    /// <summary>When the ERP reported the invoice.</summary>
+    public DateTimeOffset? InvoicedAt { get; set; }
+
     /// <summary>The order lines.</summary>
     public List<OrderLineEntity> Lines { get; init; } = [];
 

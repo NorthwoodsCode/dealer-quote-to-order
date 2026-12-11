@@ -7,6 +7,9 @@ public sealed class OutboxOptions
 {
     private const double JitterShare = 0.2;
 
+    /// <summary>False stops the background dispatcher from starting; the certification run turns it off.</summary>
+    public bool Enabled { get; init; } = true;
+
     /// <summary>How long the dispatcher sleeps when nothing woke it.</summary>
     public required TimeSpan PollInterval { get; init; }
 
@@ -28,6 +31,7 @@ public sealed class OutboxOptions
         ArgumentNullException.ThrowIfNull(configuration);
         return new OutboxOptions
         {
+            Enabled = !string.Equals(configuration["Outbox:Enabled"], "false", StringComparison.OrdinalIgnoreCase),
             PollInterval = TimeSpan.FromMilliseconds(Read(configuration, "Outbox:PollIntervalMs", 500)),
             MaxAttempts = Read(configuration, "Outbox:MaxAttempts", 5),
             BaseDelay = TimeSpan.FromMilliseconds(Read(configuration, "Outbox:BaseDelayMs", 2000)),

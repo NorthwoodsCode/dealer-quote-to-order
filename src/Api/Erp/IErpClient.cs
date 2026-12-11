@@ -45,6 +45,12 @@ public interface IErpClient
     /// <summary>Reads everything the ERP mock holds, batch heads and confirmed orders separately.</summary>
     public Task<ErpOrdersSnapshot> GetOrdersSnapshotAsync(CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Asks the ERP mock to ship and invoice a confirmed order; it posts the ship and invoice events to the Api before it answers.
+    /// A missing order raises <see cref="ErpBusinessException"/> with code <c>NOT_FOUND</c>, a shipped one with <c>ALREADY_SHIPPED</c>.
+    /// </summary>
+    public Task<ErpShipOutcome> ShipOrderAsync(string orderNumber, ErpShipRequest request, CancellationToken cancellationToken);
+
     /// <summary>Clears the ERP mock's batches, orders and chaos settings.</summary>
     public Task ResetAsync(CancellationToken cancellationToken);
 }

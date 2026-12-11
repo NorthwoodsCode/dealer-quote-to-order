@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using DealerQuoteToOrder.Api.Data.Entities;
+using DealerQuoteToOrder.Api.Edi;
 using DealerQuoteToOrder.Api.Erp;
 using DealerQuoteToOrder.Api.Outbox;
 using DealerQuoteToOrder.Api.Pricing;
@@ -24,6 +25,7 @@ public sealed class DatabaseSeeder(
     PriceService prices,
     InventoryService inventory,
     CircuitBreakerManualControl breaker,
+    EdiOptions edi,
     ILogger<DatabaseSeeder> logger)
 {
     private static readonly string[] WarmedCustomers = ["HOMETOWN", "LAKESIDE"];
@@ -57,6 +59,10 @@ public sealed class DatabaseSeeder(
         Stopwatch clock = Stopwatch.StartNew();
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        await db.EdiLineVariances.ExecuteDeleteAsync(cancellationToken);
+        await db.EdiDocuments.ExecuteDeleteAsync(cancellationToken);
+        await db.EdiControlNumbers.ExecuteDeleteAsync(cancellationToken);
+        await db.EdiSsccSerials.ExecuteDeleteAsync(cancellationToken);
         await db.OrderEvents.ExecuteDeleteAsync(cancellationToken);
         await db.OrderLines.ExecuteDeleteAsync(cancellationToken);
         await db.Outbox.ExecuteDeleteAsync(cancellationToken);
@@ -67,7 +73,7 @@ public sealed class DatabaseSeeder(
         await db.PriceCache.ExecuteDeleteAsync(cancellationToken);
         await db.InventoryCache.ExecuteDeleteAsync(cancellationToken);
         await db.Products.ExecuteDeleteAsync(cancellationToken);
-        await db.Database.ExecuteSqlRawAsync("DELETE FROM sqlite_sequence WHERE name IN ('Orders', 'OrderEvents', 'Outbox', 'PriceCache', 'IntegrationLog')", cancellationToken);
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM sqlite_sequence WHERE name IN ('Orders', 'OrderEvents', 'Outbox', 'PriceCache', 'IntegrationLog', 'EdiDocuments', 'EdiLineVariances')", cancellationToken);
         await db.Users.ExecuteDeleteAsync(cancellationToken);
         await db.ShipTos.ExecuteDeleteAsync(cancellationToken);
         await db.Customers.ExecuteDeleteAsync(cancellationToken);
@@ -91,6 +97,7 @@ public sealed class DatabaseSeeder(
             ["orders"] = await db.Orders.CountAsync(cancellationToken),
             ["outbox"] = await db.Outbox.CountAsync(cancellationToken),
         };
+        ClearEdiFolders();
         demoMode.Reset();
         using (integrationLog.Suppress())
         {
@@ -105,6 +112,45 @@ public sealed class DatabaseSeeder(
         clock.Stop();
         logger.LogInformation("Demo reset completed in {DurationMs} ms", clock.ElapsedMilliseconds);
         return new ResetOutcome(DateTimeOffset.UtcNow, (int)clock.ElapsedMilliseconds, counts);
+    }
+
+    private void ClearEdiFolders()
+    {
+        foreach (string folder in new[] { "outbox", "inbox" })
+        {
+            string root = Path.Combine(edi.Root, folder);
+            if (!Directory.Exists(root))
+            {
+                continue;
+            }
+
+            foreach (string partner in Directory.EnumerateDirectories(root))
+            {
+                if (folder == "outbox")
+                {
+                    DeleteFiles(partner);
+                    continue;
+                }
+
+                foreach (string archive in new[] { "processed", "failed" })
+                {
+                    DeleteFiles(Path.Combine(partner, archive));
+                }
+            }
+        }
+    }
+
+    private static void DeleteFiles(string folder)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return;
+        }
+
+        foreach (string file in Directory.EnumerateFiles(folder))
+        {
+            File.Delete(file);
+        }
     }
 
     private async Task WarmCachesAsync(CancellationToken cancellationToken)
