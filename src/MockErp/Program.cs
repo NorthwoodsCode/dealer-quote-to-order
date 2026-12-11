@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using DealerQuoteToOrder.MockErp;
 using DealerQuoteToOrder.MockErp.Auth;
 using DealerQuoteToOrder.MockErp.Chaos;
+using DealerQuoteToOrder.MockErp.Events;
 using DealerQuoteToOrder.MockErp.Http;
 using DealerQuoteToOrder.MockErp.Landing;
 using DealerQuoteToOrder.MockErp.Mi;
@@ -24,6 +25,18 @@ builder.Services.AddSingleton<TokenIssuer>();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull);
 builder.Services.AddProblemDetails();
+ErpEventsTarget eventsTarget = ErpEventsTarget.From(builder.Configuration);
+builder.Services.AddSingleton(eventsTarget);
+builder.Services.AddHttpClient(ErpEventsPoster.ClientName, client =>
+{
+    client.BaseAddress = eventsTarget.ApiUrl ?? new Uri("http://localhost/");
+    client.Timeout = TimeSpan.FromSeconds(15);
+    if (eventsTarget.Secret is not null)
+    {
+        client.DefaultRequestHeaders.Add(ErpEventsTarget.SecretHeader, eventsTarget.Secret);
+    }
+});
+builder.Services.AddSingleton<ErpEventsPoster>();
 builder.Services.AddSingleton<ErpStore>();
 builder.Services.AddSingleton<ChaosState>();
 builder.Services.AddSingleton<MockCatalog>();
@@ -46,7 +59,8 @@ app.MapHealth();
 app.MapOAuth();
 app.MapExecute();
 app.MapInspection();
+app.MapShipEvents();
 app.MapChaos();
 
-StartupBanner.Print(Console.Out, credentials);
+StartupBanner.Print(Console.Out, credentials, eventsTarget);
 await app.RunAsync();

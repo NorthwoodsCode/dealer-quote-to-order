@@ -2,7 +2,8 @@ namespace DealerQuoteToOrder.MockErp.Chaos;
 
 /// <summary>
 /// Applies latency, the down switch and the random error rate before the endpoint runs.
-/// The health, chaos and reset routes are never delayed or refused, so an operator can always clear the faults.
+/// The health, chaos and reset routes are never delayed or refused, so an operator can always clear the faults;
+/// inspection and ship events go through the faults like any other call to a down ERP.
 /// </summary>
 public sealed class ChaosMiddleware(RequestDelegate next, ChaosState chaos, TimeProvider clock)
 {

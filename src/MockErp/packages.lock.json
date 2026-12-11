@@ -3,6 +3,12 @@
   "dependencies": {
     "net10.0": {
       "dealerquotetoorder.domain": {
+        "type": "Project",
+        "dependencies": {
+          "DealerQuoteToOrder.Edi": "[1.0.0, )"
+        }
+      },
+      "dealerquotetoorder.edi": {
         "type": "Project"
       }
     }

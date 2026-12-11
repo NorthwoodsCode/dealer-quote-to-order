@@ -78,6 +78,7 @@ public sealed record Batch(
 /// <param name="Orsl">Lowest status; 22 after Confirm.</param>
 /// <param name="Lines">Copied batch lines.</param>
 /// <param name="ConfirmedAt">When Confirm ran.</param>
+/// <param name="Shipment">Set once the order has shipped and been invoiced.</param>
 public sealed record ConfirmedOrder(
     string Orno,
     string BatchOrno,
@@ -88,7 +89,42 @@ public sealed record ConfirmedOrder(
     string Orst,
     string Orsl,
     IReadOnlyList<BatchLine> Lines,
-    DateTimeOffset ConfirmedAt);
+    DateTimeOffset ConfirmedAt,
+    Shipment? Shipment = null);
+
+/// <summary>What shipping a confirmed order recorded: the shipment and the invoice for it.</summary>
+/// <param name="ShippedAt">When the mock shipped the order.</param>
+/// <param name="Carrier">Carrier code.</param>
+/// <param name="CarrierName">Carrier name.</param>
+/// <param name="BillOfLading">Bill of lading number.</param>
+/// <param name="PackCount">Number of packs.</param>
+/// <param name="PackWeightsLbs">One weight per pack, in pounds.</param>
+/// <param name="InvoiceNumber">Invoice number, <c>IN</c> and six digits.</param>
+/// <param name="InvoiceAmount">Sum of price times quantity over the order lines.</param>
+/// <param name="Currency">Invoice currency.</param>
+public sealed record Shipment(
+    DateTimeOffset ShippedAt,
+    string Carrier,
+    string CarrierName,
+    string BillOfLading,
+    int PackCount,
+    IReadOnlyList<decimal> PackWeightsLbs,
+    string InvoiceNumber,
+    decimal InvoiceAmount,
+    string Currency);
+
+/// <summary>Optional inputs of a ship call; null values take their defaults.</summary>
+/// <param name="Carrier">Carrier code, 2 to 4 characters.</param>
+/// <param name="CarrierName">Carrier name, up to 60 characters.</param>
+/// <param name="BillOfLading">Bill of lading, up to 30 characters.</param>
+/// <param name="PackCount">Number of packs, 1 to 999.</param>
+/// <param name="PackWeightsLbs">One weight per pack, in pounds.</param>
+public sealed record ShipRequest(
+    string? Carrier,
+    string? CarrierName,
+    string? BillOfLading,
+    int? PackCount,
+    IReadOnlyList<decimal>? PackWeightsLbs);
 
 /// <summary>Everything the mock holds, batches and confirmed orders separately.</summary>
 /// <param name="Batches">Batch heads in creation order.</param>
@@ -141,4 +177,7 @@ public enum StoreFailure
 
     /// <summary>The batch has no lines.</summary>
     EmptyBatch,
+
+    /// <summary>The order has already shipped.</summary>
+    AlreadyShipped,
 }
