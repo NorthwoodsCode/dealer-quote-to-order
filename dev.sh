@@ -33,13 +33,29 @@ if [[ ! -f "$SECRETS_FILE" ]]; then
       printf 'MOCKERP_CLIENT_SECRET=%s\n' "$(hex48)"
       printf 'MOCKERP_SERVICE_USER=%s\n' "svc-storefront"
       printf 'MOCKERP_SERVICE_PASSWORD=%s\n' "$(hex48)"
+      printf 'ERP_EVENTS_SECRET=%s\n' "$(hex48)"
     } >"$SECRETS_FILE"
   )
   chmod 600 "$SECRETS_FILE"
   log "Generated demo credentials into .run/secrets.env"
 fi
+if ! grep -q '^ERP_EVENTS_SECRET=' "$SECRETS_FILE"; then
+  (
+    umask 077
+    printf 'ERP_EVENTS_SECRET=%s\n' "$(hex48)" >>"$SECRETS_FILE"
+  )
+  log "Added ERP_EVENTS_SECRET to .run/secrets.env"
+fi
 load_env_file "$SECRETS_FILE"
-export DEMO_ADMIN_TOKEN MOCKERP_CLIENT_ID MOCKERP_CLIENT_SECRET MOCKERP_SERVICE_USER MOCKERP_SERVICE_PASSWORD
+export DEMO_ADMIN_TOKEN MOCKERP_CLIENT_ID MOCKERP_CLIENT_SECRET MOCKERP_SERVICE_USER MOCKERP_SERVICE_PASSWORD ERP_EVENTS_SECRET
+
+# One inbox and one outbox folder per trading partner profile; the Api watches the inboxes.
+export EDI_ROOT="${EDI_ROOT:-$REPO_ROOT/edi}"
+for profile in "$EDI_ROOT"/partners/*.json; do
+  [[ -e "$profile" ]] || continue
+  partner="$(basename "$profile" .json)"
+  mkdir -p "$EDI_ROOT/inbox/$partner" "$EDI_ROOT/outbox/$partner"
+done
 
 url_port() {
   local rest="${1#*://}"
@@ -126,11 +142,13 @@ dotnet build DealerQuoteToOrder.slnx --nologo -v q
 
 start_child mockerp env \
   ASPNETCORE_URLS="$MOCKERP_URL" ASPNETCORE_ENVIRONMENT=Development \
+  API_URL="$API_URL" ERP_EVENTS_SECRET="$ERP_EVENTS_SECRET" \
   dotnet run --no-build --project src/MockErp
 
 start_child api env \
   ASPNETCORE_URLS="$API_URL" ASPNETCORE_ENVIRONMENT=Development \
   DATABASE_PATH="$RUN_DIR/northwoods.db" \
+  ERP_EVENTS_SECRET="$ERP_EVENTS_SECRET" EDI_ROOT="$EDI_ROOT" \
   dotnet run --no-build --project src/Api
 
 start_child web env VITE_API_PROXY_TARGET="$API_URL" \
@@ -145,6 +163,8 @@ printf '  %-11s %s\n' "Storefront" "$WEB_URL"
 printf '  %-11s %s\n' "Api" "$API_URL"
 printf '  %-11s %s\n' "MockErp" "$MOCKERP_URL"
 printf '  %-11s %s  (also in .run/secrets.env)\n' "Admin token" "$DEMO_ADMIN_TOKEN"
+printf '  %-11s %s\n' "EDI inbox" "$EDI_ROOT/inbox/<partner>/"
+printf '  %-11s %s\n' "EDI outbox" "$EDI_ROOT/outbox/<partner>/"
 printf '  %-11s %s\n' "Logs" ".run/logs/"
 printf '\nPress Ctrl+C to stop.\n'
 
