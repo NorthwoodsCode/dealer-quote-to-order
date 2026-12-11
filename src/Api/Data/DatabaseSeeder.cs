@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using DealerQuoteToOrder.Api.Data.Entities;
+using DealerQuoteToOrder.Api.Erp;
 using DealerQuoteToOrder.Domain.Customers;
 using DealerQuoteToOrder.Domain.Seed;
 using DealerQuoteToOrder.Domain.Users;
@@ -12,7 +13,7 @@ namespace DealerQuoteToOrder.Api.Data;
 /// Loads the embedded seed snapshot into the database: once at startup when the database is empty,
 /// and on demand for the ops reset, which wipes and reseeds inside one transaction.
 /// </summary>
-public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logger)
+public sealed class DatabaseSeeder(AppDbContext db, IErpClient erp, ILogger<DatabaseSeeder> logger)
 {
     /// <summary>Applies pending migrations and seeds when no customer exists yet.</summary>
     public async Task MigrateAndSeedIfEmptyAsync(CancellationToken cancellationToken)
@@ -20,6 +21,13 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
         await db.Database.MigrateAsync(cancellationToken);
         if (await db.Customers.AnyAsync(cancellationToken))
         {
+            if (!await db.Products.AnyAsync(cancellationToken))
+            {
+                db.Products.AddRange(SeedData.Load().Products.Select(ProductMapping.ToEntity));
+                await db.SaveChangesAsync(cancellationToken);
+                logger.LogInformation("Seeded the catalog into an existing database");
+            }
+
             return;
         }
 
@@ -35,6 +43,15 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
         Stopwatch clock = Stopwatch.StartNew();
         await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        await db.OrderEvents.ExecuteDeleteAsync(cancellationToken);
+        await db.OrderLines.ExecuteDeleteAsync(cancellationToken);
+        await db.Outbox.ExecuteDeleteAsync(cancellationToken);
+        await db.Orders.ExecuteDeleteAsync(cancellationToken);
+        await db.CartLines.ExecuteDeleteAsync(cancellationToken);
+        await db.Carts.ExecuteDeleteAsync(cancellationToken);
+        await db.PriceCache.ExecuteDeleteAsync(cancellationToken);
+        await db.InventoryCache.ExecuteDeleteAsync(cancellationToken);
+        await db.Products.ExecuteDeleteAsync(cancellationToken);
         await db.Users.ExecuteDeleteAsync(cancellationToken);
         await db.ShipTos.ExecuteDeleteAsync(cancellationToken);
         await db.Customers.ExecuteDeleteAsync(cancellationToken);
@@ -53,10 +70,27 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
             ["users"] = await db.Users.CountAsync(cancellationToken),
             ["warehouses"] = await db.Warehouses.CountAsync(cancellationToken),
             ["settings"] = await db.Settings.CountAsync(cancellationToken),
+            ["products"] = await db.Products.CountAsync(cancellationToken),
+            ["carts"] = await db.Carts.CountAsync(cancellationToken),
+            ["orders"] = await db.Orders.CountAsync(cancellationToken),
+            ["outbox"] = await db.Outbox.CountAsync(cancellationToken),
         };
+        await ResetErpAsync(cancellationToken);
         clock.Stop();
         logger.LogInformation("Demo reset completed in {DurationMs} ms", clock.ElapsedMilliseconds);
         return new ResetOutcome(DateTimeOffset.UtcNow, (int)clock.ElapsedMilliseconds, counts);
+    }
+
+    private async Task ResetErpAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await erp.ResetAsync(cancellationToken);
+        }
+        catch (ErpUnavailableException exception)
+        {
+            logger.LogWarning(exception, "The ERP mock could not be reset; the local reset still succeeded");
+        }
     }
 
     private async Task InsertSeedAsync(SeedSnapshot seed, CancellationToken cancellationToken)
@@ -105,6 +139,8 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
                 new WarehouseEntity { Id = warehouse.Id, Name = warehouse.Name, City = warehouse.City, State = warehouse.State },
                 cancellationToken);
         }
+
+        db.Products.AddRange(seed.Products.Select(ProductMapping.ToEntity));
 
         await db.Settings.AddAsync(
             new StorefrontSettingsEntity

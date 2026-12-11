@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using DealerQuoteToOrder.Api;
 using DealerQuoteToOrder.Api.Data;
 using DealerQuoteToOrder.Api.Endpoints;
+using DealerQuoteToOrder.Api.Erp;
 using DealerQuoteToOrder.Api.Http;
 using DealerQuoteToOrder.Api.Security;
 using Microsoft.AspNetCore.Authentication;
@@ -19,12 +20,14 @@ builder.Logging.AddJsonConsole(options =>
 
 DatabaseOptions database = DatabaseOptions.From(builder.Configuration, builder.Environment);
 AdminToken adminToken = AdminToken.From(builder.Configuration);
+ErpOptions erp = ErpOptions.From(builder.Configuration);
 
 builder.Services.AddSingleton(database);
 builder.Services.AddSingleton(adminToken);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(database.ConnectionString));
+builder.Services.AddErpClient(erp);
 builder.Services.AddScoped<DatabaseSeeder>();
 builder.Services
     .AddAuthentication(DemoAuthenticationHandler.SchemeName)
@@ -56,5 +59,5 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().MigrateAndSeedIfEmptyAsync(CancellationToken.None);
 }
 
-StartupBanner.Print(Console.Out, adminToken, database);
+StartupBanner.Print(Console.Out, adminToken, database, erp);
 await app.RunAsync();

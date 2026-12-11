@@ -21,9 +21,38 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     /// <summary>The storefront settings singleton.</summary>
     public DbSet<StorefrontSettingsEntity> Settings => Set<StorefrontSettingsEntity>();
 
+    /// <summary>Catalog products.</summary>
+    public DbSet<ProductEntity> Products => Set<ProductEntity>();
+
+    /// <summary>Carts, one per customer.</summary>
+    public DbSet<CartEntity> Carts => Set<CartEntity>();
+
+    /// <summary>Cart lines.</summary>
+    public DbSet<CartLineEntity> CartLines => Set<CartLineEntity>();
+
+    /// <summary>Orders.</summary>
+    public DbSet<OrderEntity> Orders => Set<OrderEntity>();
+
+    /// <summary>Order lines.</summary>
+    public DbSet<OrderLineEntity> OrderLines => Set<OrderLineEntity>();
+
+    /// <summary>Order timeline events.</summary>
+    public DbSet<OrderEventEntity> OrderEvents => Set<OrderEventEntity>();
+
+    /// <summary>The outbox of ERP deliveries.</summary>
+    public DbSet<OutboxMessageEntity> Outbox => Set<OutboxMessageEntity>();
+
+    /// <summary>Cached ERP prices.</summary>
+    public DbSet<PriceCacheEntity> PriceCache => Set<PriceCacheEntity>();
+
+    /// <summary>Cached ERP availability.</summary>
+    public DbSet<InventoryCacheEntity> InventoryCache => Set<InventoryCacheEntity>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        ConfigureCommerce(modelBuilder);
+
         modelBuilder.Entity<CustomerEntity>(customer =>
         {
             customer.ToTable("Customers");
@@ -78,6 +107,117 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             settings.Property(s => s.StorefrontAccess).HasMaxLength(64);
             settings.Property(s => s.Brand).HasMaxLength(100);
             settings.Property(s => s.DemoBadge).HasMaxLength(100);
+        });
+    }
+
+    private static void ConfigureCommerce(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<ProductEntity>(product =>
+        {
+            product.ToTable("Products");
+            product.HasKey(p => p.Id);
+            product.Property(p => p.Id).HasMaxLength(15);
+            product.Property(p => p.Name).HasMaxLength(100);
+            product.Property(p => p.Category).HasMaxLength(16);
+            product.Property(p => p.Description).HasMaxLength(500);
+            product.Property(p => p.BaseUom).HasMaxLength(2);
+            product.Property(p => p.ConfiguratorModel).HasMaxLength(32);
+            product.HasIndex(p => p.Category);
+        });
+
+        modelBuilder.Entity<CartEntity>(cart =>
+        {
+            cart.ToTable("Carts");
+            cart.HasKey(c => c.Id);
+            cart.Property(c => c.Id).ValueGeneratedNever();
+            cart.Property(c => c.CustomerId).HasMaxLength(32);
+            cart.Property(c => c.ShipToId).HasMaxLength(32);
+            cart.HasIndex(c => c.CustomerId).IsUnique();
+            cart.HasOne<CustomerEntity>().WithMany().HasForeignKey(c => c.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            cart.HasMany(c => c.Lines).WithOne().HasForeignKey(l => l.CartId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CartLineEntity>(line =>
+        {
+            line.ToTable("CartLines");
+            line.HasKey(l => l.Id);
+            line.Property(l => l.Id).ValueGeneratedNever();
+            line.Property(l => l.ProductId).HasMaxLength(15);
+            line.Property(l => l.Uom).HasMaxLength(2);
+            line.HasIndex(l => new { l.CartId, l.Position });
+        });
+
+        modelBuilder.Entity<OrderEntity>(order =>
+        {
+            order.ToTable("Orders");
+            order.HasKey(o => o.Id);
+            order.Property(o => o.WebOrderNumber).HasMaxLength(8);
+            order.Property(o => o.CustomerId).HasMaxLength(32);
+            order.Property(o => o.ShipToId).HasMaxLength(32);
+            order.Property(o => o.PoNumber).HasMaxLength(20);
+            order.Property(o => o.JobName).HasMaxLength(30);
+            order.Property(o => o.Notes).HasMaxLength(500);
+            order.Property(o => o.Source).HasConversion<string>().HasMaxLength(16);
+            order.Property(o => o.Status).HasConversion<string>().HasMaxLength(16);
+            order.Property(o => o.Currency).HasMaxLength(3);
+            order.Property(o => o.IdempotencyKey).HasMaxLength(128);
+            order.Property(o => o.UserEmail).HasMaxLength(254);
+            order.Property(o => o.ErpBatchNumber).HasMaxLength(16);
+            order.Property(o => o.ErpOrderNumber).HasMaxLength(16);
+            order.HasIndex(o => o.WebOrderNumber).IsUnique();
+            order.HasIndex(o => new { o.CustomerId, o.IdempotencyKey }).IsUnique();
+            order.HasOne<CustomerEntity>().WithMany().HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
+            order.HasMany(o => o.Lines).WithOne().HasForeignKey(l => l.OrderId).OnDelete(DeleteBehavior.Cascade);
+            order.HasMany(o => o.Events).WithOne().HasForeignKey(e => e.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<OrderLineEntity>(line =>
+        {
+            line.ToTable("OrderLines");
+            line.HasKey(l => new { l.OrderId, l.LineNumber });
+            line.Property(l => l.ProductId).HasMaxLength(15);
+            line.Property(l => l.ProductName).HasMaxLength(100);
+            line.Property(l => l.Uom).HasMaxLength(2);
+            line.Property(l => l.ErpLineNumber).HasMaxLength(16);
+        });
+
+        modelBuilder.Entity<OrderEventEntity>(orderEvent =>
+        {
+            orderEvent.ToTable("OrderEvents");
+            orderEvent.HasKey(e => e.Id);
+            orderEvent.Property(e => e.Step).HasMaxLength(32);
+            orderEvent.Property(e => e.Message).HasMaxLength(500);
+            orderEvent.Property(e => e.TraceId).HasMaxLength(32);
+            orderEvent.HasIndex(e => e.OrderId);
+        });
+
+        modelBuilder.Entity<OutboxMessageEntity>(outbox =>
+        {
+            outbox.ToTable("Outbox");
+            outbox.HasKey(m => m.Id);
+            outbox.Property(m => m.Kind).HasMaxLength(32);
+            outbox.Property(m => m.Status).HasConversion<string>().HasMaxLength(16);
+            outbox.Property(m => m.LastError).HasMaxLength(500);
+            outbox.HasIndex(m => m.Status);
+            outbox.HasOne<OrderEntity>().WithMany().HasForeignKey(m => m.OrderId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PriceCacheEntity>(price =>
+        {
+            price.ToTable("PriceCache");
+            price.HasKey(p => p.Id);
+            price.Property(p => p.CustomerId).HasMaxLength(32);
+            price.Property(p => p.ProductId).HasMaxLength(15);
+            price.Property(p => p.Uom).HasMaxLength(2);
+            price.Property(p => p.Currency).HasMaxLength(3);
+            price.HasIndex(p => new { p.CustomerId, p.ProductId, p.Uom, p.Qty }).IsUnique();
+        });
+
+        modelBuilder.Entity<InventoryCacheEntity>(inventory =>
+        {
+            inventory.ToTable("InventoryCache");
+            inventory.HasKey(i => i.ProductId);
+            inventory.Property(i => i.ProductId).HasMaxLength(15);
         });
     }
 }
