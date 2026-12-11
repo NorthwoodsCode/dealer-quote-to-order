@@ -158,6 +158,10 @@ decisions that deserve a page.
   it without re-authenticating.
 - **`CONO` is echoed on every successful record**, the supplied value or `1`, so a client that
   reads the company back finds it where an MI record would carry it.
+- **Malformed numeric inputs are `MISSING_FIELD` naming the field.** The envelope has one error
+  shape and the modeled platform publishes no code list, so a quantity that is not a whole number
+  or a negative price is reported the same way as an absent mandatory field, with a message that
+  says what is allowed.
 
 ## Web
 
