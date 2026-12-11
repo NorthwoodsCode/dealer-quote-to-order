@@ -33,6 +33,7 @@ app.MapLanding();
 app.MapHealth();
 app.MapOAuth();
 app.MapExecute();
+app.MapInspection();
 
 StartupBanner.Print(Console.Out, credentials);
 await app.RunAsync();

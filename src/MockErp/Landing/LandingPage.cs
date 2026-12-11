@@ -31,6 +31,9 @@ public static class LandingPage
             <tr><th>Route</th><th>Purpose</th></tr>
             <tr><td><code>GET /health</code></td><td>Liveness for dev.sh and the ops console</td></tr>
             <tr><td><code>POST /oauth/token</code></td><td>OAuth 2.0 token endpoint: password and client-credentials grants</td></tr>
+            <tr><td><code>GET /M3/m3api-rest/v2/execute/{program}/{transaction}</code></td><td>MI-style transaction call (bearer token); program <code>OIS100MI</code> for batch order entry</td></tr>
+            <tr><td><code>GET /_orders</code></td><td>Inspection: batches and confirmed orders (bearer token)</td></tr>
+            <tr><td><code>POST /_reset</code></td><td>Forget every batch and order; tokens stay valid (bearer token)</td></tr>
           </table>
           <p>Credentials are generated at startup by <code>dev.sh</code> and passed through the environment. None are stored in the repository.</p>
         </body>
