@@ -54,6 +54,10 @@ toolchain_use_node() {
   nvm_dir="${NVM_DIR:-$HOME/.nvm}"
   if [[ -s "$nvm_dir/nvm.sh" ]]; then
     export NVM_DIR="$nvm_dir"
+    # "npm --prefix <dir> run ..." exports npm_config_prefix to the scripts it starts, and nvm
+    # refuses to switch versions while it is set (Playwright starts dev.sh that way). The
+    # variable means nothing to these scripts, so drop it before nvm sees it.
+    unset npm_config_prefix
     # nvm.sh is not written for nounset or errexit, so relax both around it.
     set +eu
     # shellcheck disable=SC1091
