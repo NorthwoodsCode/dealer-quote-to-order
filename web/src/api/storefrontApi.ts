@@ -1,6 +1,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react'
 import { backend } from '../backend'
 import { createBackendBaseQuery } from '../backend/baseQuery'
+import { getLastTraceId } from '../lib/trace'
 import type { components } from './schema'
 
 export type Health = components['schemas']['Health']
@@ -33,6 +34,22 @@ export type OrderSubmitted = components['schemas']['OrderSubmitted']
 export type OrderSummary = components['schemas']['OrderSummary']
 export type OrderStatus = components['schemas']['OrderStatus']
 export type Order = components['schemas']['Order']
+export type IntegrationLogEntry = components['schemas']['IntegrationLogEntry']
+export type IntegrationOutcome = components['schemas']['IntegrationOutcome']
+export type OutboxEntry = components['schemas']['OutboxEntry']
+export type OutboxStatus = components['schemas']['OutboxStatus']
+export type ChaosSettings = components['schemas']['ChaosSettings']
+export type DemoMode = components['schemas']['DemoMode']
+export type ErpOrdersSnapshot = components['schemas']['ErpOrdersSnapshot']
+export type ResetResult = components['schemas']['ResetResult']
+
+export interface IntegrationLogFilter {
+  traceId?: string
+  transaction?: string
+  outcome?: IntegrationOutcome
+  webOrderNumber?: string
+  limit?: number
+}
 
 export interface ProductSearch {
   q?: string
@@ -46,7 +63,7 @@ const baseQuery = createBackendBaseQuery(backend)
 export const storefrontApi = createApi({
   reducerPath: 'storefrontApi',
   baseQuery,
-  tagTypes: ['Session', 'Cart', 'Orders'],
+  tagTypes: ['Session', 'Cart', 'Orders', 'Ops', 'Outbox', 'Chaos', 'DemoMode'],
   endpoints: (build) => ({
     getHealth: build.query<Health, void>({ query: () => 'health' }),
     getSettings: build.query<Settings, void>({ query: () => 'api/v1/settings' }),
@@ -150,6 +167,45 @@ export const storefrontApi = createApi({
       query: (webOrderNumber) => `api/v1/orders/${encodeURIComponent(webOrderNumber)}`,
       providesTags: ['Orders'],
     }),
+    listIntegrationLog: build.query<IntegrationLogEntry[], IntegrationLogFilter>({
+      query: (params) => ({ url: 'api/v1/ops/integration-log', params }),
+      providesTags: ['Ops'],
+    }),
+    listOutbox: build.query<OutboxEntry[], { status?: OutboxStatus } | void>({
+      query: (arg) => ({
+        url: 'api/v1/ops/outbox',
+        params: arg ? { status: arg.status } : undefined,
+      }),
+      providesTags: ['Outbox'],
+    }),
+    retryOutbox: build.mutation<OutboxEntry, number>({
+      query: (id) => ({ url: `api/v1/ops/outbox/${id}/retry`, method: 'POST' }),
+      invalidatesTags: ['Outbox', 'Orders'],
+    }),
+    getChaos: build.query<ChaosSettings, void>({
+      query: () => 'api/v1/ops/chaos',
+      providesTags: ['Chaos'],
+    }),
+    setChaos: build.mutation<ChaosSettings, ChaosSettings>({
+      query: (body) => ({ url: 'api/v1/ops/chaos', method: 'PUT', body }),
+      invalidatesTags: ['Chaos'],
+    }),
+    getDemoMode: build.query<DemoMode, void>({
+      query: () => 'api/v1/ops/demo-mode',
+      providesTags: ['DemoMode'],
+    }),
+    setDemoMode: build.mutation<DemoMode, DemoMode>({
+      query: (body) => ({ url: 'api/v1/ops/demo-mode', method: 'PUT', body }),
+      invalidatesTags: ['DemoMode'],
+    }),
+    listErpOrders: build.query<ErpOrdersSnapshot, void>({
+      query: () => 'api/v1/ops/erp-orders',
+      providesTags: ['Ops'],
+    }),
+    resetDemo: build.mutation<ResetResult, void>({
+      query: () => ({ url: 'api/v1/ops/reset', method: 'POST' }),
+      invalidatesTags: ['Session', 'Cart', 'Orders', 'Ops', 'Outbox', 'Chaos', 'DemoMode'],
+    }),
   }),
 })
 
@@ -173,6 +229,15 @@ export const {
   useSubmitOrderMutation,
   useListOrdersQuery,
   useGetOrderQuery,
+  useListIntegrationLogQuery,
+  useListOutboxQuery,
+  useRetryOutboxMutation,
+  useGetChaosQuery,
+  useSetChaosMutation,
+  useGetDemoModeQuery,
+  useSetDemoModeMutation,
+  useListErpOrdersQuery,
+  useResetDemoMutation,
 } = storefrontApi
 
 /** The problem body of a failed request, when the Api answered with one. */
@@ -195,8 +260,15 @@ export function describeProblem(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'data' in error) {
     const data = (error as { data?: Partial<Problem> }).data
     if (data && typeof data.title === 'string') {
-      return data.detail ? `${data.title}: ${data.detail}` : data.title
+      const text = data.detail ? `${data.title}: ${data.detail}` : data.title
+      return withTrace(text, typeof data.traceId === 'string' ? data.traceId : undefined)
     }
   }
-  return 'The request failed. Check that the Api is running.'
+  return withTrace('The request failed. Check that the Api is running.', undefined)
+}
+
+/** Appends the trace id of the failed request: the problem's own when it has one, else the last sent. */
+function withTrace(text: string, problemTraceId: string | undefined): string {
+  const traceId = problemTraceId ?? getLastTraceId()
+  return traceId ? `${text} Trace id: ${traceId}` : text
 }

@@ -1,4 +1,5 @@
 import { readXsrfToken } from '../api/xsrf'
+import { newTraceparent } from '../lib/trace'
 import type { Backend, BackendMethod, BackendResponse } from './Backend'
 
 function parseBody(text: string): unknown {
@@ -21,6 +22,7 @@ export const httpBackend: Backend = {
     const requestHeaders = new Headers(headers)
     const token = readXsrfToken()
     if (token) requestHeaders.set('X-XSRF-TOKEN', token)
+    requestHeaders.set('traceparent', newTraceparent())
     if (body !== undefined) requestHeaders.set('Content-Type', 'application/json')
     const response = await fetch(
       new Request(`/${path}`, {
