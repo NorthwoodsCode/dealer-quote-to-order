@@ -4,6 +4,7 @@ using DealerQuoteToOrder.Api.Data.Entities;
 using DealerQuoteToOrder.Domain.Handlers;
 using DealerQuoteToOrder.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace DealerQuoteToOrder.Api.Handlers;
 
@@ -12,6 +13,8 @@ namespace DealerQuoteToOrder.Api.Handlers;
 /// When an earlier step reported errors it returns without calling the next handler, which breaks the chain.
 /// The writes run in a transaction that <see cref="EnqueueOutbox"/> commits together with the outbox row,
 /// so an order never exists without its promise of delivery.
+/// Inside that transaction it re-reads the cart's line ids and, when they differ from the ones that were priced,
+/// reports a <c>cart</c> error instead of persisting, so a second submit on the same cart cannot store the same lines twice.
 /// </summary>
 public sealed class PersistOrder(AppDbContext db, TimeProvider clock) : HandlerBase<SubmitOrderParameter, SubmitOrderResult>
 {
@@ -37,7 +40,14 @@ public sealed class PersistOrder(AppDbContext db, TimeProvider clock) : HandlerB
         string? jobName = string.IsNullOrWhiteSpace(parameter.JobName) ? null : parameter.JobName.Trim();
         string? notes = string.IsNullOrWhiteSpace(parameter.Notes) ? null : parameter.Notes.Trim();
 
-        await db.Database.BeginTransactionAsync(ct);
+        IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(ct);
+        if (await CartChangedAsync(parameter, ct))
+        {
+            await transaction.RollbackAsync(ct);
+            result.Errors.Add("cart: The cart changed while the order was being submitted. Review it and submit again.");
+            return result;
+        }
+
         OrderEntity entity = new()
         {
             WebOrderNumber = "~" + Guid.NewGuid().ToString("N")[..7],
@@ -94,5 +104,17 @@ public sealed class PersistOrder(AppDbContext db, TimeProvider clock) : HandlerB
             entity.IdempotencyKey,
             entity.SubmittedAt);
         return await NextAsync(parameter, result, ct);
+    }
+
+    private async Task<bool> CartChangedAsync(SubmitOrderParameter parameter, CancellationToken ct)
+    {
+        Guid cartId = parameter.Cart.Id;
+        if (!await db.Carts.AnyAsync(cart => cart.Id == cartId, ct))
+        {
+            return false;
+        }
+
+        List<Guid> stored = await db.CartLines.AsNoTracking().Where(line => line.CartId == cartId).Select(line => line.Id).ToListAsync(ct);
+        return !stored.ToHashSet().SetEquals(parameter.Cart.Lines.Select(line => line.Id));
     }
 }
