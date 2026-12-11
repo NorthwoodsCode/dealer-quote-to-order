@@ -1,0 +1,1811 @@
+{
+  "description": "Twenty entry-door configurations for HOMETOWN, qty 1, with the ConfigurationResult the Api returned. Compared after dropping price.asOf and price.source. Recorded with RECORD_PREVIEW_FIXTURE=1.",
+  "cases": [
+    {
+      "name": "default door",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {},
+      "expected": {
+        "model": "entry-door",
+        "valid": true,
+        "violations": [],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [],
+          "contractAdjustment": -55.00,
+          "total": 634.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 10
+      }
+    },
+    {
+      "name": "fully loaded fiberglass door",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "material": "fiberglass",
+        "slabWidth": "34",
+        "height": "80",
+        "handing": "left",
+        "swing": "outswing",
+        "glass": "fullLite",
+        "sidelites": "both",
+        "sideliteWidth": "14",
+        "transom": "yes",
+        "jambDepth": "6.5625",
+        "bore": "double",
+        "finish": "stained",
+        "brickMold": "no"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": true,
+        "violations": [],
+        "derived": {
+          "unitWidthIn": "66.5",
+          "unitHeightIn": "96.25",
+          "roughOpeningWidthIn": "67",
+          "roughOpeningHeightIn": "96.75",
+          "slabSku": "SLAB-FG-34-80",
+          "unitLabel": "34 x 80 fiberglass, left-hand outswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-FG-34-80",
+            "description": "Fiberglass door slab 34 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-6916",
+            "description": "Frame kit, 6-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-DBL",
+            "description": "Double bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "GLS-FULL",
+            "description": "Full-lite glass insert",
+            "qty": 1
+          },
+          {
+            "sku": "SIDELITE-14",
+            "description": "Sidelite panel, 14 inch",
+            "qty": 2
+          },
+          {
+            "sku": "TRANSOM-14",
+            "description": "Transom, 14 inch",
+            "qty": 1
+          },
+          {
+            "sku": "FINISH-STAIN",
+            "description": "Stain finish kit",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-MATERIAL",
+              "label": "Fiberglass slab",
+              "amount": 180.00
+            },
+            {
+              "ruleId": "AD-WIDTH",
+              "label": "34-inch slab",
+              "amount": 15.00
+            },
+            {
+              "ruleId": "AD-GLASS",
+              "label": "Full-lite glass",
+              "amount": 140.00
+            },
+            {
+              "ruleId": "AD-SIDELITES",
+              "label": "2 x 14-inch sidelite",
+              "amount": 460.00
+            },
+            {
+              "ruleId": "AD-TRANSOM",
+              "label": "Transom",
+              "amount": 190.00
+            },
+            {
+              "ruleId": "AD-JAMB",
+              "label": "6-9/16 inch jamb",
+              "amount": 45.00
+            },
+            {
+              "ruleId": "AD-BORE",
+              "label": "Double bore",
+              "amount": 35.00
+            },
+            {
+              "ruleId": "AD-FINISH",
+              "label": "Stained finish",
+              "amount": 160.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 1859.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 17
+      }
+    },
+    {
+      "name": "tall painted half-lite steel door",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "height": "96",
+        "finish": "painted",
+        "glass": "halfLite"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": true,
+        "violations": [],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "98.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "98.75",
+          "slabSku": "SLAB-ST-36-96",
+          "unitLabel": "36 x 96 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-96",
+            "description": "Steel door slab 36 x 96",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "GLS-HALF",
+            "description": "Half-lite glass insert",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "FINISH-PAINT",
+            "description": "Paint finish kit",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-HEIGHT",
+              "label": "96-inch height",
+              "amount": 90.00
+            },
+            {
+              "ruleId": "AD-GLASS",
+              "label": "Half-lite glass",
+              "amount": 95.00
+            },
+            {
+              "ruleId": "AD-FINISH",
+              "label": "Painted finish",
+              "amount": 120.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 939.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 15
+      }
+    },
+    {
+      "name": "left sidelite 12 inch",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "sidelites": "left",
+        "sideliteWidth": "12"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": true,
+        "violations": [],
+        "derived": {
+          "unitWidthIn": "51.25",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "51.75",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "SIDELITE-12",
+            "description": "Sidelite panel, 12 inch",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-SIDELITES",
+              "label": "1 x 12-inch sidelite",
+              "amount": 210.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 844.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 10
+      }
+    },
+    {
+      "name": "right sidelite 14 inch",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "sidelites": "right",
+        "sideliteWidth": "14"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": true,
+        "violations": [],
+        "derived": {
+          "unitWidthIn": "53.25",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "53.75",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "SIDELITE-14",
+            "description": "Sidelite panel, 14 inch",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-SIDELITES",
+              "label": "1 x 14-inch sidelite",
+              "amount": 230.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 864.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 10
+      }
+    },
+    {
+      "name": "both sidelites 12 inch on a 32 slab",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "sidelites": "both",
+        "sideliteWidth": "12",
+        "slabWidth": "32"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": true,
+        "violations": [],
+        "derived": {
+          "unitWidthIn": "60.5",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "61",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-32-80",
+          "unitLabel": "32 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-32-80",
+            "description": "Steel door slab 32 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "SIDELITE-12",
+            "description": "Sidelite panel, 12 inch",
+            "qty": 2
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-SIDELITES",
+              "label": "2 x 12-inch sidelite",
+              "amount": 420.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 1054.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 10
+      }
+    },
+    {
+      "name": "transom on the 80 inch height",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "transom": "yes"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": true,
+        "violations": [],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "96.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "96.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "TRANSOM-14",
+            "description": "Transom, 14 inch",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-TRANSOM",
+              "label": "Transom",
+              "amount": 190.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 824.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 12
+      }
+    },
+    {
+      "name": "fire-rated steel door with spring hinges",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "fireRating": "20min",
+        "hingeType": "spring",
+        "glass": "halfLite"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": true,
+        "violations": [],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-SPR-3",
+            "description": "Spring hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "GLS-HALF",
+            "description": "Half-lite glass insert",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "FIRE-20-KIT",
+            "description": "Fire label kit, 20 minute",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-GLASS",
+              "label": "Half-lite glass",
+              "amount": 95.00
+            },
+            {
+              "ruleId": "AD-HINGE",
+              "label": "Spring hinges",
+              "amount": 60.00
+            },
+            {
+              "ruleId": "AD-FIRE",
+              "label": "20-minute fire rating",
+              "amount": 150.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 939.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 17
+      }
+    },
+    {
+      "name": "decorative glass on a 32 slab",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "glass": "decorative",
+        "slabWidth": "32"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": true,
+        "violations": [],
+        "derived": {
+          "unitWidthIn": "34",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "34.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-32-80",
+          "unitLabel": "32 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-32-80",
+            "description": "Steel door slab 32 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "GLS-DECOR",
+            "description": "Decorative glass insert",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-GLASS",
+              "label": "Decorative glass",
+              "amount": 260.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 894.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 13
+      }
+    },
+    {
+      "name": "fire rating with full-lite glass",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "fireRating": "20min",
+        "hingeType": "spring",
+        "glass": "fullLite"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "EX-FIRE-GLASS",
+            "message": "A 20-minute fire rating cannot be combined with full-lite or decorative glass.",
+            "optionIds": [
+              "fireRating",
+              "glass"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-SPR-3",
+            "description": "Spring hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "GLS-FULL",
+            "description": "Full-lite glass insert",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "FIRE-20-KIT",
+            "description": "Fire label kit, 20 minute",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-GLASS",
+              "label": "Full-lite glass",
+              "amount": 140.00
+            },
+            {
+              "ruleId": "AD-HINGE",
+              "label": "Spring hinges",
+              "amount": 60.00
+            },
+            {
+              "ruleId": "AD-FIRE",
+              "label": "20-minute fire rating",
+              "amount": 150.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 984.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 17
+      }
+    },
+    {
+      "name": "stained finish on steel",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "finish": "stained"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "EX-STAIN-STEEL",
+            "message": "A stained finish is only available on fiberglass.",
+            "optionIds": [
+              "finish",
+              "material"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "FINISH-STAIN",
+            "description": "Stain finish kit",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-FINISH",
+              "label": "Stained finish",
+              "amount": 160.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 794.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 15
+      }
+    },
+    {
+      "name": "fire rating with sidelites",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "fireRating": "20min",
+        "hingeType": "spring",
+        "sidelites": "left",
+        "sideliteWidth": "12"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "EX-FIRE-SIDELITES",
+            "message": "Fire-rated units ship as a single door. Remove the sidelites.",
+            "optionIds": [
+              "fireRating",
+              "sidelites"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "51.25",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "51.75",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-SPR-3",
+            "description": "Spring hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "SIDELITE-12",
+            "description": "Sidelite panel, 12 inch",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "FIRE-20-KIT",
+            "description": "Fire label kit, 20 minute",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-SIDELITES",
+              "label": "1 x 12-inch sidelite",
+              "amount": 210.00
+            },
+            {
+              "ruleId": "AD-HINGE",
+              "label": "Spring hinges",
+              "amount": 60.00
+            },
+            {
+              "ruleId": "AD-FIRE",
+              "label": "20-minute fire rating",
+              "amount": 150.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 1054.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 17
+      }
+    },
+    {
+      "name": "fire rating with a transom",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "fireRating": "20min",
+        "hingeType": "spring",
+        "transom": "yes"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "EX-FIRE-TRANSOM",
+            "message": "Fire-rated units cannot take a transom.",
+            "optionIds": [
+              "fireRating",
+              "transom"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "96.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "96.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-SPR-3",
+            "description": "Spring hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "TRANSOM-14",
+            "description": "Transom, 14 inch",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "FIRE-20-KIT",
+            "description": "Fire label kit, 20 minute",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-TRANSOM",
+              "label": "Transom",
+              "amount": 190.00
+            },
+            {
+              "ruleId": "AD-HINGE",
+              "label": "Spring hinges",
+              "amount": 60.00
+            },
+            {
+              "ruleId": "AD-FIRE",
+              "label": "20-minute fire rating",
+              "amount": 150.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 1034.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 19
+      }
+    },
+    {
+      "name": "decorative glass on a 30 slab",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "glass": "decorative",
+        "slabWidth": "30"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "EX-DECOR-30",
+            "message": "Decorative glass needs a 32-inch or wider slab.",
+            "optionIds": [
+              "glass",
+              "slabWidth"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "32",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "32.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-30-80",
+          "unitLabel": "30 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-30-80",
+            "description": "Steel door slab 30 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "GLS-DECOR",
+            "description": "Decorative glass insert",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-GLASS",
+              "label": "Decorative glass",
+              "amount": 260.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 894.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 13
+      }
+    },
+    {
+      "name": "fire rating on fiberglass with spring hinges",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "fireRating": "20min",
+        "material": "fiberglass",
+        "hingeType": "spring"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "RQ-FIRE-STEEL",
+            "message": "A 20-minute fire rating requires a steel slab.",
+            "optionIds": [
+              "fireRating",
+              "material"
+            ]
+          },
+          {
+            "ruleId": "RQ-SPRING-STEEL",
+            "message": "Spring hinges are fitted to steel slabs only.",
+            "optionIds": [
+              "hingeType",
+              "material"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-FG-36-80",
+          "unitLabel": "36 x 80 fiberglass, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-FG-36-80",
+            "description": "Fiberglass door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-SPR-3",
+            "description": "Spring hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "FIRE-20-KIT",
+            "description": "Fire label kit, 20 minute",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-MATERIAL",
+              "label": "Fiberglass slab",
+              "amount": 180.00
+            },
+            {
+              "ruleId": "AD-HINGE",
+              "label": "Spring hinges",
+              "amount": 60.00
+            },
+            {
+              "ruleId": "AD-FIRE",
+              "label": "20-minute fire rating",
+              "amount": 150.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 1024.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 17
+      }
+    },
+    {
+      "name": "fire rating with standard hinges",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "fireRating": "20min"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "RQ-FIRE-SPRING",
+            "message": "A 20-minute fire rating requires spring hinges.",
+            "optionIds": [
+              "fireRating",
+              "hingeType"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "FIRE-20-KIT",
+            "description": "Fire label kit, 20 minute",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-FIRE",
+              "label": "20-minute fire rating",
+              "amount": 150.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 784.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 17
+      }
+    },
+    {
+      "name": "transom on the 96 inch height",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "transom": "yes",
+        "height": "96"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "RQ-TRANSOM-80",
+            "message": "A transom fits the 80-inch height only.",
+            "optionIds": [
+              "transom",
+              "height"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "112.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "112.75",
+          "slabSku": "SLAB-ST-36-96",
+          "unitLabel": "36 x 96 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-96",
+            "description": "Steel door slab 36 x 96",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "TRANSOM-14",
+            "description": "Transom, 14 inch",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-HEIGHT",
+              "label": "96-inch height",
+              "amount": 90.00
+            },
+            {
+              "ruleId": "AD-TRANSOM",
+              "label": "Transom",
+              "amount": 190.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 914.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 14
+      }
+    },
+    {
+      "name": "sidelites without a width",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "sidelites": "both"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "RQ-SIDELITE-WIDTH",
+            "message": "Choose a sidelite width.",
+            "optionIds": [
+              "sidelites",
+              "sideliteWidth"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "40.5",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "41",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "SIDELITE-12",
+            "description": "Sidelite panel, 12 inch",
+            "qty": 2
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [
+            {
+              "ruleId": "AD-SIDELITES",
+              "label": "2 x sidelite",
+              "amount": 420.00
+            }
+          ],
+          "contractAdjustment": -55.00,
+          "total": 1054.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 10
+      }
+    },
+    {
+      "name": "sidelite width without sidelites",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "sideliteWidth": "12"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "RQ-SIDELITE-WIDTH",
+            "message": "Sidelite width applies only when sidelites are selected.",
+            "optionIds": [
+              "sidelites",
+              "sideliteWidth"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [],
+          "contractAdjustment": -55.00,
+          "total": 634.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 10
+      }
+    },
+    {
+      "name": "unknown option and unknown value",
+      "model": "entry-door",
+      "customerId": "HOMETOWN",
+      "qty": 1,
+      "selections": {
+        "colour": "red",
+        "material": "wood"
+      },
+      "expected": {
+        "model": "entry-door",
+        "valid": false,
+        "violations": [
+          {
+            "ruleId": "OPTION",
+            "message": "\u0027colour\u0027 is not an option of the entry door.",
+            "optionIds": [
+              "colour"
+            ]
+          },
+          {
+            "ruleId": "OPTION",
+            "message": "\u0027wood\u0027 is not a value of the material option.",
+            "optionIds": [
+              "material"
+            ]
+          }
+        ],
+        "derived": {
+          "unitWidthIn": "38",
+          "unitHeightIn": "82.25",
+          "roughOpeningWidthIn": "38.5",
+          "roughOpeningHeightIn": "82.75",
+          "slabSku": "SLAB-ST-36-80",
+          "unitLabel": "36 x 80 steel, right-hand inswing"
+        },
+        "bom": [
+          {
+            "sku": "SLAB-ST-36-80",
+            "description": "Steel door slab 36 x 80",
+            "qty": 1
+          },
+          {
+            "sku": "FRAME-4916",
+            "description": "Frame kit, 4-9/16 inch jamb",
+            "qty": 1
+          },
+          {
+            "sku": "HINGE-STD-3",
+            "description": "Standard hinge kit",
+            "qty": 1
+          },
+          {
+            "sku": "BORE-SGL",
+            "description": "Single bore prep",
+            "qty": 1
+          },
+          {
+            "sku": "BRICKMOLD-SET",
+            "description": "Brick mold set",
+            "qty": 1
+          },
+          {
+            "sku": "WSTRIP-SET",
+            "description": "Weatherstrip set",
+            "qty": 1
+          },
+          {
+            "sku": "SILL-ADJ",
+            "description": "Adjustable sill",
+            "qty": 1
+          }
+        ],
+        "price": {
+          "base": 689.00,
+          "adders": [],
+          "contractAdjustment": -55.00,
+          "total": 634.00,
+          "currency": "USD"
+        },
+        "leadTimeDays": 10
+      }
+    }
+  ]
+}
