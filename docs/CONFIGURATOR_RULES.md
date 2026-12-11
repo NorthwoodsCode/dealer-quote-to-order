@@ -56,7 +56,7 @@ Base lead time: 10 days.
 | DV-UNIT-HEIGHT | derived | always | `unitHeightIn = height + thresholdIn + headJambIn + (transom ? transomHeightIn : 0)` |
 | DV-ROUGH-OPENING | derived | always | `roughOpeningWidthIn = unitWidthIn + roughOpeningMarginIn`; `roughOpeningHeightIn = unitHeightIn + roughOpeningMarginIn` |
 | AD-MATERIAL | adder | `material=fiberglass` | +180.00 |
-| AD-WIDTH | adder | `slabWidth=34` / `36` | +15.00 / +25.00 |
+| AD-WIDTH | adder | `slabWidth=34` | +15.00 (30, 32 and the default 36 add nothing) |
 | AD-HEIGHT | adder | `height=96` | +90.00, +2 days |
 | AD-GLASS | adder | `glass=halfLite` / `fullLite` / `decorative` | +95.00 / +140.00 / +260.00 and +3 days |
 | AD-SIDELITES | adder | per sidelite (left or right 1, both 2) | +210.00 each; `sideliteWidth=14` adds +20.00 each |
