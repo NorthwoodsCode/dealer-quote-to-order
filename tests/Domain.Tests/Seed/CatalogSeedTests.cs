@@ -134,6 +134,56 @@ public sealed class CatalogSeedTests
     }
 
     [Fact]
+    public void Every_seeded_price_break_starts_above_one_ascends_and_undercuts_the_contract_price()
+    {
+        foreach (ContractPrice price in seed.Prices)
+        {
+            price.ContractUnitPrice.ShouldBeGreaterThan(0m);
+            price.ContractUnitPrice.ShouldBeLessThanOrEqualTo(price.ListPrice);
+            price.Breaks.Select(priceBreak => priceBreak.MinQty).ShouldBeInOrder();
+            price.Breaks.Select(priceBreak => priceBreak.MinQty).ShouldBeUnique();
+            price.Breaks.ShouldAllBe(priceBreak => priceBreak.MinQty > 1 && priceBreak.UnitPrice > 0m && priceBreak.UnitPrice < price.ContractUnitPrice);
+        }
+    }
+
+    [Fact]
+    public void Validation_rejects_a_break_at_quantity_one()
+    {
+        ContractPrice broken = seed.Prices[0] with { Breaks = [new PriceBreak(1, seed.Prices[0].ContractUnitPrice - 0.01m)] };
+        SeedSnapshot invalid = seed with { Prices = [broken, .. seed.Prices.Skip(1)] };
+
+        Should.Throw<InvalidDataException>(() => SeedData.Validate(invalid)).Message.ShouldContain("ascend");
+    }
+
+    [Fact]
+    public void Validation_rejects_breaks_that_do_not_ascend()
+    {
+        decimal contract = seed.Prices[0].ContractUnitPrice;
+        ContractPrice broken = seed.Prices[0] with { Breaks = [new PriceBreak(24, contract - 0.02m), new PriceBreak(12, contract - 0.01m)] };
+        SeedSnapshot invalid = seed with { Prices = [broken, .. seed.Prices.Skip(1)] };
+
+        Should.Throw<InvalidDataException>(() => SeedData.Validate(invalid)).Message.ShouldContain("ascend");
+    }
+
+    [Fact]
+    public void Validation_rejects_a_break_that_does_not_undercut_the_contract_price()
+    {
+        ContractPrice broken = seed.Prices[0] with { Breaks = [new PriceBreak(12, seed.Prices[0].ContractUnitPrice)] };
+        SeedSnapshot invalid = seed with { Prices = [broken, .. seed.Prices.Skip(1)] };
+
+        Should.Throw<InvalidDataException>(() => SeedData.Validate(invalid)).Message.ShouldContain("below the contract price");
+    }
+
+    [Fact]
+    public void Validation_rejects_a_contract_price_above_list()
+    {
+        ContractPrice broken = seed.Prices[0] with { ContractUnitPrice = seed.Prices[0].ListPrice + 1m, Breaks = [] };
+        SeedSnapshot invalid = seed with { Prices = [broken, .. seed.Prices.Skip(1)] };
+
+        Should.Throw<InvalidDataException>(() => SeedData.Validate(invalid)).Message.ShouldContain("at most the list price");
+    }
+
+    [Fact]
     public void Validation_rejects_duplicate_product_ids()
     {
         SeedSnapshot invalid = seed with { Products = [.. seed.Products, seed.Products[0]] };

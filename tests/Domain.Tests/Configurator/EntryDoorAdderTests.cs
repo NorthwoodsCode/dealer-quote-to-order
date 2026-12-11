@@ -42,6 +42,17 @@ public sealed class EntryDoorAdderTests
     }
 
     [Fact]
+    public void AD_SIDELITES_label_does_not_name_a_width_that_was_not_chosen()
+    {
+        ConfigurationResult result = Validate(("sidelites", "both"));
+
+        result.Valid.ShouldBeFalse();
+        PriceAdder adder = result.Adders.Single(adder => adder.RuleId == "AD-SIDELITES");
+        adder.Label.ShouldBe("2 x sidelite");
+        adder.Amount.ShouldBe(420.00m);
+    }
+
+    [Fact]
     public void AD_HEIGHT_adds_for_96_inches_and_two_days()
     {
         ConfigurationResult result = Validate(("height", "96"));
