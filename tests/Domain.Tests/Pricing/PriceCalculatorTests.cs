@@ -90,11 +90,11 @@ public sealed class PriceCalculatorTests
     }
 
     [Fact]
-    public void Extended_price_is_rounded_to_two_places()
+    public void Extended_price_is_the_rounded_unit_price_times_the_quantity()
     {
         ContractPrice fractional = new("HOMETOWN", "LAP-8-PINE", 1.00m, 0.335m, []);
 
-        PriceCalculator.Quote(Siding, fractional, "EA", 3).ExtendedPrice.ShouldBe(1.00m);
+        PriceCalculator.Quote(Siding, fractional, "EA", 3).ExtendedPrice.ShouldBe(1.02m);
     }
 
     [Fact]
