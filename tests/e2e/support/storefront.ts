@@ -3,12 +3,17 @@ import { expect, type Locator, type Page } from '@playwright/test'
 /** The six-panel steel door used by the product-page flows. */
 export const sixPanelDoor = 'DR-ST-36-80-6P'
 
-/** Picks a value of a configurator option rendered as a radio group (for example "Material", "Fiberglass"). */
+/**
+ * Picks a value of a configurator option by its label. Options with three values or fewer render
+ * as a radio group ("Material", "Fiberglass"); longer ones render as a select ("Sidelites", "Left").
+ */
 export async function choose(page: Page, group: string, value: string): Promise<void> {
-  await page
-    .getByRole('radiogroup', { name: group, exact: true })
-    .getByRole('radio', { name: value, exact: true })
-    .check()
+  const radios = page.getByRole('radiogroup', { name: group, exact: true })
+  if ((await radios.count()) > 0) {
+    await radios.getByRole('radio', { name: value, exact: true }).check()
+    return
+  }
+  await page.getByRole('combobox', { name: group, exact: true }).selectOption({ label: value })
 }
 
 /** Opens /configure/entry-door and waits until the sizes table and the bill of materials are shown. */
