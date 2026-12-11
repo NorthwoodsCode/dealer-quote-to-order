@@ -89,3 +89,29 @@ public sealed record ConfigurationResultDocument(
     List<System.Text.Json.JsonElement> Bom,
     ConfiguredPriceDocument? Price,
     int LeadTimeDays);
+
+/// <summary>Wire shape of <c>LineConfiguration</c>.</summary>
+public sealed record LineConfigurationDocument(string Model, Dictionary<string, string> Selections, Dictionary<string, string> Derived, decimal AdderTotal, int LeadTimeDays);
+
+/// <summary>Wire shape of <c>CartLine</c>.</summary>
+public sealed record CartLineDocument(
+    Guid Id,
+    string ProductId,
+    string ProductName,
+    string Uom,
+    int Qty,
+    decimal? UnitPrice,
+    decimal? ExtendedPrice,
+    string? PriceSource,
+    LineConfigurationDocument? Configuration);
+
+/// <summary>Wire shape of <c>Cart</c>.</summary>
+public sealed record CartDocument(
+    Guid Id,
+    string CustomerId,
+    string ShipToId,
+    string Currency,
+    List<CartLineDocument> Lines,
+    decimal? Subtotal,
+    DateTimeOffset? PriceAsOf,
+    DateTimeOffset UpdatedAt);

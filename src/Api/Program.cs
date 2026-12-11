@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using DealerQuoteToOrder.Api;
+using DealerQuoteToOrder.Api.Carts;
 using DealerQuoteToOrder.Api.Catalog;
 using DealerQuoteToOrder.Api.Data;
 using DealerQuoteToOrder.Api.Endpoints;
@@ -34,6 +35,8 @@ builder.Services.AddScoped<DatabaseSeeder>();
 builder.Services.AddScoped<ProductCatalog>();
 builder.Services.AddScoped<PriceService>();
 builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<CartRepository>();
+builder.Services.AddScoped<CartPresenter>();
 builder.Services
     .AddAuthentication(DemoAuthenticationHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>(DemoAuthenticationHandler.SchemeName, displayName: null, configureOptions: null);
@@ -60,6 +63,7 @@ app.MapSessions();
 app.MapCatalog();
 app.MapPricing();
 app.MapConfigurator();
+app.MapCarts();
 app.MapOps();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
