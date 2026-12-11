@@ -2,6 +2,7 @@ using DealerQuoteToOrder.MockErp;
 using DealerQuoteToOrder.MockErp.Auth;
 using DealerQuoteToOrder.MockErp.Http;
 using DealerQuoteToOrder.MockErp.Landing;
+using DealerQuoteToOrder.MockErp.Mi;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -28,6 +29,7 @@ app.UseMiddleware<SecurityHeadersMiddleware>();
 app.MapLanding();
 app.MapHealth();
 app.MapOAuth();
+app.MapExecute();
 
 StartupBanner.Print(Console.Out, credentials);
 await app.RunAsync();
