@@ -2,7 +2,9 @@ import { defineConfig } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
-const baseURL = 'http://localhost:4173/dealer-quote-to-order/'
+// E2E_PREVIEW_PORT lets a run pick another port when 4173 is taken; the base path is fixed.
+const port = Number(process.env.E2E_PREVIEW_PORT ?? 4173)
+const baseURL = `http://localhost:${port}/dealer-quote-to-order/`
 const channel = process.env.E2E_BROWSER_CHANNEL
 const inCi = Boolean(process.env.CI)
 
@@ -21,7 +23,8 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
-    command: 'npm --prefix web run preview:serve',
+    command: `npm --prefix web exec -- vite preview --port ${port} --strictPort`,
+    env: { ...process.env, VITE_BACKEND: 'local' },
     cwd: repoRoot,
     url: baseURL,
     timeout: 60_000,
