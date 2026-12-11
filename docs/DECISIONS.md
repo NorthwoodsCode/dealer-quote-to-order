@@ -21,9 +21,11 @@ decisions that deserve a page.
   `m4-agent`, `m5-polish`.
 - **`.claude/worktrees/` is git-ignored.** The coding assistant creates throwaway worktrees there
   for isolated agents; they are never part of the repository.
-- **Tier is undecided.** The milestone table in the specification picks which milestones get built
-  from the days available before the interview; Brandon has not chosen yet. Nothing in M0 depends
-  on it.
+- **Tier: 2 to 3 days, so the build is M0, M1 and M1P.** Brandon reported about three days before
+  the interview on 2026-12-10. The cut-line rule applies: whatever is finished 48 hours before the
+  interview is the demo, and the last 48 hours are rehearsal only. The demo script therefore covers
+  beats 1 and 2 (configure and price, order) plus the tablet preview; beats 3 to 5 are left out, not
+  faked.
 
 ## .NET build
 
