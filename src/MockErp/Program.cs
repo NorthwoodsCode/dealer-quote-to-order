@@ -3,6 +3,7 @@ using DealerQuoteToOrder.MockErp.Auth;
 using DealerQuoteToOrder.MockErp.Http;
 using DealerQuoteToOrder.MockErp.Landing;
 using DealerQuoteToOrder.MockErp.Mi;
+using DealerQuoteToOrder.MockErp.Orders;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -19,6 +20,8 @@ builder.Services.AddSingleton(credentials);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TokenIssuer>();
 builder.Services.AddProblemDetails();
+builder.Services.AddSingleton<ErpStore>();
+builder.Services.AddMiProgram<Ois100Mi>();
 
 WebApplication app = builder.Build();
 
