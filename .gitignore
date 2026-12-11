@@ -1,0 +1,33 @@
+# Private notes and the build spec. Never committed.
+docs/private/
+
+# Runtime state written by dev.sh and the services
+.run/
+*.db
+*.db-shm
+*.db-wal
+edi/inbox/
+edi/outbox/
+*.log
+
+# .NET
+bin/
+obj/
+TestResults/
+coverage/
+*.user
+.vs/
+
+# Node
+node_modules/
+web/dist/
+web/coverage/
+web/playwright-report/
+web/test-results/
+
+# Local environment and media
+.env
+*.mp4
+*.mov
+*.mkv
+.DS_Store
