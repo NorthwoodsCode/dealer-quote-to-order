@@ -1,0 +1,341 @@
+openapi: 3.1.0
+info:
+  title: Northwoods Demo Supply Storefront API
+  version: 0.1.0
+  summary: v0 contract for Milestone 0 (health, settings, demo sessions, ops reset)
+  description: |
+    Storefront API of a fictional building-materials dealer platform. All data is
+    synthetic. Route names follow the public Storefront API of the commerce platform
+    this project is modeled on where a name has been verified; payloads are our own
+    and no parity is claimed.
+
+    Authentication:
+    - Browser: cookie session created by `POST /api/v1/sessions`. State-changing calls
+      from the browser must send the anti-forgery header `X-XSRF-TOKEN` with the value
+      of the `XSRF-TOKEN` cookie that every response sets.
+    - Scripts and the MCP server: `Authorization: Bearer <demo token>`. Dealer tokens
+      are scoped to one customer. The admin token grants `/api/v1/ops/*`.
+    - 401 when unauthenticated, 403 for the wrong customer or role.
+
+    Errors use `application/problem+json` and always include `traceId`.
+  license:
+    name: MIT
+servers:
+  - url: http://localhost:5080
+    description: Full mode on the demo laptop
+tags:
+  - name: health
+  - name: settings
+  - name: sessions
+  - name: ops
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: getHealth
+      summary: Liveness and readiness for dev.sh and the ops console
+      security: []
+      responses:
+        "200":
+          description: Service is up and the database is reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+        "503":
+          description: Service is up but the database is not reachable
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/settings:
+    get:
+      tags: [settings]
+      operationId: getSettings
+      summary: Demo flags that drive storefront behaviour
+      security: []
+      responses:
+        "200":
+          description: Current settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+  /api/v1/sessions/options:
+    get:
+      tags: [sessions]
+      operationId: getSessionOptions
+      summary: Seeded users offered by the "Sign in as…" picker
+      description: No passwords exist. Any listed email can be signed in as.
+      security: []
+      responses:
+        "200":
+          description: Picker entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SessionOption"
+  /api/v1/sessions:
+    post:
+      tags: [sessions]
+      operationId: createSession
+      summary: Sign in as a seeded user
+      description: Sets the session cookie. Anti-forgery header required.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "201":
+          description: Signed in
+          headers:
+            Set-Cookie:
+              description: Session cookie
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          description: No seeded user has that email
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/v1/sessions/current:
+    get:
+      tags: [sessions]
+      operationId: getCurrentSession
+      summary: Who is signed in
+      responses:
+        "200":
+          description: Current session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      tags: [sessions]
+      operationId: deleteCurrentSession
+      summary: Sign out
+      description: Clears the session cookie. Anti-forgery header required. Idempotent.
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+      responses:
+        "204":
+          description: Signed out, or no session existed
+  /api/v1/ops/reset:
+    post:
+      tags: [ops]
+      operationId: resetDemo
+      summary: Return the database to its seed state
+      description: |
+        Deletes all data and reseeds in one transaction. Later milestones extend the
+        same operation to clear ERP mock state, chaos settings, EDI folders and the agent
+        audit so that every demo beat has one recovery action. Requires the ops user's
+        session (with the anti-forgery header) or the startup admin bearer token.
+      parameters:
+        - $ref: "#/components/parameters/XsrfHeader"
+      responses:
+        "200":
+          description: Reset completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResetResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: nw.session
+    demoBearer:
+      type: http
+      scheme: bearer
+      description: Startup-generated demo token (dealer-scoped or admin)
+  parameters:
+    XsrfHeader:
+      name: X-XSRF-TOKEN
+      in: header
+      required: false
+      description: Required for cookie-authenticated state-changing calls; ignored for bearer tokens
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Validation failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Not signed in
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Signed in, but not allowed for this customer or role
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    Health:
+      type: object
+      required: [status, service, version, database, time]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+          examples: [api]
+        version:
+          type: string
+          description: Informational assembly version
+        database:
+          type: string
+          enum: [ok]
+        time:
+          type: string
+          format: date-time
+    Settings:
+      type: object
+      required: [realTimePricing, realTimeInventory, storefrontAccess, enableWebMcpTools, brand, demoBadge]
+      properties:
+        realTimePricing:
+          type: boolean
+        realTimeInventory:
+          type: boolean
+        storefrontAccess:
+          type: string
+          enum: [SignInRequiredToAddToCartOrSeePrices, NoSignInRequired]
+        enableWebMcpTools:
+          type: boolean
+        brand:
+          type: string
+          examples: ["Northwoods Demo Supply"]
+        demoBadge:
+          type: string
+          description: Text of the persistent header badge
+          examples: ["Demo: fictional company and data"]
+    SessionOption:
+      type: object
+      required: [email, displayName, role]
+      properties:
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/Role"
+        customerId:
+          type: string
+          description: Absent for the ops user
+        customerName:
+          type: string
+    CreateSessionRequest:
+      type: object
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+    Role:
+      type: string
+      enum: [buyer, ops]
+    Session:
+      type: object
+      required: [user]
+      properties:
+        user:
+          type: object
+          required: [email, displayName, role]
+          properties:
+            email:
+              type: string
+              format: email
+            displayName:
+              type: string
+            role:
+              $ref: "#/components/schemas/Role"
+        customer:
+          type: object
+          description: Absent for the ops user
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        shipTo:
+          type: object
+          description: Default ship-to of the customer; absent for the ops user
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+    ResetResult:
+      type: object
+      required: [resetAt, durationMs, counts]
+      properties:
+        resetAt:
+          type: string
+          format: date-time
+        durationMs:
+          type: integer
+          minimum: 0
+        counts:
+          type: object
+          description: Rows present after reseed, by table
+          additionalProperties:
+            type: integer
+    Problem:
+      type: object
+      description: RFC 9457 problem details with a trace id for the ops log
+      required: [title, status, traceId]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        traceId:
+          type: string
+          description: W3C trace id of the request
+        errors:
+          type: object
+          description: Validation errors by field
+          additionalProperties:
+            type: array
+            items:
+              type: string
+security:
+  - sessionCookie: []
+  - demoBearer: []
