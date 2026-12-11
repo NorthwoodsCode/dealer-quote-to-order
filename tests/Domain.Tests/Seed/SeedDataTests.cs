@@ -35,7 +35,7 @@ public sealed class SeedDataTests
 
         bigbox.IsEdiPartner.ShouldBeTrue();
         bigbox.ShipTos.Count.ShouldBe(3);
-        bigbox.ShipTos.ShouldAllBe(shipTo => shipTo.PartnerLocationCode is not null);
+        bigbox.ShipTos.ShouldAllBe(shipTo => shipTo.PartnerLocationCode != null);
         bigbox.ShipTos.ShouldContain(shipTo => shipTo.PartnerLocationCode == "0007" && shipTo.Name == "BigBox DC 07");
     }
 
