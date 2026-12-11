@@ -1,0 +1,69 @@
+import { Link, NavLink, Outlet, useMatches } from 'react-router'
+import { useDeleteSessionMutation, useGetCurrentSessionQuery } from '../api/storefrontApi'
+import type { DemoClass } from './demoClass'
+import { DemoClassLabel } from './DemoClassLabel'
+import styles from './Layout.module.css'
+
+function useMatchedDemoClass(): DemoClass {
+  const matches = useMatches()
+  for (const match of [...matches].reverse()) {
+    const handle = match.handle as { demoClass?: DemoClass } | undefined
+    if (handle?.demoClass) return handle.demoClass
+  }
+  return 'real'
+}
+
+function SessionArea() {
+  const { data: session, isLoading } = useGetCurrentSessionQuery()
+  const [signOut, { isLoading: signingOut }] = useDeleteSessionMutation()
+
+  if (isLoading) return <span className={styles.session}>Checking session…</span>
+  if (!session) {
+    return (
+      <Link className={styles.session} to="/sign-in">
+        Sign in as…
+      </Link>
+    )
+  }
+  return (
+    <div className={styles.session}>
+      <span>
+        Signed in as {session.user.displayName} ({session.user.role})
+        {session.customer ? ` – ${session.customer.name}` : ''}
+      </span>
+      <button type="button" onClick={() => void signOut()} disabled={signingOut}>
+        Sign out
+      </button>
+    </div>
+  )
+}
+
+export function Layout() {
+  const demoClass = useMatchedDemoClass()
+  return (
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <Link to="/" className={styles.brand}>
+          Northwoods Demo Supply
+        </Link>
+        <p className={styles.badge} role="status">
+          Demo: fictional company and data
+        </p>
+        <nav aria-label="Main" className={styles.nav}>
+          <NavLink to="/" end>
+            Home
+          </NavLink>
+          <NavLink to="/sign-in">Sign in</NavLink>
+        </nav>
+        <SessionArea />
+      </header>
+      <main className={styles.main}>
+        <DemoClassLabel demoClass={demoClass} />
+        <Outlet />
+      </main>
+      <footer className={styles.footer}>
+        Northwoods Demo Supply is a fictional company. All data is synthetic.
+      </footer>
+    </div>
+  )
+}

@@ -1,0 +1,64 @@
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 0.75rem 1.5rem;
+  background: #1f3d2b;
+  color: #fff;
+}
+
+.header a {
+  color: inherit;
+}
+
+.brand {
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.badge {
+  margin: 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  background: #ffd166;
+  color: #3b2f00;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.nav {
+  display: flex;
+  gap: 1rem;
+}
+
+.nav a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.main {
+  flex: 1;
+  padding: 1rem 1.5rem;
+}
+
+.footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #ccd3cd;
+  font-size: 0.85rem;
+  color: #4a554d;
+}

@@ -1,0 +1,20 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  padding: 0.5rem 1rem 1rem;
+  background: #fff;
+  border: 1px solid #ccd3cd;
+  border-radius: 6px;
+}
+
+.card dt {
+  font-weight: 600;
+}
+
+.card dd {
+  margin: 0 0 0.5rem;
+}
