@@ -3,6 +3,9 @@
   <Folder Name="/src/Api/">
     <Project Path="src/Api/DealerQuoteToOrder.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Domain.Wasm/">
+    <Project Path="src/Domain.Wasm/DealerQuoteToOrder.Domain.Wasm.csproj" />
+  </Folder>
   <Folder Name="/src/Domain/">
     <Project Path="src/Domain/DealerQuoteToOrder.Domain.csproj" />
   </Folder>

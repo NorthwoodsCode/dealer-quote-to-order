@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    The preview runtime: the Domain preview functions exported to JavaScript. Publishing it
+    (scripts/publish-wasm.sh) produces the _framework folder the browser loads. It needs no
+    wasm-tools workload; the runtime pack arrives with restore.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WasmEnableHotReload>false</WasmEnableHotReload>
+    <!-- SeedData reads the embedded seed with reflection-based JSON, so that stays on. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- The generated seed record types and rules are reached only through reflection and registries. -->
+    <TrimMode>partial</TrimMode>
+    <!--
+      IL2026 and IL3050 flag SeedData's reflection-based Deserialize. Every type it reads lives in
+      DealerQuoteToOrder.Domain, which is a trimmer root below (kept whole, including constructors),
+      and the framework serializer types are kept by the property above. The preview's own JSON
+      goes through the source-generated PreviewJsonContext. scripts/publish-wasm.sh output is checked by calling both exports from a JavaScript host.
+    -->
+    <NoWarn>$(NoWarn);IL2026;IL3050</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Domain/DealerQuoteToOrder.Domain.csproj" />
+    <TrimmerRootAssembly Include="DealerQuoteToOrder.Domain" />
+  </ItemGroup>
+
+</Project>
