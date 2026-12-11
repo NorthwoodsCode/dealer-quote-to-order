@@ -51,11 +51,17 @@ public static class PricingEndpoints
         }
 
         List<PriceResultResponse> results = [];
-        foreach (PricingLineRequest line in lines)
+        for (int index = 0; index < lines.Count; index++)
         {
+            PricingLineRequest line = lines[index];
             PriceOutcome? outcome = await prices.TryGetAsync(customerId, line.ProductId!, line.Uom!, line.Qty, cancellationToken);
             if (outcome is null)
             {
+                if (prices.RejectionFor(line.ProductId!) is { } rejection)
+                {
+                    return ProblemResults.Invalid($"lines[{index}].productId", $"{rejection.Code}: {rejection.Message}");
+                }
+
                 return ProblemResults.ErpUnavailable($"The ERP did not answer and no cached price exists for {line.ProductId} ({line.Uom} x {line.Qty}).");
             }
 
@@ -105,11 +111,17 @@ public static class PricingEndpoints
 
         Dictionary<string, string> names = await db.Warehouses.AsNoTracking().ToDictionaryAsync(warehouse => warehouse.Id, warehouse => warehouse.Name, cancellationToken);
         List<InventoryResultResponse> results = [];
-        foreach (string id in ids.Select(id => id!))
+        for (int index = 0; index < ids.Count; index++)
         {
+            string id = ids[index]!;
             InventoryResultResponse? result = await inventory.TryGetAsync(id, names, cancellationToken);
             if (result is null)
             {
+                if (inventory.RejectionFor(id) is { } rejection)
+                {
+                    return ProblemResults.Invalid($"productIds[{index}]", $"{rejection.Code}: {rejection.Message}");
+                }
+
                 return ProblemResults.ErpUnavailable($"The ERP did not answer and no cached availability exists for {id}.");
             }
 

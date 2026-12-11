@@ -91,6 +91,11 @@ public static class CartEndpoints
         CartEntity entity = await carts.GetOrCreateAsync(customerId, cancellationToken);
         CartLine added = new(Guid.NewGuid(), product.Id, request.Uom!, request.Qty, check.Configuration);
         Cart cart = CartRepository.ToDomain(entity).Add(added);
+        if (cart.Lines.Any(line => line.Qty > MaxQuantity))
+        {
+            return ProblemResults.Invalid("qty", $"Quantity in the cart cannot exceed {MaxQuantity} for one product and unit.");
+        }
+
         await carts.SaveAsync(entity, cart, cancellationToken);
 
         CartLine stored = check.Configuration is null

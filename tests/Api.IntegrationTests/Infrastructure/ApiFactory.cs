@@ -42,6 +42,24 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
     /// <summary>Number of upcoming ERP execute calls to answer with 401, to exercise the token refresh.</summary>
     public int RejectNextErpCalls { get; set; }
 
+    /// <summary>Number of upcoming ERP execute calls to answer with a business-error envelope (UNKNOWN_ITEM).</summary>
+    public int RejectNextErpCallsWithBusinessError { get; set; }
+
+    /// <summary>Every request the Api sent to the ERP's M3 routes, in order, as the absolute path; filled by the switch handler.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<string> ErpRequests { get; } = new();
+
+    /// <summary>Consumes one pending business-error rejection, when any is left.</summary>
+    public bool TakeBusinessRejection()
+    {
+        if (RejectNextErpCallsWithBusinessError <= 0)
+        {
+            return false;
+        }
+
+        RejectNextErpCallsWithBusinessError--;
+        return true;
+    }
+
     /// <summary>The in-process ERP mock the Api talks to, for inspection and direct calls.</summary>
     public MockErpFactory MockErp => mockErp;
 

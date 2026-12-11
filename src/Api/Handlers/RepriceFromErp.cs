@@ -11,6 +11,7 @@ namespace DealerQuoteToOrder.Api.Handlers;
 /// <summary>
 /// Step 600: prices every line from the ERP, live or from the cache. A cached price marks the order as
 /// needing price confirmation at dispatch; with no price at all the submit fails with <see cref="ErpUnavailableException"/>.
+/// A line the ERP rejects with a business error becomes a validation error on <c>cart</c> instead.
 /// </summary>
 public sealed class RepriceFromErp(PriceService prices, ProductCatalog catalog) : HandlerBase<SubmitOrderParameter, SubmitOrderResult>
 {
@@ -31,7 +32,14 @@ public sealed class RepriceFromErp(PriceService prices, ProductCatalog catalog) 
             foreach (CartLine line in parameter.Cart.Lines)
             {
                 number++;
-                PriceOutcome price = await prices.TryGetAsync(parameter.CustomerId, line.ProductId, line.Uom, line.Qty, ct)
+                PriceOutcome? found = await prices.TryGetAsync(parameter.CustomerId, line.ProductId, line.Uom, line.Qty, ct);
+                if (found is null && prices.RejectionFor(line.ProductId) is { } rejection)
+                {
+                    result.Errors.Add($"cart: {line.ProductId} cannot be priced by the ERP: {rejection.Message}");
+                    continue;
+                }
+
+                PriceOutcome price = found
                     ?? throw new ErpUnavailableException($"The ERP did not answer and no cached price exists for {line.ProductId} ({line.Uom} x {line.Qty}).");
                 if (price.Source == AnswerSource.Stale)
                 {

@@ -40,7 +40,11 @@ public sealed record PriceOutcome(
 /// </summary>
 public sealed class PriceService(IErpClient erp, AppDbContext db, TimeProvider clock, ILogger<PriceService> logger)
 {
+    private readonly Dictionary<string, ErpBusinessException> rejections = new(StringComparer.Ordinal);
     private bool erpUnavailable;
+
+    /// <summary>Gets the ERP business error that made <see cref="TryGetAsync"/> return null for a product, or null when the ERP gave none.</summary>
+    public ErpBusinessException? RejectionFor(string productId) => rejections.GetValueOrDefault(productId);
 
     /// <summary>Gets a live price, else the cached one, else null.</summary>
     public async Task<PriceOutcome?> TryGetAsync(string customerId, string productId, string uom, int qty, CancellationToken cancellationToken)
@@ -61,6 +65,12 @@ public sealed class PriceService(IErpClient erp, AppDbContext db, TimeProvider c
                     clock.GetUtcNow());
                 await StoreAsync(customerId, productId, uom, qty, live, cancellationToken);
                 return live;
+            }
+            catch (ErpBusinessException exception)
+            {
+                rejections[productId] = exception;
+                logger.LogWarning(exception, "The ERP rejected the price request for {ProductId} with {Code}", productId, exception.Code);
+                return null;
             }
             catch (ErpUnavailableException exception)
             {

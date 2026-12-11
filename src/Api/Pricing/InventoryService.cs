@@ -9,7 +9,11 @@ namespace DealerQuoteToOrder.Api.Pricing;
 /// <summary>Availability per warehouse through the ERP, with the same live-then-stale rule as prices.</summary>
 public sealed class InventoryService(IErpClient erp, AppDbContext db, TimeProvider clock, ILogger<InventoryService> logger)
 {
+    private readonly Dictionary<string, ErpBusinessException> rejections = new(StringComparer.Ordinal);
     private bool erpUnavailable;
+
+    /// <summary>Gets the ERP business error that made <see cref="TryGetAsync"/> return null for a product, or null when the ERP gave none.</summary>
+    public ErpBusinessException? RejectionFor(string productId) => rejections.GetValueOrDefault(productId);
 
     /// <summary>Gets live availability, else the cached answer, else null.</summary>
     public async Task<InventoryResultResponse?> TryGetAsync(string productId, IReadOnlyDictionary<string, string> warehouseNames, CancellationToken cancellationToken)
@@ -26,6 +30,12 @@ public sealed class InventoryService(IErpClient erp, AppDbContext db, TimeProvid
                 DateTimeOffset now = clock.GetUtcNow();
                 await StoreAsync(productId, warehouses, now, cancellationToken);
                 return new InventoryResultResponse(productId, warehouses, AnswerSource.Live, now);
+            }
+            catch (ErpBusinessException exception)
+            {
+                rejections[productId] = exception;
+                logger.LogWarning(exception, "The ERP rejected the availability request for {ProductId} with {Code}", productId, exception.Code);
+                return null;
             }
             catch (ErpUnavailableException exception)
             {
