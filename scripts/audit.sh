@@ -58,13 +58,14 @@ check_gitleaks() {
   require_cmd gitleaks
   local ok=0 config="$WORK_DIR/gitleaks.toml"
   # The working-tree scan skips .run/, which holds the git-ignored demo
-  # credentials that dev.sh generates on purpose.
+  # credentials that dev.sh generates on purpose, and the coding assistant's
+  # git-ignored worktree folder.
   cat >"$config" <<'TOML'
 [extend]
 useDefault = true
 
 [[allowlists]]
-paths = ['''(^|/)\.run/''']
+paths = ['''(^|/)\.run/''', '''(^|/)\.claude/worktrees/''']
 TOML
   gitleaks git --no-banner --redact --exit-code 1 . || ok=1
   gitleaks dir --no-banner --redact --exit-code 1 --config "$config" . || ok=1
@@ -90,7 +91,7 @@ check_banned_terms() {
 
   hits="$(grep -r -I -i -F -n -f "$active" \
     --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=bin \
-    --exclude-dir=obj --exclude-dir=.run . 2>/dev/null |
+    --exclude-dir=obj --exclude-dir=.run --exclude-dir=.claude . 2>/dev/null |
     grep -v -e '^\./web/dist/' -e '^\./docs/private/' || true)"
   if [[ -n "$hits" ]]; then
     log "Banned terms in the working tree:"
