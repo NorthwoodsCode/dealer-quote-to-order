@@ -45,6 +45,30 @@ decisions that deserve a page.
   speak are protocol, not branding; vendor names stay in docs with the "modeled on; not affiliated"
   phrasing.
 
+
+## Domain
+
+- **The handler chain has no dependency-injection reference.** `HandlerChainBuilder.Build` takes
+  `IEnumerable<IHandler<TParameter, TResult>>`; the Api resolves that sequence from DI and hands it
+  over, which is how "resolves every handler from DI" is satisfied without the Domain referencing
+  `Microsoft.Extensions.DependencyInjection`. ADR-0003.
+- **Transient handlers, a fresh chain per request.** Handlers are stateless; the parameter and
+  result carry everything, so no chain is ever shared between requests.
+- **Order handler numbers:** `ValidateCart` 500, `RepriceFromErp` 600,
+  `Extensions/RequireJobNameForLakeside` 650, `ApplyPoRules` 700, `PersistOrder` 800,
+  `EnqueueOutbox` 900. Gaps of one hundred leave room for extensions.
+- **The configurator reports everything at once.** Derived values, bill of materials and adders
+  are computed even when there are violations, and `valid` is false; the UI shows the whole
+  picture instead of hiding it behind the first error.
+- **Unknown option ids or values are violations, not exceptions.** Rule id `OPTION`; a client
+  bug becomes a readable message rather than a 500.
+- **One rules table in `docs/CONFIGURATOR_RULES.md`** holds options, constants, rules, bill of
+  materials and the price composition; the gate requires the constants to be listed in one place.
+- **Prices round half to even at two decimals.** Quantity breaks are expressed in base units; a
+  PK or CT price is the base unit price times the unit factor.
+- **Web order numbers are `W-` plus six digits**, sequential per database, so they sort and read
+  well in a demo and fit the ERP's 20-wide `CUOR` field.
+
 ## Api
 
 - **Minimal APIs, not controllers.** ADR-0001.
@@ -82,6 +106,32 @@ decisions that deserve a page.
 - **Unpriced line while the ERP is down keeps the specification's 503.** Brandon on 2026-12-10:
   this is a demo-only POC, no special handling for an ERP outage beyond what the spec states.
 
+- **Catalog, prices and stock come from the Domain seed; the Api holds only the catalog.** The
+  Api copies products and units into SQLite at seed time. Contract prices and availability live in
+  MockErp (which references the Domain seed) and reach the Api over `IErpClient`, so the ERP stays
+  the price owner and the Api keeps only a price cache.
+- **`IErpClient` has one implementation, `MiErpClient`, over a typed `HttpClient` with the standard
+  resilience pipeline.** Integration tests point its primary handler at the MockErp test server, so
+  the full Api-to-ERP path runs in-process.
+- **Pricing `source` is `live` or `stale` in M1.** A successful ERP call is `live` and refreshes
+  the price cache; a failed call serves the last cached price as `stale`; no cache means 503.
+  `cache` appears with M2's short TTL cache. ADR-0004.
+- **Staged dispatcher rule.** The submit chain ends with `EnqueueOutbox`; in M1 the request then
+  dispatches that outbox entry inline (`AddBatchHead`, `AddBatchLine` per line, `Confirm`) and
+  answers 202 with the ERP order number, because the specification calls M1 "synchronous to ERP
+  for now". M2 moves dispatch to a background service without changing the chain. ADR-0002.
+- **`Idempotency-Key` is required from M1.** Same key and same customer return the original
+  order with 202 and the cart untouched; a missing or malformed key is 400. Cheap now, essential
+  once dispatch is asynchronous.
+- **Anonymous read of inventory and configurator validation; prices only when signed in.**
+  Availability and rule evaluation are not customer-scoped, so a signed-out visitor can explore a
+  door; the `price` block appears only for a signed-in buyer, which is the `storefrontAccess` rule.
+- **Cart lines merge by product and unit.** Adding a plain line that matches an existing one adds
+  the quantities; configured lines never merge, since two doors with the same base SKU can differ.
+- **ERP-sourced widgets carry an "ERP: simulated" tag.** The storefront pages are Real; the tag
+  says the number behind a price, an availability figure or an ERP order number came from the
+  stand-in, which keeps the real-simulated-concept rule honest at the widget level.
+
 ## MockErp
 
 - **Credentials come from the environment or are generated and printed.** `dev.sh` writes them to
@@ -89,6 +139,19 @@ decisions that deserve a page.
   secret is ever committed and a manual `dotnet run` still works.
 - **Wrong user password is `invalid_grant` with 400; wrong client secret is `invalid_client`
   with 401.** RFC 6749 §5.2 distinguishes the two, and the contract was written to match.
+
+- **Business errors arrive with HTTP 200 inside the envelope.** `results[].errorCode`,
+  `errorMessage` and `errorField` carry them, as the MI envelope documents; HTTP 401 and 404 are
+  reserved for a bad token and an unknown program or transaction.
+- **Customer numbers equal the demo customer ids** (`HOMETOWN`, `LAKESIDE`, `BIGBOX`); one
+  identifier across Api, ERP mock and EDI keeps the demo readable.
+- **Batch numbers are `B` plus six digits, customer order numbers `CO` plus six digits**, with
+  mock statuses `05` open, `22` confirmed, `66` shipped; the public pages document the field names,
+  not the values (see `docs/PLATFORM_NOTES.md`).
+- **Programs are registered by name.** The execute route resolves a program from a registry, so
+  `MockPricingMI` and `MockInventoryMI` were added without touching `OIS100MI`.
+- **`POST /_reset` clears batches and orders and keeps tokens valid**, so the Api's reset can call
+  it without re-authenticating.
 
 ## Web
 
@@ -106,6 +169,14 @@ decisions that deserve a page.
 - **Generated API types are committed and checked in CI.** `npm run generate:api` followed by
   `git diff --exit-code` keeps `src/api/schema.d.ts` in step with the contract.
 
+- **Search and validation calls are debounced at 250 ms.** Fast enough to feel live, slow enough
+  not to flood the Api while typing or clicking through options.
+- **One `Idempotency-Key` per submit attempt**, generated with `crypto.randomUUID()`, reused when
+  the request fails before a response arrives and replaced after an error response, so a retry
+  after a dropped connection cannot create a second order.
+- **The door preview is pure SVG from the selections.** It never waits for the validate call, so
+  the picture moves with every click even while the Api is slow.
+
 ## Scripts and audit
 
 - **`dev.sh` builds once, then runs both services with `--no-build`.** A cold start measured at
@@ -118,6 +189,11 @@ decisions that deserve a page.
 - **Working-tree secret scan allowlists `.run/` and `.claude/worktrees/`.** Both are git-ignored;
   the first holds the generated demo credentials on purpose. The history scan has no allowlist.
 - **`demo-reset.sh` distinguishes unreachable, rejected token and other failures by HTTP status.**
+
+- **Playwright lives in `tests/e2e` as its own npm project.** The specification's layout puts
+  the browser tests beside the other test projects, not inside `web/`. `setup.sh` installs the
+  Playwright Chromium build (the one network step); `E2E_BROWSER_CHANNEL=chrome` runs the suite
+  on the machine's installed Chrome instead, which is how the suite runs without a browser download.
 
 ## Decided at kickoff for later milestones
 

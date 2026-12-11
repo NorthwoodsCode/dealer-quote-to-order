@@ -14,7 +14,7 @@ since forbid working around a network failure, so the four entries below are mar
 | 1 | `ModelContextProtocol` NuGet | Current stable **2.4.1** (published 2026-12-04), 2.x implements the 2026-07-28 MCP revision. Server registration is `services.AddMcpServer().WithStdioServerTransport()`; tool registration happens on the same builder and is re-confirmed when M4 starts. Matches the spec. | https://www.nuget.org/packages/ModelContextProtocol and https://github.com/modelcontextprotocol/csharp-sdk/releases |
 | 2 | WebMCP | Entry point is `document.modelContext`; `navigator.modelContext` was removed in Chrome 152. Availability is an origin trial. Matches the spec; the storefront's WebMCP tools stay optional behind `enableWebMcpTools`. | https://developer.chrome.com/docs/ai/webmcp/updates.md.txt and https://developer.chrome.com/docs/ai/webmcp/imperative-api.md.txt |
 | 3 | `OIS100MI` transactions and fields | Transactions confirmed: `AddBatchHead`, `AddBatchLine`, `Confirm`, `GetBatchHead`, `GetHead`, `GetLine`, `LstBatchLine`, `LstCOLineInfo`. Field meanings: `CUOR` "Customers order number (20)", `OREF` "Our reference (30)", `YREF` "Reference at customer (30)", `NREF` "Reference number (20)". `GetBatchHead` returns the `ORST` and `ORSL` statuses plus `CUOR`, `OREF`, `YREF`. The `Confirm` page documents no error codes and no dedupe, which is why the outbox and the resumable dispatch exist. Modeled on public documentation of Infor M3; not affiliated with Infor. | https://developer.infor.com/ois100mi-739941/ois100mi-customer-order-interface |
-| 4 | MI REST execute path and gateway token flow | Programs are called through the gateway at `…/M3/m3api-rest/v2/execute`. The response envelope carries a `results[]` array and the counter `nrOfSuccessfullTransactions` (that spelling is the platform's; MockErp must reproduce it in M1). The documented token flow for a backend-service application is the OAuth 2.0 password grant. Matches the spec; MockErp implements the password and client-credentials grants. Modeled on public documentation of Infor ION API; not affiliated with Infor. | https://developer.infor.com/tutorials/api-gateway/new-section-5 |
+| 4 | MI REST execute path and gateway token flow | Programs are called through the gateway at `/M3/m3api-rest/v2/execute/{program}/{transaction}` with `GET` and the inputs as query parameters (re-read 2026-12-10 for M1). The response envelope carries `results[]`, `wasTerminated`, `terminationReason`, `terminationErrorType`, `bulkJobId` and the counters `nrOfSuccessfullTransactions` (that spelling is the platform's; MockErp reproduces it), `nrOfFailedTransactions` and `nrOfNotProcessedTransactions`. The documented token flow for a backend-service application is the OAuth 2.0 password grant. Matches the spec; MockErp implements the password and client-credentials grants. Modeled on public documentation of Infor ION API; not affiliated with Infor. | https://developer.infor.com/tutorials/api-gateway/new-section-5 |
 | 5 | Handler and pipeline extension model | Base class with an `Order` property and a `NextHandler` link, synchronous in the real platform. Matches the spec's §5.5 model (ours is async). *Re-open in a browser.* Modeled on public documentation of Optimizely Configured Commerce; not affiliated with Optimizely. | https://docs.developers.optimizely.com/configured-commerce/docs/overview-of-handlers and https://docs.developers.optimizely.com/configured-commerce/docs/working-with-handlers |
 | 6 | Front-end handler model in Spire | Front-end handlers are chained the same way as back-end handlers. No contradiction. *Re-open in a browser.* | https://docs.developers.optimizely.com/configured-commerce/docs/working-with-front-end-handlers-in-spire |
 | 7 | Real-time pricing endpoint names | `/api/v1/realtimepricing` confirmed. `/api/v1/realtimeinventory` was **not** found on the fetched page and stays unconfirmed; the contract keeps the name the spec gives and labels it as ours. Cache key composition is per product, unit of measure, quantity and customer context. *Re-open in a browser.* | https://docs.developers.optimizely.com/configured-commerce/docs/real-time-pricing |
@@ -22,6 +22,45 @@ since forbid working around a network failure, so the four entries below are mar
 | 9 | .NET support status | .NET 10 is the current LTS; .NET 11 shipped 2026-11-10 as STS. SDK installed: 10.0.405 (Microsoft build, user-local). Node release schedule: v20 end of life 2026-04-30, v22 2027-04-30, **v24 2028-04-30** (pinned in `.nvmrc`), v26 2029-04-30. | https://dotnet.microsoft.com/platform/support/policy and https://github.com/nodejs/Release |
 | 10 | .NET from JavaScript without Blazor | The `wasmbrowser` template with `[JSExport]` interop needs the `wasm-tools` workload (`wasm-experimental` optional), which distro-packaged SDKs do not ship (dotnet/core issue 10103); the Microsoft build in `~/.dotnet` is used for that reason. Learn page updated 2026-12-02: project uses `Sdk="Microsoft.NET.Sdk.WebAssembly"` with `AllowUnsafeBlocks`; templates package `Microsoft.NET.Runtime.WebAssembly.Templates.net10` 10.0.16 (the unsuffixed package stops at 8.0.34); publish output under `bin/Release/net10.0/publish`; set `WasmEnableHotReload=false` for bundler-compatible output. Workload install is deferred to M1P. | https://learn.microsoft.com/aspnet/core/client-side/dotnet-interop and https://github.com/dotnet/core/issues/10103 |
 | 11 | GitHub Pages from Actions | Current versions on 2026-12-10: `actions/checkout@v7.0.1`, `actions/setup-dotnet@v6.1.0`, `actions/setup-node@v7.2.0`, `gitleaks/gitleaks-action@v3.0.0`, `actions/configure-pages@v6.0.0`, `actions/upload-pages-artifact@v5.0.0`, `actions/deploy-pages@v5.0.1`. The first four are used in `.github/workflows/ci.yml`; the Pages trio waits for M1P (the GitHub Docs examples still show one major behind on each). A Pages workflow needs `permissions: pages: write` and `id-token: write` and the `github-pages` environment. The Pages source must be set to "GitHub Actions" once, by hand; `gh api repos/<owner>/<repo>/pages` reports it as `build_type: workflow`. | https://docs.github.com/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages |
+
+## MI field lookups for M1 (2026-12-10)
+
+Read from the public `OIS100MI` program pages before the MockErp contract v0.2.0 was written.
+Modeled on public documentation of Infor M3; not affiliated with Infor.
+
+| Transaction | Mandatory inputs | Optional inputs read |
+|---|---|---|
+| `AddBatchHead` | `CUNO` | `CONO`, `ORTP`, `RLDT`, `FACI`, `CUOR` (20), `MODL`, `TEDL`, `YREF` (30), `TEPY`, `ADID` (6), `CUCD`, `OREF` (30), `CUDT`, `ORDT`, `WHLO`, `NREF` (20) |
+| `AddBatchLine` | `ORNO`, `ITNO` | `CONO`, `ORQT`, `WHLO`, `DWDT`, `SAPR`, `ALUN`, `ITDS`, `CUOR`, `SPUN`, `ADID`, `TEPY`, `MODL` |
+| `Confirm` | `ORNO` | `CONO`, `CTYP`; the page documents no error codes |
+| `GetBatchHead`, `GetHead`, `LstBatchLine` | `ORNO` | `CONO` |
+| `GetLine` | `ORNO`, `PONR` | `CONO`, `POSX` |
+
+What the pages do not say, and how the mock fills the gap:
+
+- **Output fields are collapsed on the public pages.** The earlier read confirmed that
+  `GetBatchHead` returns `ORST`, `ORSL`, `CUOR`, `OREF`, `YREF` and that `AddBatchLine` returns
+  `PONR`. Everything else the mock returns is mock behaviour: the status values `05` (open batch),
+  `22` (confirmed) and `66` (shipped), the `GetLine` record mirroring the `AddBatchLine` inputs,
+  and the output `MockBatchOrno` on `Confirm` and `GetHead`.
+- **`Mock`-prefixed names** (specification §5.2 asks for this list): programs `MockPricingMI` and
+  `MockInventoryMI`; transactions `MockGetPrice` and `MockGetAvailability`; output fields
+  `MockBatchOrno`, `MockListPrice`, `MockAvailableQty`; and, for M2, `MockLstBatchHeadByRef`. The
+  program index does list availability and price transactions ("Calculate ATP for given item",
+  "Retrieve warehouse balance for given item", price updates), but their transaction names were not
+  opened, so the prefix stays.
+- **Error codes are ours.** `MISSING_FIELD`, `NOT_FOUND`, `ALREADY_CONFIRMED`, `EMPTY_BATCH`,
+  `UNKNOWN_CUSTOMER` and `UNKNOWN_ITEM` travel in `results[].errorCode` with HTTP 200, with
+  `errorMessage` and `errorField` beside them. The platform documents the envelope shape, not the
+  codes.
+- **Our references on the batch head:** the web order number goes in `CUOR` (customer's order
+  number, 20 wide), the PO number in `YREF` (reference at customer, 30), the ship-to id in `ADID`
+  (6). Fields are not invented: every name the mock accepts appears in the table above.
+- **Index caveat.** The title "GetHead" appears four times on the program index with different
+  slugs; only the unsuffixed slug was read. The others were not opened.
+
+Source: https://developer.infor.com/ois100mi-739941/ois100mi-customer-order-interface and the
+transaction pages linked from it.
 
 ## Toolchain facts found while building M0
 
