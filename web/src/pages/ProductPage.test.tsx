@@ -33,6 +33,20 @@ describe('ProductPage', () => {
     expect(screen.queryByRole('button', { name: 'Add to cart' })).not.toBeInTheDocument()
   })
 
+  it('labels a stale price with its time and the checkout promise', async () => {
+    const asOf = new Date(2026, 11, 1, 14, 30).toISOString()
+    stubFetch({
+      ...signedInRoutes,
+      ...productRoutes,
+      'POST /api/v1/realtimepricing': () =>
+        json({ results: [priceResult('TRIM-PINE-1X4', 4.5, { source: 'stale', asOf })] }),
+    })
+    renderApp('/products/TRIM-PINE-1X4')
+    expect(
+      await screen.findByText(/Price as of 14:30, confirmed at checkout\./),
+    ).toBeInTheDocument()
+  })
+
   it('shows the price and adds to the cart', async () => {
     document.cookie = 'XSRF-TOKEN=tok-1'
     let body: unknown

@@ -11,7 +11,7 @@ import {
 } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
 import { DoorPreview } from '../components/DoorPreview'
-import { ErpTag } from '../components/ErpTag'
+import { PriceProvenance } from '../components/PriceProvenance'
 import shared from '../components/Shared.module.css'
 import { formatMoney } from '../lib/format'
 import { useBuyer } from '../lib/useBuyer'
@@ -134,9 +134,10 @@ function Results({ result }: { result: ConfigurationResult }) {
       </p>
       {price && (
         <section aria-labelledby="price-heading">
-          <h2 id="price-heading">
-            Price <ErpTag />
-          </h2>
+          <h2 id="price-heading">Price</h2>
+          <p className={shared.muted}>
+            <PriceProvenance source={price.source} asOf={price.asOf} />
+          </p>
           <table className={shared.table}>
             <tbody>
               <tr>

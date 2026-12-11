@@ -45,6 +45,22 @@ describe('CartPage', () => {
     expect(screen.getByRole('option', { name: 'Pine Ridge Yard' })).toBeInTheDocument()
   })
 
+  it('says so above the table when any line has a stale price', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([{ ...cartLine, priceSource: 'stale' }])),
+    })
+    renderApp('/cart')
+    expect(await screen.findByText(/Some prices are the last answer the ERP gave/)).toBeVisible()
+  })
+
+  it('does not warn when every price is live', async () => {
+    stubFetch({ ...signedInRoutes, 'GET /api/v1/carts/current': () => json(cartWith([cartLine])) })
+    renderApp('/cart')
+    expect(await screen.findByText('Pine trim 1x4')).toBeInTheDocument()
+    expect(screen.queryByText(/Some prices are the last answer/)).not.toBeInTheDocument()
+  })
+
   it('updates a quantity with PATCH and removes a line with DELETE', async () => {
     let patch: unknown
     let deleted = false

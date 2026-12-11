@@ -10,6 +10,7 @@ import {
 } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
 import { ErpTag } from '../components/ErpTag'
+import { PriceProvenance } from '../components/PriceProvenance'
 import shared from '../components/Shared.module.css'
 import { formatDateTime, formatMoney } from '../lib/format'
 import { useBuyer } from '../lib/useBuyer'
@@ -104,7 +105,7 @@ function Pricing({ product, uom, qty }: { product: Product; uom: string; qty: nu
             </table>
           )}
           <p className={shared.muted}>
-            As of {formatDateTime(result.asOf)} ({result.source}) <ErpTag />
+            <PriceProvenance source={result.source} asOf={result.asOf} />
           </p>
         </>
       )}

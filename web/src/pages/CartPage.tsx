@@ -194,6 +194,11 @@ function CheckoutForm({ session }: { session: Session }) {
 function CartContents({ cart, session }: { cart: Cart; session: Session }) {
   return (
     <>
+      {cart.lines.some((line) => line.priceSource === 'stale') && (
+        <p role="status">
+          Some prices are the last answer the ERP gave; they are confirmed at checkout.
+        </p>
+      )}
       <table className={shared.table}>
         <thead>
           <tr>
