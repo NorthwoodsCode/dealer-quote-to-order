@@ -37,6 +37,7 @@ public static partial class OpsEndpoints
         group.MapGet("/erp-orders", GetErpOrdersAsync).WithName("listErpOrders");
         group.MapPost("/erp-orders/{orderNo}/ship", ShipErpOrderAsync).WithName("shipErpOrder");
         group.MapOpsEdi();
+        group.MapOpsAgent();
         return routes;
     }
 

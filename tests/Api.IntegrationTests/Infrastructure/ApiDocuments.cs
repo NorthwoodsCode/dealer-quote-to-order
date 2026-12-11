@@ -211,3 +211,6 @@ public sealed record OutboxEntryDocument(
 
 /// <summary>Wire shape of <c>DemoMode</c>.</summary>
 public sealed record DemoModeDocument(bool NaiveRetry);
+
+/// <summary>Wire shape of <c>DealerToken</c>.</summary>
+public sealed record DealerTokenDocument(string CustomerId, string CustomerName, string Token);

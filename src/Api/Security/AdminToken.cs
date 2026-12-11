@@ -36,6 +36,11 @@ public sealed class AdminToken
             : new AdminToken(Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)), wasGenerated: true);
     }
 
+    /// <summary>Derives a token from the admin token: lowercase hex of HMAC-SHA256 keyed with the admin token's bytes.</summary>
+    /// <param name="message">The text to authenticate, such as a customer id.</param>
+    public string DeriveHex(string message) =>
+        Convert.ToHexStringLower(HMACSHA256.HashData(bytes, Encoding.UTF8.GetBytes(message)));
+
     /// <summary>Compares a presented token in constant time.</summary>
     public bool Matches(string candidate) =>
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(candidate), bytes);

@@ -12,13 +12,14 @@ namespace DealerQuoteToOrder.Api.Security;
 /// <summary>
 /// Authenticates a request from either the admin bearer token or the session cookie. When an
 /// <c>Authorization</c> header is present the cookie is ignored, so bearer clients never mix with
-/// browser state. The admin token acts as the seeded ops user.
+/// browser state. The admin token acts as the seeded ops user; a dealer token acts as that customer's first buyer.
 /// </summary>
 public sealed class DemoAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
     AdminToken adminToken,
+    DealerTokens dealerTokens,
     SessionStore sessions,
     AppDbContext db) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
@@ -51,9 +52,14 @@ public sealed class DemoAuthenticationHandler(
         }
 
         string token = authorization[BearerPrefix.Length..].Trim();
-        if (token.Length == 0 || !adminToken.Matches(token))
+        if (token.Length == 0)
         {
             return AuthenticateResult.Fail("Unknown bearer token.");
+        }
+
+        if (!adminToken.Matches(token))
+        {
+            return await AuthenticateDealerTokenAsync(token);
         }
 
         DemoUserEntity? ops = await db.Users.AsNoTracking()
@@ -62,6 +68,24 @@ public sealed class DemoAuthenticationHandler(
         return ops is null
             ? AuthenticateResult.Fail("No ops user is seeded.")
             : AuthenticateResult.Success(new AuthenticationTicket(DemoClaims.PrincipalFor(ops, DemoClaims.Bearer, SchemeName), SchemeName));
+    }
+
+    private async Task<AuthenticateResult> AuthenticateDealerTokenAsync(string token)
+    {
+        List<string> customerIds = await db.Customers.AsNoTracking().Select(customer => customer.Id).ToListAsync(Context.RequestAborted);
+        string? customerId = dealerTokens.Match(token, customerIds);
+        if (customerId is null)
+        {
+            return AuthenticateResult.Fail("Unknown bearer token.");
+        }
+
+        DemoUserEntity? buyer = await db.Users.AsNoTracking()
+            .Where(user => user.CustomerId == customerId && user.Role == RoleNames.Buyer)
+            .OrderBy(user => user.Email)
+            .FirstOrDefaultAsync(Context.RequestAborted);
+        return buyer is null
+            ? AuthenticateResult.Fail("The customer has no buyer to act as.")
+            : AuthenticateResult.Success(new AuthenticationTicket(DemoClaims.PrincipalFor(buyer, DemoClaims.Bearer, SchemeName), SchemeName));
     }
 
     private async Task<AuthenticateResult> AuthenticateCookieAsync(string sessionId)

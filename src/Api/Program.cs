@@ -43,6 +43,7 @@ ErpOptions erp = ErpOptions.From(builder.Configuration);
 
 builder.Services.AddSingleton(database);
 builder.Services.AddSingleton(adminToken);
+builder.Services.AddSingleton<DealerTokens>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddDbContext<AppDbContext>(options => options
@@ -140,6 +141,14 @@ if (erpEvents.Secret is null)
     app.Logger.LogWarning("{Variable} is not set, so the ERP event route answers 401 and ship events cannot be applied", ErpEventsOptions.SecretVariable);
 }
 
-StartupBanner.Print(Console.Out, adminToken, database, erp, edi);
+List<(string CustomerId, string Token)> dealerTokens;
+await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
+{
+    DealerTokens derivation = scope.ServiceProvider.GetRequiredService<DealerTokens>();
+    List<string> customerIds = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Customers.AsNoTracking().OrderBy(customer => customer.Id).Select(customer => customer.Id).ToListAsync();
+    dealerTokens = [.. customerIds.Select(customerId => (customerId, derivation.For(customerId)))];
+}
+
+StartupBanner.Print(Console.Out, adminToken, database, erp, edi, dealerTokens);
 await app.RunAsync();
 return 0;
