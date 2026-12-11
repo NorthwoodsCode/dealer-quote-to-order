@@ -109,6 +109,7 @@ locked mode.
 ./setup.sh                  one-time network step: tool restore, NuGet restore, npm ci
 ./dev.sh                    start MockErp (5090), Api (5080) and web (5173); prints the admin token
 ./test.sh                   run every test suite and linter
+./test.sh --e2e             also run the Playwright suite in tests/e2e (E2E_BROWSER_CHANNEL=chrome for the installed Chrome)
 ./demo-reset.sh             POST /api/v1/ops/reset with the admin token
 scripts/audit.sh            pre-push audit: tests, clean tree, gitleaks, banned terms, TODOs, labels
 dotnet build DealerQuoteToOrder.slnx

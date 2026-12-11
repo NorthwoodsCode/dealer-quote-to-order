@@ -11,10 +11,12 @@ Status: Milestone 0 (skeleton) complete. Three services start with one command, 
 Prerequisites, installed by you, never by the scripts: .NET 10 SDK (Microsoft build, `~/.dotnet`), Node 24 (via nvm, pinned in `.nvmrc`), `gitleaks` for the pre-push audit.
 
 ```bash
-./setup.sh        # once, with network: tool restore, NuGet restore, npm ci
+./setup.sh        # once, with network: tool restore, NuGet restore, npm ci, Playwright Chromium
 ./dev.sh          # starts MockErp (5090), Api (5080) and the storefront (5173); prints the admin token
 ./test.sh         # every test suite and linter
+./test.sh --e2e   # the same, plus the Playwright suite in tests/e2e (starts the stack through dev.sh)
 ./demo-reset.sh   # returns the demo data to its seed
+npm --prefix tests/e2e test   # Playwright only; E2E_BROWSER_CHANNEL=chrome uses the installed Chrome
 scripts/audit.sh  # pre-push audit: tests, clean tree, secret scan, banned terms, work markers, labels
 ```
 
