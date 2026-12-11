@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using DealerQuoteToOrder.Api;
+using DealerQuoteToOrder.Api.Catalog;
 using DealerQuoteToOrder.Api.Data;
 using DealerQuoteToOrder.Api.Endpoints;
 using DealerQuoteToOrder.Api.Erp;
@@ -29,6 +30,7 @@ builder.Services.AddSingleton<SessionStore>();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(database.ConnectionString));
 builder.Services.AddErpClient(erp);
 builder.Services.AddScoped<DatabaseSeeder>();
+builder.Services.AddScoped<ProductCatalog>();
 builder.Services
     .AddAuthentication(DemoAuthenticationHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, DemoAuthenticationHandler>(DemoAuthenticationHandler.SchemeName, displayName: null, configureOptions: null);
@@ -52,6 +54,7 @@ app.UseAuthorization();
 app.MapHealth();
 app.MapSettings();
 app.MapSessions();
+app.MapCatalog();
 app.MapOps();
 
 await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
