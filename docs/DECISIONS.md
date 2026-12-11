@@ -285,7 +285,7 @@ The contract is `docs/PREVIEW_MODE.md`; the reasoning is ADR-0005.
   prices its page through `PriceLines`, so that visit loads `_framework/*` once and the service
   worker keeps it. Browsing signed out and opening the cart never load it. Re-implementing contract
   prices in TypeScript to keep the catalog runtime-free would duplicate a rule; the deviation from
-  the planned check is in `docs/KNOWN_GAPS.md` for Brandon to confirm.
+  the planned check is in `docs/KNOWN_GAPS.md`, and Brandon confirmed it on 2026-12-11.
 - **`Domain.Wasm` suppresses IL2026 and IL3050 with the reason in the project file.** The trimming
   and AOT analyzers warn on every `JsonSerializer` call; both exports go through the
   source-generated `PreviewJsonContext`, and `scripts/publish-wasm.sh` output is checked by calling

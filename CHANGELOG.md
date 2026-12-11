@@ -44,7 +44,7 @@ Gate
 - [x] The WebAssembly runtime is not fetched while browsing the catalog signed out or opening the
       cart (`no-wasm-on-catalog-and-cart.spec.ts`, 2026-12-11). A signed-in catalog visit loads
       it for per-customer prices; the deviation from the planned check is in
-      `docs/KNOWN_GAPS.md` for Brandon to confirm.
+      `docs/KNOWN_GAPS.md` and Brandon confirmed it on 2026-12-11.
 - [x] Reloading a nested order URL renders the order (`nested-refresh.spec.ts`).
 - [x] The banner and Simulated labels are present on the pages that need them, and nothing
       claims a live ERP (`labels.spec.ts`; `web/src/app/preview.test.tsx` checks the screen
