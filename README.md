@@ -1,5 +1,9 @@
 # Dealer Quote-to-Order POC
 
+[![CI](https://github.com/NorthwoodsCode/dealer-quote-to-order/actions/workflows/ci.yml/badge.svg)](https://github.com/NorthwoodsCode/dealer-quote-to-order/actions/workflows/ci.yml)
+[![Pages](https://github.com/NorthwoodsCode/dealer-quote-to-order/actions/workflows/pages.yml/badge.svg)](https://github.com/NorthwoodsCode/dealer-quote-to-order/actions/workflows/pages.yml)
+[![Release](https://img.shields.io/github/v/tag/NorthwoodsCode/dealer-quote-to-order?label=release)](https://github.com/NorthwoodsCode/dealer-quote-to-order/tags)
+
 > **Demo: fictional company and data.** Northwoods Demo Supply is an invented building-materials
 > dealer platform. Every customer, product, price and document in this repository is synthetic.
 
@@ -64,6 +68,27 @@ flowchart LR
 
 Preview mode has no Api: the storefront runs the `Domain` project as WebAssembly with a local
 backend in the browser and a hand-written service worker ([docs/PREVIEW_MODE.md](docs/PREVIEW_MODE.md)).
+
+## Stack
+
+Versions are pinned in `global.json`, `.nvmrc`, `Directory.Packages.props` and the two
+`package.json` files; the lock files are committed and restored in locked mode.
+
+| Layer | Technology | Where |
+|---|---|---|
+| Services | .NET 10, ASP.NET Core minimal APIs, EF Core 10 on SQLite with migrations, `Microsoft.Extensions.Http.Resilience` (Polly time budgets, retry, circuit breaker), structured `ILogger` JSON console with trace ids, `application/problem+json` errors | `src/Api`, `src/MockErp` |
+| Domain and EDI | C# class libraries with no package references: seed snapshot, catalog, pricing, configurator rules, cart, order, handler chain; X12 tokenizer, envelopes, 850 reader, 997/855/856/810 writers, SSCC-18 | `src/Domain`, `src/Edi` |
+| Agent lane | `ModelContextProtocol` server over stdio, WebMCP tool registration in the browser, recorded-transcript replay runner and eval command | `src/McpServer`, `src/Api/Agent`, `evals/` |
+| Preview mode | The `Domain` project compiled to WebAssembly (`Microsoft.NET.Sdk.WebAssembly`), a local backend in the browser and a hand-written service worker; deployed to GitHub Pages | `src/Domain.Wasm`, `web/src/backend` |
+| Web | React 19, TypeScript (strict), Vite 8, Redux Toolkit with RTK Query, React Router 8, CSS modules, types generated from the OpenAPI contract with `openapi-typescript`, ESLint and Prettier | `web/` |
+| Contracts | OpenAPI 3 as the source of truth for every HTTP surface, edited before tests and code | `contracts/storefront.openapi.yaml`, `contracts/mockerp.openapi.yaml` |
+| Tests | xunit.v3 on Microsoft.Testing.Platform with Shouldly and in-process hosts (`Microsoft.AspNetCore.Mvc.Testing`); Vitest with Testing Library and jsdom; Playwright against the installed Chrome (`E2E_BROWSER_CHANNEL=chrome`) in full mode, preview mode and against the live preview | `tests/Domain.Tests`, `tests/Edi.Tests`, `tests/Api.IntegrationTests`, `tests/e2e` |
+| Tooling and CI | Linux shell scripts only (`setup.sh`, `dev.sh`, `test.sh`, `demo-reset.sh`, `agent-replay.sh`, `scripts/`), Node 24, GitHub Actions with build, test, lint, gitleaks secret scan, dependency audit and the Pages deploy; `scripts/audit.sh` is the pre-push gate | `.github/workflows/`, `scripts/` |
+
+At `v1.0-demo` the suites hold 995 .NET tests, 196 Vitest tests, 41 full-mode and 22 preview-mode
+Playwright tests; `Domain` and `Edi` are test-first and the Api has an integration test per route.
+Warnings are errors, nullable is on and every public type carries XML docs. Ports: web 5173, Api
+5080, MockErp 5090.
 
 ## What it proves
 
