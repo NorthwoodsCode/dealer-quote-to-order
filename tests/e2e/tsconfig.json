@@ -9,5 +9,13 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["playwright.config.ts", "playwright.preview.config.ts", "specs", "support", "preview"]
+  "include": [
+    "playwright.config.ts",
+    "playwright.preview.config.ts",
+    "playwright.screenshots.config.ts",
+    "screenshots",
+    "specs",
+    "support",
+    "preview"
+  ]
 }
