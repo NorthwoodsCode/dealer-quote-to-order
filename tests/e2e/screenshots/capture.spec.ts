@@ -69,6 +69,11 @@ test('captures the storefront, the order, the ops console and the EDI screens', 
   await expect(page.getByRole('row', { name: /^Total/ })).toContainText('$939.00')
   await scrollToTop(page.getByRole('heading', { name: /^Price/ }))
   await shoot(page, 'configurator')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect(page.locator('html[data-theme="dark"]')).toBeAttached()
+  await shoot(page, 'configurator-dark')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(page.locator('html[data-theme="light"]')).toBeAttached()
 
   await page.getByRole('button', { name: 'Add to cart' }).click()
   await expect(page.getByText('Added to your cart.')).toBeVisible()

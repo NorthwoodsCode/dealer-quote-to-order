@@ -124,6 +124,44 @@ test.describe('preview pages as a signed-in buyer', () => {
   }
 })
 
+test.describe('preview pages in the dark theme', () => {
+  test.use({ colorScheme: 'dark' })
+
+  for (const entry of pages) {
+    test(`${entry.name} passes the accessibility checks and holds at tablet width in dark`, async ({
+      page,
+    }) => {
+      await signInAsHometown(page)
+      await entry.open(page)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      expect(await checkStatic(page)).toEqual([])
+      expect(await checkFocus(page, { primary: entry.primary }, 80)).toEqual([])
+      expect(await checkTablet(page)).toEqual([])
+    })
+  }
+})
+
+test.describe('the theme control in the preview', () => {
+  test.use({ colorScheme: 'light' })
+
+  test('pins dark across a reload and System follows the emulated scheme again', async ({
+    page,
+  }) => {
+    await openRoute(page, '/')
+    const html = page.locator('html')
+    const theme = page.getByLabel('Theme')
+    await expect(html).toHaveAttribute('data-theme', 'light')
+    await theme.selectOption('dark')
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await page.reload()
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await expect(theme).toHaveValue('dark')
+    await theme.selectOption('system')
+    await expect(html).toHaveAttribute('data-theme', 'light')
+    expect(await page.evaluate(() => localStorage.getItem('northwoods-theme'))).toBeNull()
+  })
+})
+
 test('the sign-in page while signed out passes the accessibility checks and holds at tablet width', async ({
   page,
 }) => {

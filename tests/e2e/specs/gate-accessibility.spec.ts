@@ -195,6 +195,74 @@ test.describe('ops pages as Northwoods Ops', () => {
   })
 })
 
+test.describe('in the dark theme', () => {
+  test.use({ colorScheme: 'dark' })
+
+  for (const entry of storefrontPages) {
+    test(`${entry.name} passes the accessibility checks and holds at tablet width in dark`, async ({
+      page,
+    }) => {
+      await signInAs(page, users.hometown)
+      await entry.open(page)
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      expect(await checkStatic(page)).toEqual([])
+      expect(await checkFocus(page, { primary: entry.primary }, 80)).toEqual([])
+      expect(await checkTablet(page)).toEqual([])
+    })
+  }
+
+  test('the sign-in page while signed out passes the accessibility checks in dark', async ({
+    page,
+  }) => {
+    await signedOutPage.open(page)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    expect(await checkStatic(page)).toEqual([])
+    expect(await checkFocus(page, { primary: signedOutPage.primary }, 80)).toEqual([])
+    expect(await checkTablet(page)).toEqual([])
+  })
+
+  test('the ops console and the EDI playground pass the accessibility checks in dark', async ({
+    page,
+  }) => {
+    await signInAs(page, users.ops)
+    await page.goto('/ops')
+    await expect(page.getByRole('heading', { name: 'Integration log' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    expect(await checkStatic(page)).toEqual([])
+    expect(
+      await checkFocus(page, { primary: { role: 'button', name: 'Reset demo' } }, 120),
+    ).toEqual([])
+    expect(await checkTablet(page)).toEqual([])
+
+    await ediPlayground.open(page)
+    expect(await checkStatic(page)).toEqual([])
+    expect(await checkFocus(page, { primary: ediPlayground.primary }, 80)).toEqual([])
+    expect(await checkTablet(page)).toEqual([])
+  })
+})
+
+test.describe('the theme control', () => {
+  test.use({ colorScheme: 'light' })
+
+  test('pins dark across a reload and System follows the emulated scheme again', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    const html = page.locator('html')
+    const theme = page.getByLabel('Theme')
+    await expect(html).toHaveAttribute('data-theme', 'light')
+    await theme.selectOption('dark')
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await page.reload()
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await expect(theme).toHaveValue('dark')
+    await theme.selectOption('system')
+    await expect(html).toHaveAttribute('data-theme', 'light')
+    expect(await page.evaluate(() => localStorage.getItem('northwoods-theme'))).toBeNull()
+  })
+})
+
 test('a buyer completes products to order using only the keyboard', async ({ page }) => {
   await signInAs(page, users.hometown)
   await page.goto('/')
