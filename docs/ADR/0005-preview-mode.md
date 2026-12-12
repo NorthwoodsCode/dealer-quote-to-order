@@ -1,6 +1,6 @@
 # ADR-0005: A browser-only preview from the same code
 
-Status: draft (M1P, 2026-12-10). Finalized in M5.
+Status: accepted (M5, 2026-12-11). Drafted in M1P (2026-12-10).
 
 ## Context
 
@@ -49,3 +49,19 @@ Four parts, all in this repository:
 - The WebAssembly runtime loads only when the configurator or configured pricing needs it.
 - Preview builds publish `Domain.Wasm` without the `wasm-tools` workload, so the output is not
   ahead-of-time compiled or size-optimized (`docs/PLATFORM_NOTES.md`).
+
+## Finalized in M5
+
+Built as decided. The seam is `web/src/backend/Backend.ts` with `httpBackend.ts` and `local/`,
+chosen by `VITE_BACKEND` (`web/src/backend/index.ts`); the hash router and the registration of the
+service worker are preview-only; `web/scripts/write-sw.mjs` injects the precache list into
+`web/public/sw.js` after the build; `src/Domain.Wasm` publishes `Domain` without the `wasm-tools`
+workload (`scripts/publish-wasm.sh`, `scripts/build-preview.sh`). The footer shows
+`Build <commit> · <date>` (`web/src/app/buildInfo.ts`, set from `VITE_COMMIT` and
+`VITE_BUILD_DATE`), and `.github/workflows/pages.yml` builds and deploys the preview to GitHub
+Pages on pushes to `main` that touch what it reads. M3 added two more Wasm exports,
+`ParseInterchange` and `BuildAcknowledgments` (`src/Domain.Wasm/PreviewExports.cs`), so the EDI
+playground runs the same parser in the browser; the twenty-configuration parity test stands.
+Screen classes per mode live in `web/src/app/screens.ts`: the catalog, product page,
+configurator, EDI playground and What is real are Real in preview; every other screen is
+Simulated and labelled. The preview has no agent lane. Contract details: `docs/PREVIEW_MODE.md`.

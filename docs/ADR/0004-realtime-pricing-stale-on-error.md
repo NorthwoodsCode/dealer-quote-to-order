@@ -1,6 +1,7 @@
 # ADR-0004: Real-time pricing with stale-on-error
 
-Status: draft (M1, 2026-12-10). Finalized in M5. M2 added the short TTL cache (`source: cache`), the per-call time budgets and the ERP circuit breaker.
+Status: accepted (M5, 2026-12-11). Drafted in M1 (2026-12-10). M2 added the short TTL cache
+(`source: cache`), the per-call time budgets and the ERP circuit breaker.
 
 ## Context
 
@@ -38,3 +39,17 @@ confirms it against the ERP later; no cached price fails the submit with 503.
 - **Fail every price call when the ERP is down.** Honest but useless for a dealer who needs to
   finish an order; stale-with-a-label is what the platform model does too.
 - **Guess from the list price.** Forbidden by the specification: the Api never invents a price.
+
+## Finalized in M5
+
+M2 delivered what the Decision said it would. `src/Api/Pricing/PriceService.cs` answers `cache`
+from a `PriceCache` row younger than `Pricing:CacheTtlSeconds` (30 s, `PricingOptions.cs`), else
+`live` through `MiErpClient`, else `stale` with the row's original `asOf`; with no row the call
+answers 503 `ErpUnavailable`. The key now also holds ship-to, warehouse and currency
+(`PriceCacheEntity`), and `InventoryService` follows the same rule. Time budgets and the breaker
+are in `src/Api/Erp/ErpServiceCollectionExtensions.cs`: the `erp-read` client allows 350 ms per
+attempt and 800 ms in total, two jittered retries, and a breaker that opens for 5 s after at least
+four calls in 10 s fail at a ratio of one half; the write client is never retried (ADR-0007).
+Reset warms the cache for the two demo customers (`DatabaseSeeder.ResetAsync`). The labels are
+rendered by `web/src/components/PriceProvenance.tsx`, and preview mode adds a fourth source,
+`simulated`, approved with storefront contract v0.3.0.

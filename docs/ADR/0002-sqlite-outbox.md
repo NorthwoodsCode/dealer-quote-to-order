@@ -1,6 +1,7 @@
 # ADR-0002: SQLite outbox instead of a message broker
 
-Status: draft (M1, 2026-12-10). Finalized in M5. M2 moved dispatch from the submit request to a background service with backoff, dead-letter and resumable steps (ADR-0007).
+Status: accepted (M5, 2026-12-11). Drafted in M1 (2026-12-10). M2 moved dispatch from the submit
+request to a background service with backoff, dead-letter and resumable steps (ADR-0007).
 
 ## Context
 
@@ -25,7 +26,8 @@ transaction the ERP has already accepted (ADR-0007).
 - The same table drives the ops console's outbox and dead-letter views, so the demo can show the
   queue without extra infrastructure.
 - A single-writer SQLite file is enough for one laptop and one dispatcher. It is not a
-  multi-instance design; `docs/AZURE_MAPPING.md` names the managed queue that replaces it.
+  multi-instance design; `docs/AZURE_MAPPING.md` keeps the outbox table, moves the dispatcher
+  out of the web process and names the queue that joins more than one consumer.
 
 ## Alternatives rejected
 
@@ -33,3 +35,15 @@ transaction the ERP has already accepted (ADR-0007).
   to install, run and reset, and the demo gains nothing from it.
 - **Call the ERP directly from the request and persist afterwards.** A crash between the ERP call
   and the local write loses the link to the ERP order; the outbox exists to make that impossible.
+
+## Finalized in M5
+
+The outbox table is still the source of truth. What changed after M1 is where dispatch runs: since
+M2 the submit answers `202 Queued` and `OutboxDispatcherService` (`src/Api/Outbox`, a
+`BackgroundService`) drains due rows, so the request no longer waits for the ERP. `EnqueueOutbox`
+(`src/Api/Handlers/EnqueueOutbox.cs`) still writes the row in the order's transaction, started by
+`PersistOrder`. `OutboxDispatcher` claims a row with a conditional update, records each step
+(`OutboxStep`: head, lines, `ConfirmSent`, `Confirmed`), backs off from 2 s to 30 s, dead-letters
+the order after five attempts and lets ops retry from the console. A stale `Dispatching` row is
+taken over after 60 s. EDI and agent orders use the same row. The database is SQLite in WAL mode;
+the single-instance limit stands and is a known gap (`docs/KNOWN_GAPS.md`).

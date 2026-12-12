@@ -1,6 +1,6 @@
 # ADR-0003: One handler chain for every order source
 
-Status: draft (M1, 2026-12-10). Finalized in M5.
+Status: accepted (M5, 2026-12-11). Drafted in M1 (2026-12-10).
 
 ## Context
 
@@ -46,3 +46,19 @@ added by registration alone.
   thread pool and to cancellation.
 - **A list of steps executed by a loop instead of a linked chain.** Simpler, but a handler could
   no longer break the chain by returning, which is the documented extension behaviour.
+
+## Finalized in M5
+
+Confirmed as built. Handlers are registered as transient services
+(`src/Api/Handlers/HandlerRegistration.cs`), and a fresh chain is built for every call:
+`HandlerChainBuilder.Build(handlers)` runs in `OrderEndpoints.SubmitAsync` for web and agent
+orders and in `EdiInboundProcessor` for EDI orders, so all three sources run the same five
+handlers plus the Lakeside extension (`src/Api/Extensions/RequireJobNameForLakeside.cs`, order
+650). Handlers in `src/Api/Handlers` are `ValidateCart` (500), `RepriceFromErp` (600),
+`ApplyPoRules` (700), `PersistOrder` (800) and `EnqueueOutbox` (900); `src/Domain/Handlers` still
+has no dependency-injection reference. The set of handlers did not change in M2 to M4
+(`RepriceFromErp`
+gained the ship-to in its price key); what `EnqueueOutbox` hands to, a background
+dispatcher, did. The hand-written waiver is recorded in `docs/DECISIONS.md`
+("Hand-written rule waived for M1"); the two bodies were written by the assistant against the
+tests committed first.

@@ -1,6 +1,6 @@
 # ADR-0001: Minimal APIs for the storefront Api
 
-Status: accepted (M0, 2026-12-10). Finalized in M5.
+Status: accepted (M5, 2026-12-11). Drafted and accepted in M0 (2026-12-10).
 
 ## Context
 
@@ -33,3 +33,15 @@ authorization, problem details.
   workflow gains nothing from them.
 - **A code-first OpenAPI generator.** The contract is hand-written and is the source of truth;
   generating it from code would invert that.
+
+## Finalized in M5
+
+Confirmed as built. Every route family is still a static `Map*` class in `src/Api/Endpoints`
+(`Program.cs` calls the twelve `Map*` extensions), handlers return typed results, and errors are
+`application/problem+json` with a `traceId` (`src/Api/Http/ProblemDetailsConfiguration.cs`). The
+contract stayed the source of truth: `contracts/storefront.openapi.yaml` grew through v0.6.0 over
+M1 to M4 (the agent, EDI and ops routes), always edited before the code. The validation
+filter the Consequences mention was never needed: validation is still explicit in each handler
+(for example `OrderEndpoints`, `CartEndpoints`, `PricingEndpoints`), now with field-level problem
+documents. Route groups carry the authorization policy (`/api/v1/ops`, `/api/v1/edi` use
+`Policies.Ops`; `/api/v1/agent` requires authentication). Nothing else changed.

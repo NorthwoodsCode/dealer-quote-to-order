@@ -1,6 +1,6 @@
 # ADR-0006: Hand-written X12 instead of a library
 
-Status: draft (M3, 2026-12-11; finalized in M5).
+Status: accepted (M5, 2026-12-11). Drafted in M3 (2026-12-11).
 
 ## Context
 
@@ -37,3 +37,16 @@ fixture, and the partner is configuration (`edi/partners/{id}.json` plus a cross
   repository.
 - Regular expressions for tokenizing: fragile with partner-chosen delimiters and line breaks; the
   single-pass loop is shorter and reads the delimiters from the ISA.
+
+## Finalized in M5
+
+The library stayed hand-written in the sense this ADR means: no X12 package is referenced by any
+project (`src/Edi/DealerQuoteToOrder.Edi.csproj` has no package reference). It is the code under
+`src/Edi/X12` (`SegmentReader`, `Delimiters`, `X12Writer`, `InterchangeBuilder`), `Envelope`,
+`Documents`, `Acknowledgments`, `Mapping`, `Pipeline` and `Labels`, and the Api uses it from
+`src/Api/Edi/EdiInboundProcessor.cs`. The three zones planned for Brandon to write
+(`SegmentReader.Split`, `Sscc18.CheckDigit` and `reports/edi_price_variance.sql`) were waived by
+him on 2026-12-11 (`docs/DECISIONS.md`, "Hand-written rule waived for M3"); the assistant wrote the
+three bodies against the failing tests committed first. The check digit is pinned to published
+examples (`docs/PLATFORM_NOTES.md`). The same library runs in the browser through `Domain.Wasm`
+for the preview's EDI playground.
