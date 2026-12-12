@@ -2,9 +2,12 @@
 
 For Brandon, presenting in an interview. Two tracks over the same stack: a three-minute track of
 five beats and an eight-minute track that adds the depth. Every click below was walked in a real
-browser on the final UI, and `tests/e2e/specs/demo-track.spec.ts` runs the three-minute track click
-for click (`E2E_BROWSER_CHANNEL=chrome npm --prefix tests/e2e test -- specs/demo-track.spec.ts`), so
-the wording here is the wording on screen. Everything is synthetic: the company is the fictional
+browser on the final UI. `tests/e2e/specs/demo-track.spec.ts` (`E2E_BROWSER_CHANNEL=chrome npm
+--prefix tests/e2e test -- specs/demo-track.spec.ts`) exercises the same five beats on the same
+stack and asserts their key outcomes: the option prices and the $939.00 total, the order and its
+ERP confirmation, queued then delivered once, the pre-fix duplicate, the EDI price variances, the
+agent-prepared cart and its audit rows. It navigates by URL and starts the replay through the
+Api, so it guards the outcomes and the labels it names, not every click. Everything is synthetic: the company is the fictional
 Northwoods Demo Supply, and the badge "Demo: fictional company and data" is on every page.
 
 What the demo proves, by duty:
@@ -71,8 +74,8 @@ rules run in the Api and, compiled to WebAssembly, in the browser preview. Every
 is explained, and the contract adjustment is this customer's price list, so the number is the one
 that will be quoted to the ERP. That is the CPQ accuracy duty, and the rule tests are the evidence.
 
-If it goes wrong. The price section says "Price unavailable" or hangs: the ERP mock is down or has
-chaos left on; run `./demo-reset.sh` and reload. A violation message appears (you chose Fire rating
+If it goes wrong. The Price section is missing, or a red problem message shows above the results:
+the ERP mock is down or has chaos left on; run `./demo-reset.sh` and reload. A violation message appears (you chose Fire rating
 before Spring hinges): choose Spring, and the message clears. Out of time: skip the glass and hinge
 clicks and go to **Add to cart**.
 
@@ -135,12 +138,12 @@ Always finish by unticking **Pre-fix mode** or resetting; the mode survives unti
 
 | Where | Click | What appears |
 |---|---|---|
-| Ops | **EDI documents, inbox drop and price variance report** (link at the top of the ops console), or **EDI** in the navigation signed in as ops | "EDI documents", the filters, "Drop a fixture" |
+| Ops | **EDI documents, inbox drop and price variance report** (the link at the top of the ops console; the **EDI** entry in the navigation is the playground, not this page) | "EDI documents", the filters, "Drop a fixture" |
 | Ops | Drop a fixture: **Fixture** `price-variance`, **Drop fixture** | "Dropped ...-price-variance.edi into the BIGBOX inbox." Within a second or two the table gains an inbound 850 (PO 4500012348) with status **Ordered**, an outbound 997 and an outbound 855, and an order number |
 | Ops | **Open 850 document** on the inbound 850 row (the link in the Type column, `850`) | raw X12 on the left, the parsed segments, "Envelope validation accepted", and under Mapping the three lines: two **price-changed (IP)** at the contract price (+$56.40 and +$80.00) and one **accepted (IA)** within tolerance |
 | Ops | follow **outbound 997** and **outbound 855** under Related documents (optional) | the acknowledgments, "997 A" and "855 AC, 3 lines" |
 | Ops | **Order W-000004** (the link near the top of the document page) | the order page: Source "EDI 850 from BIGBOX", lines at contract prices ($14.70, $19.47, $408.00), Total $3,098.10 |
-| Ops | back to the EDI documents page, scroll to **Price variance report** | three rows for PO 4500012348 with "Total impact for BIGBOX: +$146.30" |
+| Ops | **Back to the EDI documents** (the link at the bottom of the document page), scroll to **Price variance report** | three rows for PO 4500012348 with "Total impact for BIGBOX: +$146.30" |
 
 The order number is `W-000004` when you run the beats in order on a fresh reset; after a reset in
 the middle it is `W-000001`. Read the number from the row.
@@ -167,7 +170,7 @@ about five seconds). Then, in the terminal, run `./agent-replay.sh` and switch t
 
 | Where | Click | What appears |
 |---|---|---|
-| Terminal | `./agent-replay.sh` | "Replaying 'reorder-swap-double' for HOMETOWN (7 tool calls, channel replay).", then `step 1 of 7` ... `step 7 of 7`, then "Replay of reorder-swap-double finished." |
+| Terminal | `./agent-replay.sh` | "Replaying 'reorder-swap-double' for HOMETOWN (7 tool calls, channel replay).", then `step 0 of 7` up to `step 7 of 7` (the script polls, so a middle step can be skipped), then "Replay of reorder-swap-double finished. Open the storefront cart as the customer, or the Agent section of the ops page, to see the result." |
 | Storefront | the **Cart** page, while it runs | the badge "Replay" with "Reorder the last order, swap white trim for graphite, double the sealant: step N of 7" |
 | Storefront | the **Cart** page, when it finishes | the banner "Agent-prepared cart: review before submitting." over Trim Board 1x4 Graphite (10 at $15.21), Exterior Sealant Clear (12 at $8.82) and Door Casing 2in Pine (4 at $7.54) |
 | Ops | reload **Ops**, the **Agent** section, the **Audit log** table | seven rows on channel `replay`, all `ok`: get_session_context, list_recent_orders, get_order_status, search_products, get_price_and_availability, set_cart_lines, get_cart |
@@ -206,7 +209,7 @@ for the additions, with budgets; drop from the end.
 |---|---|---|
 | Storefront | **Configure a door**; **Material**: Fiberglass; **Fire rating**: 20 minute | an alert listing "A 20-minute fire rating requires a steel slab." and "A 20-minute fire rating requires spring hinges."; the Material group is outlined; **Add to cart** is disabled with "Fix the problems listed above first." |
 | Storefront | **Material**: Steel; **Hinges**: Spring | both messages clear; the "20-minute fire rating" row ($150.00) is in the breakdown; **Add to cart** is enabled again |
-| Storefront | **Sidelites**: Left; **Sidelite width**: 12 in (optional) | Unit width grows from 38 in to 51.25 in and Rough opening width to 51.75 in |
+| Storefront | **Fire rating**: None; then **Sidelites**: Left; **Sidelite width**: 12 in (optional) | Unit width grows from 38 in to 51.25 in and Rough opening width to 51.75 in. With the fire rating still on, the sidelite is refused instead: "Fire-rated units ship as a single door. Remove the sidelites." |
 
 Talk track. The rules say why, in plain language, and block the cart instead of letting a wrong
 configuration reach the ERP. The rule table is `docs/CONFIGURATOR_RULES.md`; each rule has a test.
@@ -247,9 +250,9 @@ Run after beat 4 (the EDI order is in the ERP section), or drop `clean` first.
 
 | Where | Click | What appears |
 |---|---|---|
-| Ops | **Ops**, the **ERP** section: **Ship order CO...** on the EDI order's row | status line "Shipped by DMFL, BOL BOL000001, 2 packs. Invoice IN000001 $759.36. Order W-... is Invoiced. 856 and 810 written." (the amounts belong to the `clean` fixture) |
-| Ops | open the order, scroll to **Shipment** and **Invoice** | carrier Demo Freight Lines (DMFL), bill of lading, two 18-digit SSCC-18 pack labels, invoice number and amount |
-| Ops | **EDI** documents page, filtered by the order | outbound **856** and **810** rows, both **Sent** |
+| Ops | **Ops**, the **ERP** section: **Ship order CO...** on the EDI order's row | status line "Shipped by DMFL, BOL BOL000005, 3 packs. Invoice IN000001 $3,098.10. Order W-000004 is Invoiced. 856 and 810 written." after beats 1 to 4 on one reset (the bill of lading follows the ERP order number and the pack count the line count; `clean` dropped straight after a reset gives BOL000001, 2 packs and $759.36) |
+| Ops | open the order, scroll to **Shipment** and **Invoice** | carrier Demo Freight Lines (DMFL), bill of lading, one 18-digit SSCC-18 label per pack, invoice number and amount |
+| Ops | on the order page, the **EDI documents** link in the Source row (the EDI documents page filtered by this order) | outbound **856** and **810** rows, both **Sent** |
 
 Talk track. Shipping in the ERP mock triggers the outbound ship notice with GS1 SSCC-18 labels and
 the invoice; the library writes both from the order's own data. If it goes wrong. No **Ship order**
@@ -294,8 +297,11 @@ and the recording instead.
 
 Sessions survive a reset (they are cookies), so you stay signed in. If a service is stuck, press
 Ctrl+C in the `./dev.sh` terminal (it stops all three) and start it again; cold start measured 13.5
-s to the three URLs with the build outputs warm. If the ERP mock is down by chaos, the Api cannot
-clear the setting through itself (a down mock also refuses its token endpoint): restart `./dev.sh`.
+s to the three URLs with the build outputs warm. If the ERP mock is down by chaos, untick **ERP
+down** and **Apply**: the chaos route is exempt from the fault and the Api reuses its cached token.
+A reset while the ERP calls fail still succeeds locally but skips the mock's reset, so the mock's
+chaos stays; clear it from the Chaos controls. Restart `./dev.sh` only if Apply itself fails (the
+cached token has expired, and a down mock refuses its token endpoint too).
 
 The runbook entries (`docs/RUNBOOK.md`) by name: "ERP slow", "ERP down", "Order stuck", "Dead-letter
 growth", "Price mismatch", "EDI file not processed", "EDI document Rejected, Duplicate, Held or

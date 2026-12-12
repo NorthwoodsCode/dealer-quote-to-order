@@ -148,8 +148,9 @@ over seed JSON and `localStorage`, and a hand-written service worker. ADR-0005,
    job name and notes. `OrderEndpoints.SubmitAsync` builds the chain and runs it.
 5. `ValidateCart` checks the cart, `RepriceFromErp` prices every line again (a stale price marks
    the order for confirmation at dispatch, no price fails the submit with 503), `ApplyPoRules`
-   checks the PO number, job name and notes (Lakeside must give a job name through the 650
-   extension), `PersistOrder` writes the order in a transaction and `EnqueueOutbox` writes the
+   checks the PO number, job name and notes (a Web-source order for Lakeside must give a job name
+   through the 650 extension; Agent and EDI orders pass through it unchecked), `PersistOrder`
+   writes the order in a transaction and `EnqueueOutbox` writes the
    outbox row in the same one and wakes the dispatcher.
 6. The route answers `202 Accepted` with status `Queued`. The order page polls.
 7. `OutboxDispatcherService` takes the oldest due row. `OutboxDispatcher` asks the ERP for a batch
@@ -253,7 +254,8 @@ SQLite in WAL mode, `DATABASE_PATH` (`dev.sh` uses `.run/northwoods.db`), create
 | `Carts`, `CartLines` | One current cart per buyer, with the agent-prepared mark |
 | `Orders`, `OrderLines`, `OrderEvents` | Orders from every source and their timeline |
 | `Outbox` | Delivery queue and per-step progress; the source of truth for dispatch |
-| `PriceCache`, `InventoryCache` | Last ERP answers, keyed by customer, ship-to, warehouse, product, unit, quantity |
+| `PriceCache` | Last ERP price answers, keyed by customer, ship-to, warehouse, product, unit, currency and quantity (a unique index) |
+| `InventoryCache` | Last ERP availability answers, keyed by product |
 | `IntegrationLog` | One row per ERP attempt |
 | `EdiDocuments`, `EdiLineVariances` | Inbound and outbound X12 documents and price variances |
 | `EdiControlNumbers`, `EdiSsccSerials` | Per-partner ISA, GS, ST and SSCC serial sequences |

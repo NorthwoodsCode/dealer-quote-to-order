@@ -54,7 +54,8 @@ Confirmed as built. Handlers are registered as transient services
 `HandlerChainBuilder.Build(handlers)` runs in `OrderEndpoints.SubmitAsync` for web and agent
 orders and in `EdiInboundProcessor` for EDI orders, so all three sources run the same five
 handlers plus the Lakeside extension (`src/Api/Extensions/RequireJobNameForLakeside.cs`, order
-650). Handlers in `src/Api/Handlers` are `ValidateCart` (500), `RepriceFromErp` (600),
+650; it runs for all three sources but rejects only Web-source orders). Handlers in
+`src/Api/Handlers` are `ValidateCart` (500), `RepriceFromErp` (600),
 `ApplyPoRules` (700), `PersistOrder` (800) and `EnqueueOutbox` (900); `src/Domain/Handlers` still
 has no dependency-injection reference. The set of handlers did not change in M2 to M4
 (`RepriceFromErp`

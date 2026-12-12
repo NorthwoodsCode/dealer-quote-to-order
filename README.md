@@ -22,8 +22,8 @@ that break the ERP on purpose, and a one-click reset. A browser-only preview of 
 the same C# rules as WebAssembly on a phone, with everything it cannot do labelled **Simulated**.
 
 Status: every milestone (0, 1, 1P, 2, 3, 4 and 5) is complete and the gate commit is tagged
-`v1.0-demo`. The
-preview is published at <https://northwoodscode.github.io/dealer-quote-to-order/>. Start with
+`v1.0-demo`. The preview is published at
+<https://northwoodscode.github.io/dealer-quote-to-order/>. Start with
 [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the three-minute and eight-minute tours,
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, and
 [docs/walkthrough/](docs/walkthrough/) for one walkthrough per milestone with its gate evidence.
