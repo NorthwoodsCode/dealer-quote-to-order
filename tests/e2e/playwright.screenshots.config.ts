@@ -13,6 +13,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // One test walks the whole storefront and ops flow and waits for the EDI processor, so it needs
+  // more than the default 30 s.
+  timeout: 180_000,
   reporter: [['list']],
   use: {
     baseURL: webUrl,

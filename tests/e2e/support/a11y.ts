@@ -206,8 +206,8 @@ export interface FocusTarget {
 
 /**
  * Presses Tab `presses` times from the top of the page. Every focused element must be visible and
- * show a focus indicator (a non-zero outline or a box-shadow), and the sequence must reach the
- * main navigation and the primary action.
+ * show a focus indicator that the unfocused element does not have (an outline that appears, or a
+ * box-shadow that changes), and the sequence must reach the main navigation and the primary action.
  */
 export async function checkFocus(page: Page, target: FocusTarget, presses = 40): Promise<string[]> {
   const violations: string[] = []
@@ -230,13 +230,27 @@ export async function checkFocus(page: Page, target: FocusTarget, presses = 40):
     const state = await page.evaluate(() => {
       const el = document.activeElement
       if (!el || el === document.body || el === document.documentElement) return null
-      const style = getComputedStyle(el)
-      const outline = style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0
-      const shadow = style.boxShadow !== 'none'
+      const read = () => {
+        const style = getComputedStyle(el)
+        return {
+          outline: style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0,
+          shadow: style.boxShadow,
+        }
+      }
+      // Compare the focused styles with the unfocused ones, so a static box-shadow or a permanent
+      // outline does not pass as a focus ring. The element is focused again afterwards.
+      const focused = read()
+      ;(el as HTMLElement).blur()
+      const blurred = read()
+      ;(el as HTMLElement).focus()
+      const indicator =
+        (focused.outline && !blurred.outline) ||
+        (focused.shadow !== 'none' && focused.shadow !== blurred.shadow)
       return {
         label: `${el.tagName.toLowerCase()} "${((el as HTMLElement).innerText ?? '').trim().slice(0, 30)}"`,
         visible: el.checkVisibility({ visibilityProperty: true }),
-        indicator: outline || shadow,
+        indicator,
+        refocused: document.activeElement === el,
         inNav: Boolean(el.closest('nav[aria-label="Main"]')),
       }
     })
@@ -244,6 +258,8 @@ export async function checkFocus(page: Page, target: FocusTarget, presses = 40):
     if (!state.visible)
       violations.push(`Tab ${press}: focused element is not visible: ${state.label}`)
     if (!state.indicator) violations.push(`Tab ${press}: no focus indicator on ${state.label}`)
+    if (!state.refocused)
+      violations.push(`Tab ${press}: the element lost focus when it was re-focused: ${state.label}`)
     if (state.inNav) reachedNav = true
     if (
       !reachedPrimary &&

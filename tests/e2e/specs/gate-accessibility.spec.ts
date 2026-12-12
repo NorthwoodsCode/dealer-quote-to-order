@@ -210,7 +210,7 @@ test('a buyer completes products to order using only the keyboard', async ({ pag
   await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible()
 
   // The product link of the six-panel door opens its product page.
-  await page.getByRole('searchbox', { name: 'Search products' }).focus()
+  await pressTabUntil(page, page.getByRole('searchbox', { name: 'Search products' }))
   await page.keyboard.type('Steel Entry Door 36 x 80 Six-Panel')
   const productLink = page.locator(`a[href="/products/${sixPanelDoor}"]`)
   await expect(productLink).toBeVisible()
@@ -222,6 +222,7 @@ test('a buyer completes products to order using only the keyboard', async ({ pag
   await pressTabUntil(page, page.getByLabel('Quantity'))
   await page.keyboard.press('Control+A')
   await page.keyboard.type('2')
+  await expect(page.getByLabel('Quantity')).toHaveValue('2')
   await pressTabUntil(page, page.getByRole('button', { name: 'Add to cart' }))
   await page.keyboard.press('Space')
   await expect(page.getByText('Added to your cart.')).toBeVisible()
@@ -230,13 +231,20 @@ test('a buyer completes products to order using only the keyboard', async ({ pag
   await pressTabUntil(page, page.getByRole('link', { name: 'Go to cart' }))
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/cart$/)
+  await expect(page.getByLabel(/^Quantity for /)).toHaveValue('2')
   await pressTabUntil(page, page.getByLabel('PO number'))
   await page.keyboard.type('PO-KEYBOARD')
+  await expect(page.getByLabel('PO number')).toHaveValue('PO-KEYBOARD')
   await pressTabUntil(page, page.getByRole('button', { name: 'Place order' }))
   await page.keyboard.press('Enter')
 
+  // The order carries what was typed: the PO number and the quantity of two.
   await expect(page).toHaveURL(/\/orders\/W-\d+$/)
   await expect(page.getByRole('heading', { name: /^Order W-/ })).toBeVisible()
+  await expect(page.getByText('PO-KEYBOARD')).toBeVisible()
+  await expect(
+    page.getByRole('row', { name: /Six-Panel/ }).getByRole('cell', { name: '2', exact: true }),
+  ).toBeVisible()
 })
 
 /** Presses Tab until the locator holds the focus; fails after 120 presses. */

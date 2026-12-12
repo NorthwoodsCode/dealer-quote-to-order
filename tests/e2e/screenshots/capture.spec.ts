@@ -140,6 +140,8 @@ test('captures the agent-prepared cart and the audit log after a replay', async 
   const audit = ops.getByRole('table', { name: 'Agent audit' })
   await expect(audit.getByRole('cell', { name: 'replay' }).first()).toBeVisible()
   await expect(audit.getByRole('row')).toHaveCount(8)
+  // The tokens table renders after its query answers; wait for it so the guard below measures it.
+  await expect(ops.getByRole('button', { name: /^Copy token for / }).first()).toBeVisible()
   // A viewport tall enough for the whole page keeps every box in page coordinates; the clip then
   // starts at the Audit log heading, below the Dealer tokens table, so no token is in the picture.
   await ops.setViewportSize({ width: viewport.width, height: 4000 })
