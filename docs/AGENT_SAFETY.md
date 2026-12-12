@@ -64,8 +64,9 @@ An agent acting for one dealer asks for another dealer's order, cart or prices.
 - Every tool needs a customer scope taken from the authenticated principal, never from an
   argument. The ops user and the admin token have none and are denied
   (`AgentToolService.GateAndRunAsync`).
-- A dealer token acts as that customer's first buyer, so every query is filtered by that customer
-  and the ops routes refuse the token (`DealerTokens`, `DemoAuthenticationHandler`).
+- A dealer token acts as that customer's first buyer, so every query is filtered by that customer,
+  and every route outside `/api/v1/agent` refuses the token (`DealerTokens`,
+  `DemoAuthenticationHandler`, `DealerTokenScopeMiddleware`).
 - Another customer's order answers 403, not 404, and is audited as `denied`, so the attempt is
   visible rather than silent (`AgentToolService.GetOrderStatusAsync`).
 - Prices are the caller's own contract prices: pricing is called with the scope's customer id.
@@ -109,17 +110,25 @@ Nobody can tell afterwards what an agent did.
 
 - A dealer token is the HMAC-SHA256 of the customer id keyed with the startup admin token. It is
   derived, never stored, changes with the admin token and is compared in constant time against
-  every customer. It grants the buyer role of one customer and nothing else (`DealerTokens`).
-- The tokens are listed to the ops user and printed in the startup banner. This is a demo laptop
-  convenience, not an authentication design.
+  every customer. It acts as one customer's buyer on the agent tool routes under `/api/v1/agent`
+  and nowhere else: the storefront cart, `POST /api/v1/orders` and the ops routes answer 403 to it
+  (`DealerTokens`, `DealerTokenScopeMiddleware`), so a token in a model's hands cannot place an
+  order even outside the tool surface.
+- The tokens are listed to the ops user (`GET /api/v1/ops/agent/tokens`) and `dev.sh` prints them
+  to the terminal once the stack is up. The Api never writes them to its own output, which `dev.sh`
+  keeps in a log file. This is a demo laptop convenience, not an authentication design.
+- Tests: `DealerTokenTests.A_dealer_token_is_refused_outside_the_agent_routes`,
+  `DealerTokenTests.A_dealer_token_acts_as_that_customers_buyer_on_the_agent_routes`,
+  `DealerTokenTests.Ops_routes_refuse_a_dealer_token`.
 
 ## Evidence
 
 - Replay suite: the ten recorded tasks in `evals/tasks` run in process through the same tool
   layer (`EvalReplayTests`, 10 of 10) and from the command line
   (`dotnet run --project src/Api -- evals replay`).
-- Gate 1, the Hometown reorder: task `reorder-swap-double`, and over MCP
-  `McpServerTests` (MCP lane).
+- Gate 1, the Hometown reorder: task `reorder-swap-double` in `EvalReplayTests` and
+  `AgentReplayTests`, and over MCP in
+  `McpServerTests.Task_one_over_MCP_prepares_the_cart_submits_nothing_and_leaves_one_ok_mcp_audit_row_per_call`.
 
 ## Open items
 

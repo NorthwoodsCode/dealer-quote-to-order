@@ -50,3 +50,24 @@ Ops routes need the ops user's session or the admin bearer token; the ops consol
 - Look: `GET /api/v1/ops/edi/documents/{id}`: `Rejected` carries the envelope errors (wrong SE count, control numbers, missing segment, sender not the profile's) and a 997 `R`, or an 855 `RJ` when the lines could not be mapped (unknown items, a purpose other than `00`); `Duplicate` means an order or a held document already exists for that partner and PO, answered with an 855 `RJ`; `Held` means a price beyond the profile's tolerance under the `hold` action, with variance rows and no 855; `Failed` carries the chain's errors (ERP down, unknown ship-to, PO number over 20 characters) and a 997 only.
 - Do: `Rejected` is the partner's to fix and resend. `Duplicate` needs nothing. `Held` has no release action yet (`docs/KNOWN_GAPS.md`). `Failed` because the ERP was down: bring the ERP back and drop the file again; a `Failed` document does not count as a duplicate.
 - Verify: the new document is `Ordered` with its 855 and a web order number.
+
+## Agent tools refused
+
+- Symptom: every agent tool answers 503 with the problem type `agent-tools-disabled`; the Replay buttons fail; a page with the WebMCP origin trial drops its tools.
+- Look: `GET /api/v1/ops/agent/settings` (`toolsEnabled`), `GET /api/v1/ops/agent/audit?outcome=disabled`.
+- Do: `PUT /api/v1/ops/agent/settings {"toolsEnabled":true}`, or the switch in the Agent section of the ops console. A 429 `agent-rate-limited` instead means one caller passed `Agent:RateLimitPerMinute` (60) within a minute: wait the seconds the detail names, or reset. A 403 from a dealer token on a route outside `/api/v1/agent` is by design.
+- Verify: `GET /api/v1/agent/status` says `toolsEnabled: true` and the next call is audited `ok`.
+
+## Replay stuck or refused
+
+- Symptom: `POST /api/v1/ops/agent/replay` answers 409; the "Replay" badge stays on the cart page.
+- Look: `GET /api/v1/agent/status` (`replay.active`, `step`, `total`); the audit log filtered on channel `replay`.
+- Do: wait for the run (steps times `Agent:ReplayStepDelayMs`, 600 ms by default), or `POST /api/v1/ops/reset`, which cancels it. A replay adds to the cart, so reset before replaying the same task again.
+- Verify: `replay.active` is false; the cart shows the task's expected lines under the agent-prepared banner.
+
+## Dealer token answers 401
+
+- Symptom: an MCP client gets 401 on every call.
+- Look: `GET /api/v1/ops/agent/tokens` with the admin token and compare. The tokens change with the admin token, so a `./dev.sh` run after `.run/secrets.env` was regenerated means new tokens. The customer must have a buyer user: BigBox has none, so its token authenticates nobody.
+- Do: put the current Hometown or Lakeside token in the client's configuration (`dev.sh` prints one ready to paste).
+- Verify: `GET /api/v1/agent/context` with the token answers 200 with the customer.

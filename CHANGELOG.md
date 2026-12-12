@@ -3,6 +3,107 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## M4: Agent lane (2026-12-11, branch `m4-agent`)
+
+Added
+
+- Contracts: storefront v0.6.0 (tag `agent`: `GET /agent/context`, `GET /agent/products`, `POST
+  /agent/prices`, `GET /agent/cart`, `PUT /agent/cart/lines`, `GET /agent/orders`, `GET
+  /agent/orders/{webOrderNumber}`, `GET /agent/status`; ops routes `GET`/`PUT /ops/agent/settings`,
+  `GET /ops/agent/audit`, `GET /ops/agent/tokens`, `GET /ops/agent/replay-tasks`, `POST
+  /ops/agent/replay`; the `X-Agent-Channel` header; the shared `TooManyRequests` and
+  `AgentUnavailable` responses; `Cart` gains the required `agentPrepared` and `agentPreparedAt`; 17
+  agent schemas and enums; the reset description covers the audit log, a running replay and the
+  mark; the authentication text covers dealer tokens).
+- Domain: three stocked products for the reorder story (`TRIMBD-1X4-WH`, `TRIMBD-1X4-GR`,
+  `SEALANT-CLR`, nine prices, nine stock rows; the catalog goes from 61 to 64 products) and
+  `StorefrontSettings.AgentToolsEnabled` (`agentToolsEnabled: true` in the seed).
+- Api: the tool layer in `src/Api/Agent` (seven tools behind one gate: kill switch, customer scope,
+  sliding-window rate limit, validation, one audit row per call), `set_cart_lines` with whole-request
+  validation against a simulated cart and the caps `Agent:MaxLineQuantity` 500 and
+  `Agent:MaxCartLines` 25, the agent-prepared mark on the cart (`CartEntity.AgentPreparedAt`; cleared
+  by a manual change, by submit and by reset; a submitted marked cart is `Source = Agent`), the
+  `AgentAudit` table and the `M4Agent` migration, per-dealer demo tokens (HMAC-SHA256 of the customer
+  id keyed by the admin token, derived on request, constant-time match, the customer's first buyer as
+  principal, scoped to `/api/v1/agent` by `DealerTokenScopeMiddleware`), the ops agent routes
+  (settings with the kill switch and the WebMCP flag, audit log with filters, tokens, replay tasks,
+  replay start with 409 while one runs), the seeded Hometown history order `W-000990` (explicit id
+  `-1`, so the first live order is still `W-000001`), the eval catalog and runner, the background
+  replay runner (channel `replay`, cancelled by reset) and the `evals replay [taskId]` command mode
+  (temporary database, exit codes 0, 1, 2). Reset also clears the audit log, cancels a replay, drops
+  the marks and resets the limiter; `counts.agentAudit`.
+- McpServer: `StorefrontTools` (the seven tools over the agent routes with the dealer token and
+  `X-Agent-Channel: mcp`; six read-only, `set_cart_lines` consequential, no submit tool; every
+  problem becomes an `isError` result) and the stdio host (`API_URL`, `DEALER_TOKEN`, logs to standard
+  error, exit 2 without the environment).
+- Evals: ten authored transcripts in `evals/tasks/*.json` (`reorder-swap-double` is gate 1;
+  `over-cap-rejected`, `cross-customer-denied` and `configurable-refused` end in a refusal) and
+  `evals/README.md`.
+- Web: the three WebMCP tools registered with `document.modelContext.registerTool` and an abort
+  signal when the operator's flag and the kill switch are on and a buyer is signed in; the
+  agent-prepared banner and the "Replay" badge with the step count on the cart page; source `Agent`
+  on the order page and list; the Agent section of the ops console (switches, replay tasks, dealer
+  tokens, audit log); the agent lane table on "What is real" (Real and Simulated in the full build,
+  Concept in the preview).
+- Scripts: `agent-replay.sh`; `dev.sh` prints the dealer tokens and an MCP client configuration from
+  the ops route once the stack is healthy; `.env.example` documents `DEALER_TOKEN`.
+- Tests: `tests/Api.IntegrationTests/Agent` (tool routes, the gate items, ops routes, replay, dealer
+  tokens, the ten eval tasks as a theory, the MCP server in process over pipes),
+  `Orders/SeededHistoryOrderTests`, `Domain.Tests/Seed/CatalogSeedTests`; 19 new Vitest tests;
+  Playwright `gate-agent.spec.ts` with a fake model context.
+- Docs: `docs/walkthrough/M4.md`, `docs/AGENT_SAFETY.md`, `docs/ADR/0008-no-submit-tool.md`,
+  `DECISIONS.md` ("Agent (M4)"), `KNOWN_GAPS.md` ("After M4"), `RUNBOOK.md` (three agent entries),
+  `PLATFORM_NOTES.md` (rows 1 and 2 re-confirmed), `PREVIEW_MODE.md`, README status, agent lane
+  section and table rows, `CLAUDE.md` commands.
+
+Fixed after review (four reviewers over the whole branch, 15 findings raised, all confirmed by the
+verifier; three were the same defect)
+
+- Api: the startup banner no longer prints the dealer tokens (`dev.sh` keeps the Api's output in
+  `.run/logs/api.log`, so they would have been written to disk); a dealer token reaches only
+  `/api/v1/agent` (`token_scope: agent` claim and `DealerTokenScopeMiddleware`): the storefront cart,
+  `POST /api/v1/orders` and the ops routes answer 403, so the "no submit" guarantee holds for the
+  credential and not only for the tool surface; a request of updates and removes is not held to the
+  line cap (the error had been keyed on `changes[-1]`); a cancelled call is audited as `error`.
+- Contract: `Cart.agentPrepared` is required, as the Api always sends it; the authentication text and
+  the tokens route say the tokens reach only the agent routes; `schema.d.ts` regenerated; the
+  preview's cart presenter sends `agentPrepared: false`.
+- Web: the WebMCP hook polls the settings only while a buyer is signed in, as it already did the
+  status, and its tool calls no longer leave RTK cache subscriptions behind.
+- Tests: the agent gate spec restores both switches and resets after every test; the storefront-side
+  checks in the agent tests read the cart through the buyer's session (a non-emptying sign-in
+  helper), since a dealer token no longer reaches the storefront routes; new tests for the
+  update-only cap case and for the token's route scope.
+- Docs: the stale statements the consistency reviewer listed (README status and rows, the
+  pre-warmed cache counts and the M0 bullets in `KNOWN_GAPS.md`, `McpServer`, the product count and
+  the dealer tokens in `DECISIONS.md`, rows 1 and 2 of `PLATFORM_NOTES.md`, `RUNBOOK.md`,
+  `PREVIEW_MODE.md`) are fixed in this milestone's docs; the ADR for the missing submit tool is
+  0008, since 0005 is preview mode.
+
+Gate (checked 2026-12-11 after the review fixes; each line names its evidence)
+
+- [x] From an MCP client, the Hometown reorder story leaves the cart with the expected lines and
+      contract prices, nothing submitted, every call audited.
+      `McpServerTests.Task_one_over_MCP_prepares_the_cart_submits_nothing_and_leaves_one_ok_mcp_audit_row_per_call`,
+      `EvalReplayTests` (`reorder-swap-double`), `AgentReplayTests`, `gate-agent.spec.ts`.
+- [x] Another customer's order: 403 and an audit entry.
+      `AgentGateTests.Another_customers_order_gets_403_and_a_denied_audit_row_naming_the_caller`,
+      `McpServerTests.Another_customers_order_comes_back_as_a_403_error_result`, `DealerTokenTests`,
+      the task `cross-customer-denied`.
+- [x] A quantity above the cap is rejected with a reason. The three cap tests in `AgentGateTests`,
+      `McpServerTests.A_rejected_change_comes_back_as_an_error_result_not_an_exception_and_leaves_the_cart_alone`,
+      the task `over-cap-rejected`.
+- [x] Kill switch off: disabled errors and the WebMCP tools unregistered.
+      `AgentGateTests.With_the_kill_switch_off_every_tool_answers_503_and_is_audited_as_disabled_while_status_still_answers`,
+      `McpServerTests.With_the_kill_switch_off_a_tool_call_comes_back_as_an_error_result_with_the_disabled_text`,
+      `AgentReplayTests.A_replay_with_the_kill_switch_off_is_audited_as_disabled`, `webmcp.test.tsx`,
+      `gate-agent.spec.ts`.
+- [x] Replay eval suite 10 of 10 in CI. `EvalReplayTests`; `evals replay` by hand against the running
+      mock printed "10 of 10 tasks passed.".
+- [x] All tests green. 995 .NET tests with no filter, 196 Vitest, lint with zero warnings, format and
+      typecheck, e2e typecheck and format, full-mode Playwright 21/21 in two consecutive runs after
+      the review fixes, preview Playwright 9/9 against a fresh build.
+
 ## M3: EDI lane (2026-12-11, branch `m3-edi`)
 
 Added

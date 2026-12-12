@@ -4,7 +4,7 @@
 
 A small, runnable proof of concept of one slice of a B2B building-materials dealer platform: **configure → quote → order → ERP**, plus an EDI lane and an AI-agent lane that share the same order pipeline. Runs offline on one laptop with one command.
 
-Status: Milestones 0, 1, 1P, 2 and 3 complete (`docs/walkthrough/`); the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order. The Api queues the order and a background dispatcher delivers it to the ERP mock in recorded steps, so a retry after a lost response never creates a second ERP order; every ERP read has a time budget, a circuit breaker and a short cache whose fallback is labelled on the page; the ops console at `/ops` shows the integration log by trace id, the outbox with retry, the ERP's orders and the chaos controls that inject latency, errors, an outage or a lost Confirm into the mock. The EDI lane reads a trading partner's X12 850 from a watched inbox folder, answers with a 997 and an 855, places the order through the same chain, and writes an 856 with SSCC-18 labels and an 810 when the ERP mock ships and invoices; the ops console lists every EDI document raw and parsed next to a price-variance report, and an EDI playground runs the same parser in both run modes. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
+Status: Milestones 0, 1, 1P, 2, 3 and 4 complete (`docs/walkthrough/`); the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order. The Api queues the order and a background dispatcher delivers it to the ERP mock in recorded steps, so a retry after a lost response never creates a second ERP order; every ERP read has a time budget, a circuit breaker and a short cache whose fallback is labelled on the page; the ops console at `/ops` shows the integration log by trace id, the outbox with retry, the ERP's orders and the chaos controls that inject latency, errors, an outage or a lost Confirm into the mock. The EDI lane reads a trading partner's X12 850 from a watched inbox folder, answers with a 997 and an 855, places the order through the same chain, and writes an 856 with SSCC-18 labels and an 810 when the ERP mock ships and invoices; the ops console lists every EDI document raw and parsed next to a price-variance report, and an EDI playground runs the same parser in both run modes. The agent lane gives a language-model agent seven tools over MCP and WebMCP (read the catalog, prices, stock, the cart and the orders; change the cart's lines; never submit), scoped to one dealer, capped, switchable off from the ops console and written to an audit log; a person submits the agent-prepared cart, and ten authored transcripts replay the story offline under a "Replay" badge. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
 
 ## Quick start (Linux)
 
@@ -16,6 +16,8 @@ Prerequisites, installed by you, never by the scripts: .NET 10 SDK (Microsoft bu
 ./test.sh         # every test suite and linter
 ./test.sh --e2e   # the same, plus the Playwright suite in tests/e2e (starts the stack through dev.sh)
 ./demo-reset.sh   # returns the demo data to its seed
+./agent-replay.sh [task]   # replays a recorded agent task against the running Api (reset first)
+dotnet run --project src/Api -- evals replay   # runs the ten agent eval tasks against a temp database and the running ERP mock
 npm --prefix tests/e2e test   # Playwright only; E2E_BROWSER_CHANNEL=chrome uses the installed Chrome
 scripts/build-preview.sh          # publish Domain.Wasm and build the browser-only preview into web/dist
 npm --prefix web run preview:serve # serve the preview at http://localhost:4173/dealer-quote-to-order/
@@ -66,13 +68,33 @@ parser in the full version and in the preview.
 dotnet run --project src/Api -- edi certify BIGBOX   # with ./dev.sh running: seven scenarios, PASS or FAIL each
 ```
 
+## Agent lane
+
+The seven agent tools live under `/api/v1/agent` and are reached three ways: `src/McpServer` is a
+stdio MCP server any MCP client can run with `API_URL` and a `DEALER_TOKEN` (`./dev.sh` prints the
+tokens and a ready client configuration); the storefront page registers three WebMCP tools in a
+browser with the origin trial while the operator's flag and the kill switch are on; and the ops
+console's Agent section replays ten authored transcripts (`evals/tasks/`) against the live data
+under a "Replay" badge. There is no submit tool: an agent prepares a cart, the cart page says
+"Agent-prepared cart: review before submitting.", and a person submits it, so the order says
+`source: agent`. Every call is scoped to one dealer, validated, capped (quantity per line, lines per
+cart, calls per minute), refused as 503 while the kill switch is off, and written to the audit log
+the ops console shows. A dealer token reaches only the agent routes. No model runs in the repository
+and no API key lives here; the threat model is `docs/AGENT_SAFETY.md` and the decision is ADR-0008.
+
+```bash
+./agent-replay.sh                                   # with ./dev.sh running: the reorder story, step by step
+dotnet run --project src/Api -- evals replay        # ten tasks, PASS or FAIL each, exit 0, 1 or 2
+API_URL=http://localhost:5080 DEALER_TOKEN=<from dev.sh> dotnet run --project src/McpServer   # the stdio server
+```
+
 ## Real, simulated, concept
 
 | Class | Meaning | In this repo |
 |---|---|---|
-| Real | Code in this repository does the work | Seed model and validation, demo sign-in with cookie sessions and anti-forgery, transactional reset, problem details with trace ids, the storefront shell (M0); catalog, configurator rules, pricing, cart, order handler chain (M1); ERP client budgets, retry and circuit breaker, price and availability cache with labelled fallback, transactional outbox with a resumable background dispatcher, integration log keyed by the browser's trace id, ops console (M2); X12 004010 segment reader, envelope validation, 850 reader, 997/855/856/810 writers, partner profiles with item cross-reference and unit map, price-variance guard with a per-partner policy, SSCC-18 labels, inbox watcher and outbox files, EDI documents and variance report in the ops console, EDI playground in both modes, `edi certify` command (M3; the segment reader's core loop, the check digit and the report query are hand-written zones) |
-| Simulated | Stand-in for a system this project does not own | ERP (`src/MockErp`: OAuth token endpoint in M0, order interface from M1, chaos faults and batch lookup from M2, ship and invoice events from M3), trading partner (the `BIGBOX` profile and its 850 fixtures), hosted model; in preview mode also the sign-in picker, prices, availability, order submission and the ops console (a sentence saying it needs the full version) |
-| Concept | Static mock-up of an idea that is not built | None yet |
+| Real | Code in this repository does the work | Seed model and validation, demo sign-in with cookie sessions and anti-forgery, transactional reset, problem details with trace ids, the storefront shell (M0); catalog, configurator rules, pricing, cart, order handler chain (M1); ERP client budgets, retry and circuit breaker, price and availability cache with labelled fallback, transactional outbox with a resumable background dispatcher, integration log keyed by the browser's trace id, ops console (M2); X12 004010 segment reader, envelope validation, 850 reader, 997/855/856/810 writers, partner profiles with item cross-reference and unit map, price-variance guard with a per-partner policy, SSCC-18 labels, inbox watcher and outbox files, EDI documents and variance report in the ops console, EDI playground in both modes, `edi certify` command (M3; the segment reader's core loop, the check digit and the report query are hand-written zones); the agent tool layer with customer scoping, caps, rate limit, kill switch and audit log, per-dealer demo tokens, the MCP server over stdio, the WebMCP tool registration, the replay runner and the `evals replay` command (M4) |
+| Simulated | Stand-in for a system this project does not own | ERP (`src/MockErp`: OAuth token endpoint in M0, order interface from M1, chaos faults and batch lookup from M2, ship and invoice events from M3), trading partner (the `BIGBOX` profile and its 850 fixtures), the model (none runs in the demo; a live model needs an external MCP client with a dealer token) and the authored replay transcripts shown under the "Replay" badge (M4); in preview mode also the sign-in picker, prices, availability, order submission and the ops console (a sentence saying it needs the full version) |
+| Concept | Static mock-up of an idea that is not built | The agent lane in the preview build, which has no Api: listed as Concept on the in-app "What is real" page (M4) |
 
 ## AI-assistance note
 

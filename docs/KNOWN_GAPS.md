@@ -3,6 +3,35 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After M4
+
+- **No model runs in the demo.** The recorded transcripts in `evals/tasks` are authored by hand and
+  shown with the "Replay" badge; a live model needs an external MCP client with a dealer token and
+  is the presenter's to bring. M5 decides whether a live run is part of the demo script.
+- **The rate limiter is in memory and per process.** A restart forgets it, and two Api hosts would
+  each allow the full rate.
+- **A body the framework cannot parse is not audited.** A malformed JSON body to a tool route is a
+  400 from ASP.NET Core before the tool layer runs, so it leaves no `AgentAudit` row; everything the
+  tool layer can see is audited.
+- **Dealer tokens never expire** while the admin token stands, and they travel in the MCP client's
+  environment. They reach only the agent routes.
+- **BigBox has no buyer user**, so its dealer token is listed and authenticates nobody (401). Add a
+  buyer to the seed if a third dealer is wanted in the story.
+- **A replay adds to whatever the cart holds.** Replaying onto a prepared cart doubles the
+  quantities; the operator resets first, as the evals README and the replay script say.
+- **The MCP server has no retry.** A down Api is an `isError` result per call. CI exercises the
+  server in process over pipes; the stdio subprocess was exercised by hand.
+- **WebMCP is exercised against a fake model context.** The origin trial is not on the build
+  machine's Chrome, so Vitest and the browser spec inject `document.modelContext`; the real one is
+  verified from the published documentation only (`docs/PLATFORM_NOTES.md`).
+- **Configurable products cannot be ordered by an agent.** `set_cart_lines` refuses them; configuring
+  a door needs the storefront.
+- **The seeded history order is unknown to the ERP mock**, and `list_recent_orders` and the agent's
+  order lookups are not paged.
+- **The audit log has no retention or export.** It is a table behind the ops role, cleared by reset.
+- **A call cancelled after the cart was saved is audited as `error`** with the cancellation as the
+  reason; the cart change stands.
+
 ## After M3
 
 - **The three M3 zones were not hand-written.** The spec reserves `SegmentReader.Split`,
@@ -61,8 +90,8 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
 - **Chaos `down` also blocks `/oauth/token`.** As the mock contract says, so an Api with no cached
   token cannot clear chaos or reset the ERP while it is down; the cached token usually covers it, and
   otherwise the mock needs a restart (see the runbook).
-- **Reset pre-warms the price and availability caches.** 122 price rows and 61 availability rows are
-  fetched in one transaction after the ERP reset, which keeps the stale-on-error demo working on a
+- **Reset pre-warms the price and availability caches.** 128 price rows and 64 availability rows
+  (122 and 61 before M4's three products) are fetched in one transaction after the ERP reset, which keeps the stale-on-error demo working on a
   cold start and costs a few seconds per reset.
 - **Two Api hosts on one database both dispatch.** Rows are claimed atomically so nothing is sent
   twice, but a second host races the first for work; the tests pause one.
@@ -131,15 +160,16 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   needs a coverage package for the new runner; proposed `Microsoft.Testing.Extensions.CodeCoverage`,
   awaiting Brandon's approval.
 - **Dealer-scoped bearer tokens are not issued.** Only the admin token exists. Dealer tokens
-  (HMAC-derived from the admin token, one per customer) arrive with the MCP server in M4.
+  (HMAC-derived from the admin token, one per customer) arrive with the MCP server in M4 (they did:
+  `docs/AGENT_SAFETY.md`, section 6).
 - **No Concept screen exists yet.** M1 tags ERP-sourced widgets "ERP: simulated"; the first
   whole-page "Simulated" surface (the preview backend) is M1P; M2's ops console is Real in the
   full version and a one-paragraph Simulated screen in the preview.
 - **`GET /health` 503 path is untested.** It needs a database failure injected into the test host,
   which no milestone has needed yet.
-- **`docs/ARCHITECTURE.md`, `SECURITY.md`, `AGENT_SAFETY.md`, `AZURE_MAPPING.md` and
-  `DEMO_SCRIPT.md`** are written by the milestones that produce their content (`RUNBOOK.md` and
-  `RCA-001-duplicate-order-on-retry.md` arrived with M2).
+- **`docs/ARCHITECTURE.md`, `SECURITY.md`, `AZURE_MAPPING.md` and `DEMO_SCRIPT.md`** are written
+  by the milestones that produce their content (`RUNBOOK.md` and
+  `RCA-001-duplicate-order-on-retry.md` arrived with M2, `AGENT_SAFETY.md` with M4).
 - **`dev.sh` Ctrl+C handling is only verifiable from a terminal or a launcher that leaves SIGINT
   at its default.** A background job started from a non-interactive shell ignores SIGINT by
   design; SIGTERM cleanup and SIGINT through a Python launcher were both verified.

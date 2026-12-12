@@ -124,6 +124,10 @@ is documented as such.
   when `Vary` is honoured, so the shell rendered blank offline.
 - Banner on every page in preview, verbatim: "Preview: runs entirely in your browser. ERP, order
   queue and agent tools are simulated or absent. Full version: see README."
+- The preview has no agent lane (M4): no agent routes, no WebMCP registration (the hook does
+  nothing in preview), no replay and no seeded history order `W-000990`; its cart sends
+  `agentPrepared: false`, and the "What is real" page lists the agent lane's parts as Concept
+  there.
 - Footer on every page: `Build <VITE_COMMIT> · <VITE_BUILD_DATE>`, or "Local build".
 - `/what-is-real` lists every screen with its class (real, simulated, concept) for the mode the
   build is in; linked from the navigation in both modes.

@@ -113,6 +113,8 @@ locked mode.
 ./test.sh                   run every test suite and linter
 ./test.sh --e2e             also run the Playwright suite in tests/e2e (E2E_BROWSER_CHANNEL=chrome for the installed Chrome)
 ./demo-reset.sh             POST /api/v1/ops/reset with the admin token
+./agent-replay.sh [task]    replay a recorded agent task against the running Api (reset first)
+dotnet run --project src/Api -- evals replay [task]   the agent eval tasks against a temp database and the running ERP mock
 scripts/audit.sh            pre-push audit: tests, clean tree, gitleaks, banned terms, TODOs, labels
 dotnet build DealerQuoteToOrder.slnx
 dotnet test DealerQuoteToOrder.slnx

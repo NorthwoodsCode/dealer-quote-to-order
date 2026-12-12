@@ -37,6 +37,12 @@ decisions that deserve a page.
   trait `DependsOn=HandWritten`, the Playwright title prefix `[hand-written]` and the
   `--no-hand-written` flags of `test.sh` and `scripts/audit.sh` were removed in the same change:
   M1 and M3 were the only milestones with hand-written zones, so nothing would use them again.
+- **M4 was built by three parallel lanes from one brief** (Api with the tool layer, evals and
+  replay; the MCP server and scripts; the web work in a throwaway worktree), then integrated,
+  reviewed by four reviewers and one verifier, and gated. Every commit of the lanes was written by
+  the tool and carries the repository's co-author trailer.
+- **The "no submit tool" ADR is 0008, not 0005.** The plan numbered it 0005; that number went to
+  preview mode in M1P, so the next free number is used.
 
 ## .NET build
 
@@ -50,8 +56,8 @@ decisions that deserve a page.
 - **EF Core migrations are generated code.** `src/Api/Data/Migrations/.editorconfig` marks them
   `generated_code = true` so style rules do not fail the build on files nobody hand-edits.
 - **`Edi` and `Edi.Tests` projects are created in M3**, not as empty placeholders in M0.
-- **`McpServer` registers no tools until M4.** It hosts the stdio transport so the solution layout
-  is complete; the tool layer it exposes does not exist yet.
+- **`McpServer` registered no tools until M4.** From M0 to M3 it hosted the stdio transport so the
+  solution layout was complete; M4 gave it the seven storefront tools ("Agent (M4)" below).
 - **Protocol identifiers appear in code.** Program, transaction and field names the ERP mock must
   speak are protocol, not branding; vendor names stay in docs with the "modeled on; not affiliated"
   phrasing.
@@ -80,8 +86,9 @@ decisions that deserve a page.
   well in a demo and fit the ERP's 20-wide `CUOR` field.
 - **AD-WIDTH adds only for the 34-inch slab.** The brief first said 36 adds 25.00, but 36 is the
   default and the default door must carry zero adders; the builder resolved it the consistent way.
-- **61 products, not about 40.** The 34 bill-of-materials SKUs (16 slabs and 18 kits) are sellable
-  accessories, so the catalog is larger than the specification's estimate. Stock doors use the
+- **64 products, not about 40.** The 34 bill-of-materials SKUs (16 slabs and 18 kits) are sellable
+  accessories, so the catalog is larger than the specification's estimate (61 until M4 added the
+  three agent-story products). Stock doors use the
   `DR-` prefix so every id fits the ERP's 15-character item field.
 
 ## Api
@@ -105,8 +112,8 @@ decisions that deserve a page.
   fall back to the cookie, because browsers cannot attach that header cross-site without a
   preflight.
 - **One authentication scheme covers the bearer token and the cookie.** The admin bearer token
-  acts as the seeded ops user; dealer-scoped tokens, HMAC-derived from the admin token, arrive
-  with the MCP server in M4.
+  acts as the seeded ops user; dealer-scoped tokens, HMAC-derived from the admin token, arrived
+  with the MCP server in M4 ("Agent (M4)" below).
 - **`GET /api/v1/sessions/options` was added for the picker.** The specification lists the
   sign-in routes but not where the picker gets its entries.
 - **`GET /api/v1/sessions/current` answers 401 when signed out**, matching "401 when
@@ -438,3 +445,38 @@ Settled after the M3 review (26 findings raised by five reviewers, 20 confirmed 
 - An invoice event in another currency than the order's is a 400 validation problem; the order's currency is the invoice's.
 - The inbox drop writes to a unique `.part` name and answers 409 when the target name exists at the moment of the move.
 
+
+## Agent (M4)
+
+Defaults for the agent lane, chosen before the build so the three lanes agreed; each is the simplest
+honest option. The threat model is `docs/AGENT_SAFETY.md`; the decision not to give agents a submit
+tool is ADR-0008.
+
+- Seven tools, six read-only and one consequential (`set_cart_lines`); no submit tool (ADR-0008). The MCP tool names are the specification's; the three WebMCP tools carry a `northwoods_` prefix because the page shares the browser's tool namespace with other sites.
+- The routes under `/api/v1/agent` mirror the tools one to one and answer the shapes the storefront already uses (`Cart`, `Order`, `PricingResponse`, `InventoryResponse`), so a client built for the storefront reads them unchanged; `GET /api/v1/agent/status` is the one route that needs no customer scope, so the page can learn the state without a tool call.
+- The channel comes from `X-Agent-Channel` (`mcp`, `webmcp`, `api`); `replay` is reserved for the server-side runner and cannot be claimed over HTTP; an unknown value is recorded as `api`.
+- Kill switch: `StorefrontSettingsEntity.AgentToolsEnabled` (seed `agentToolsEnabled: true`), read on every call. Off answers 503 with the problem type `agent-tools-disabled`: the operator made the service unavailable, which is not about the caller's identity or a missing resource. The WebMCP flag is the existing `EnableWebMcpTools` column; `PUT /api/v1/ops/agent/settings` flips either and refuses a body with neither.
+- Customer scope comes from the principal's `customer_id` claim, never from an argument; no scope (the ops user, the admin token) is 403 `denied`; another customer's order is 403, not 404, and audited `denied`, so a probe is visible and the detail names no data.
+- Rate limit: an in-memory sliding window of 60 s per customer and user (`Agent:RateLimitPerMinute`, default 60), `TimeProvider` based, reset by the demo reset; 429 with the limit and the seconds to wait in the detail.
+- Caps: `Agent:MaxLineQuantity` (500) is judged on the quantity a line would end with, so add 40 then add 11 under a cap of 50 is refused; `Agent:MaxCartLines` (25) is judged on the resulting line count, only when the request adds a line, and attributed to the last add. `set_cart_lines` validates the whole request against a simulated cart before writing anything; changes are keyed by product and unit because the cart already merges those; configurable products are refused for every action; an update or remove of a missing line is a 400 naming the change.
+- Audit: one `AgentAudit` row per call, written in its own scope after the call (also on exceptions, cancellations and ERP outages), arguments as sent and cut at 2,000 characters, cleared by reset (`counts.agentAudit`). A body the framework cannot parse never reaches the tool layer and leaves no row (`docs/KNOWN_GAPS.md`).
+- Agent-prepared mark: `CartEntity.AgentPreparedAt`, set by `set_cart_lines`, cleared by any manual cart save, by submit and by reset; a submitted marked cart gives `Source = Agent`. `Cart.agentPrepared` is required in the contract because the Api always sends it.
+- Dealer tokens: the lowercase hex of HMAC-SHA256 with the admin token's UTF-8 bytes as the key and the customer id's as the message; derived on request, never stored; `DealerTokens` is a singleton over `AdminToken`. The handler tries the admin token first and then matches the presented token in constant time against every customer; the principal is the customer's first buyer by email with `auth_method: bearer` and `token_scope: agent`, and `DealerTokenScopeMiddleware` answers 403 outside `/api/v1/agent`. Listed by `GET /api/v1/ops/agent/tokens`; `dev.sh` prints them from that route to the terminal; the Api's banner does not print them. BigBox has no buyer user, so its token is listed and answers 401.
+- `search_products`: every whitespace-separated word (at most 6; the query at most 80 characters) must match the id, name, category or description with a parameterised, escaped `LIKE`; results are ordered by how many words the name contains, then name, then id. The storefront's `GET /products` keeps its single-substring search.
+- `get_price_and_availability` returns inventory once per distinct product; an ERP business rejection on inventory is a 400 under `lines`. `list_recent_orders` sorts in memory by `SubmittedAt` and then id (SQLite cannot order `DateTimeOffset`), so the history order (id `-1`) sorts last among equals.
+- Seed: three stocked products (the catalog goes from 61 to 64; the five pinned counts, the catalog's last-page count, the pre-warmed price cache 122 to 128 and inventory cache 61 to 64 were updated) and one seeded Hometown order `W-000990` with the explicit id `-1`, inserted by the seeder and therefore by every reset, so the first live order is still `W-000001` and reset counts `orders: 1`, `lines: 3`, `events: 4`. The ERP mock has no record of it: it is history.
+- Evals: ten authored transcripts in `evals/tasks/*.json` (the file name is the id, checked at startup; `EVALS_ROOT` points elsewhere). `EvalRunner` empties the task customer's cart and resets the limiter before each task and does not clear the audit log. The replay runner uses the same invoker as the customer's first buyer on channel `replay`, delays before every call including the first, does not stop on a step that misses its expected outcome (it logs a warning), does not clear the cart, and is cancelled and awaited by reset. The command's exit codes follow `edi certify`: 0, 1 (a task failed or is unknown), 2 (the ERP mock is down). Task JSON keeps arguments as raw JSON.
+- MCP server: `API_URL` (absolute) and `DEALER_TOKEN` from the environment, exit 2 without them; one `HttpClient` with a 30 s timeout; logging goes to standard error so standard output carries only JSON-RPC; every problem, timeout or connection failure is an `isError` result, never an exception; the six reads are `ReadOnly` and `Idempotent`, `set_cart_lines` is neither, nothing is `Destructive` or `OpenWorld`; every description ends by saying there is no submit tool. The in-process test hosts the real tools over anonymous pipes with `McpServer.Create`.
+- Web: the WebMCP hook polls the settings and the status every 5 s only while a buyer is signed in and never in the preview; it registers when both flags are on and `document.modelContext` exists, and aborts the signal when either flag goes off, on sign-out and on unmount; its tool calls use the RTK endpoints without keeping subscriptions. The cart page polls the status every 1.5 s. The preview registers nothing, its cart sends `agentPrepared: false`, and the agent lane rows on "What is real" are Concept there. The ops Agent section's form is keyed on the two switch values so a refetch keeps the saved message. The word "Replay" appears only as the badge, the step line and the task buttons.
+- Scripts: `agent-replay.sh` and `dev.sh` parse the tokens JSON with `sed`, so there is no `jq` dependency; `shellcheck` is not installed on the build machine, so both pass `bash -n` and were exercised by hand against the running stack.
+
+Settled after the M4 review (15 findings raised by four reviewers, all confirmed by the verifier,
+three of them the same defect):
+
+- The Api's startup banner no longer prints the dealer tokens: `dev.sh` keeps the Api's output in `.run/logs/api.log`, so they would have been written to disk; `dev.sh` prints them from the ops route to the terminal only.
+- A dealer token reaches only `/api/v1/agent` (`token_scope: agent`, `DealerTokenScopeMiddleware`). Before, it was a full buyer credential that could call `POST /api/v1/orders`, which the "no submit" wording of `docs/AGENT_SAFETY.md` did not cover.
+- A request of updates and removes is not held to the line cap, which had attributed its error to `changes[-1]`.
+- A cancelled call is audited as `error`; before, `OperationCanceledException` skipped the audit row.
+- `Cart.agentPrepared` is required in the contract and the preview's cart presenter sends it.
+- The WebMCP hook skips the settings poll when signed out, as it already did the status poll, and its tool calls no longer keep RTK cache subscriptions.
+- The agent gate spec restores both switches and resets after every test.
