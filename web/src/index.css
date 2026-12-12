@@ -13,6 +13,7 @@ button {
 /* Tablet pass: every control is at least 44px tall, and nothing depends on hover. */
 button,
 select,
+textarea,
 input:not([type='radio']):not([type='checkbox']) {
   min-height: 44px;
   box-sizing: border-box;
@@ -25,6 +26,7 @@ button {
 }
 
 select,
+textarea,
 input:not([type='radio']):not([type='checkbox']) {
   padding-inline: 0.5rem;
 }
@@ -47,6 +49,7 @@ summary {
 a:focus-visible,
 button:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 input:focus-visible,
 summary:focus-visible {
   outline: 3px solid #1f6feb;
