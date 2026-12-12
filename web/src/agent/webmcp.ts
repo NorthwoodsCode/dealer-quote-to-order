@@ -152,7 +152,7 @@ export function useWebMcpTools(): void {
   const { signedIn } = useBuyer()
   const skip = isPreview || !signedIn
   const { data: settings } = useGetSettingsQuery(undefined, {
-    skip: isPreview,
+    skip,
     pollingInterval: WEBMCP_POLL_MS,
   })
   const { data: status } = useGetAgentStatusQuery(undefined, {
@@ -175,12 +175,22 @@ export function useWebMcpTools(): void {
     const { endpoints } = storefrontApi
     const api: AgentToolApi = {
       getContext: () =>
-        unwrap(dispatch(endpoints.getAgentContext.initiate(undefined, { forceRefetch: true }))),
+        unwrap(
+          dispatch(
+            endpoints.getAgentContext.initiate(undefined, { subscribe: false, forceRefetch: true }),
+          ),
+        ),
       searchProducts: (q, limit) =>
         unwrap(
-          dispatch(endpoints.searchAgentProducts.initiate({ q, limit }, { forceRefetch: true })),
+          dispatch(
+            endpoints.searchAgentProducts.initiate(
+              { q, limit },
+              { subscribe: false, forceRefetch: true },
+            ),
+          ),
         ),
-      setCartLines: (request) => unwrap(dispatch(endpoints.setAgentCartLines.initiate(request))),
+      setCartLines: (request) =>
+        unwrap(dispatch(endpoints.setAgentCartLines.initiate(request, { track: false }))),
     }
     const controller = new AbortController()
     registerWebMcpTools(modelContext, api, controller.signal)
