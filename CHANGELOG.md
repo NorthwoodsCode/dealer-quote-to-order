@@ -3,6 +3,80 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## M5: Demo polish (2026-12-11, branch `m5-polish`, tag `v1.0-demo`)
+
+Added
+
+- `docs/DEMO_SCRIPT.md`: a three-minute track in five beats and an eight-minute track with six
+  additions, exact clicks as worded on screen, a talk track and a recovery step per beat, reset
+  and recovery, the pre-flight checklist, measured numbers; `tests/e2e/specs/demo-track.spec.ts`
+  exercises its five beats and asserts their outcomes.
+- `docs/ARCHITECTURE.md` (system-context diagram, components, request flows, cross-cutting
+  concerns, modes, tables, layout), `docs/SECURITY.md` (posture, boundaries, auth as built, request
+  protection, threat table, known weaknesses), `docs/AZURE_MAPPING.md` (component to service,
+  what stays, order of work), the study guide in `docs/PLATFORM_NOTES.md`.
+- ADR-0001 to ADR-0006 finalized as accepted with a "Finalized in M5" section each.
+- Accessibility and tablet pass: `tests/e2e/support/a11y.ts` and the specs
+  `gate-accessibility.spec.ts` (full mode, 15 tests) and `preview/accessibility.spec.ts` (13
+  tests); textareas get the control height and focus ring, tables scroll inside themselves up to
+  1024 px, long tokens wrap.
+- `docs/screenshots/` (11 pictures) captured by `npm --prefix tests/e2e run screenshots`
+  (`tests/e2e/screenshots/capture.spec.ts`, `playwright.screenshots.config.ts`).
+- README rewrite: sixty-second overview, architecture diagram, duty-to-evidence table, quick
+  start, screenshots, the Real/Simulated/Concept table, the document map.
+- `docs/ONE_PAGER.md` with `docs/repo-qr.svg`; `web/scripts/write-qr.mjs` takes a file name.
+- `docs/DECISIONS.md` "Polish (M5)", `docs/KNOWN_GAPS.md` "After M5", `CLAUDE.md` (the
+  screenshots command), `docs/walkthrough/M3.md` (control-number sentence corrected).
+
+Fixed after review (four reviewers and one verifier over the M5 diff; 15 findings confirmed, one
+refuted, one about naming the author judged not a defect)
+
+- The demo script no longer sends the presenter to the **EDI** navigation entry for the EDI
+  documents page (that entry is the playground), names the fifth ERP order, three packs and the
+  order total for the ship line after beats 1 to 4, turns the fire rating off before the sidelite
+  step, quotes the replay's `step 0 of 7` first line and full finish sentence, describes the
+  configurator's error state as it is, clears a down ERP from the chaos controls instead of a
+  restart, and describes `demo-track.spec.ts` as asserting the beats' outcomes rather than every
+  click.
+- `docs/ARCHITECTURE.md` and `docs/AZURE_MAPPING.md` give the price cache key with its currency
+  and the inventory cache its own key; the Lakeside job-name rule is stated for Web-source orders
+  only, in the architecture and in ADR-0003.
+- `tests/e2e/support/a11y.ts` compares the focused styles with the unfocused ones, so a static
+  box-shadow or a permanent outline no longer counts as a focus ring; the keyboard-only flow
+  reaches the search box by Tab and asserts the typed quantity and PO number on the cart and the
+  order; the screenshot capture waits for the Dealer tokens table before it measures the clip
+  below it and allows the long capture 180 s.
+- The README's status sentence is re-flowed; the test-count row of the demo script points at the
+  M5 walkthrough, which exists now.
+
+Fixed at the gate
+
+- `ApiFactory.ClearErpFaults()` closes the ERP read circuit breaker. The fresh-clone gate run failed
+  the ten `ResumeAtEveryStepTests` twice: the deliberate cut-offs of one test stayed in the
+  breaker's ten-second sampling window and, in the order xunit ran the class from that checkout,
+  opened it during the next test's dispatch. The fixture now models a restarted host, which starts
+  with a closed breaker; no production code changed, no test was weakened.
+
+Gate (checked 2026-12-11 from a fresh clone at `f3c10f5` with `./setup.sh` run once; each line names
+its evidence)
+
+- [x] Fresh clone, `./setup.sh` once, network disabled: the demo script passes end to end. Cold
+      start 26.2 s, warm start 12.0 s, resets 2970 and 1198 ms; `demo-track.spec.ts` 5/5 in both
+      full-mode runs and 5/5 twice inside a loopback-only network namespace (`unshare -rn`,
+      `example.com` unresolvable, Chrome `ERR_INTERNET_DISCONNECTED`). The radio-off run on site is
+      on the pre-flight checklist.
+- [ ] Lighthouse accessibility at or above 90: not measured by the tool (the package is outside the
+      approved stack); `gate-accessibility.spec.ts` 15/15 and `preview/accessibility.spec.ts` 13/13
+      in its place; Brandon's run against the preview is the score of record.
+- [x] No TODOs; deferred work in `docs/KNOWN_GAPS.md`. `scripts/audit.sh`: all six checks PASS on the
+      clean clone.
+- [x] All tests green. 995 .NET tests with no filter (three runs in the clone), 196 Vitest, lint with
+      zero warnings, format and typecheck, e2e typecheck and format, full-mode Playwright 41/41 twice,
+      preview Playwright 22/22 twice against a fresh build. Two earlier runs on the previous commit
+      failed the resume tests (the fixture fix above); the first run on this commit failed one
+      reset-timing test at 5334 ms and the re-run passed (`docs/KNOWN_GAPS.md`).
+- [x] Tag `v1.0-demo` on the gate commit (local until the merge is pushed).
+
 ## M4: Agent lane (2026-12-11, branch `m4-agent`)
 
 Added
