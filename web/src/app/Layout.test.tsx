@@ -42,6 +42,14 @@ describe('Layout', () => {
   })
 })
 
+describe('Layout theme control', () => {
+  it('offers the Theme control in the header', () => {
+    stubFetch({ ...signedOut })
+    renderApp('/')
+    expect(screen.getByRole('combobox', { name: 'Theme' })).toBeInTheDocument()
+  })
+})
+
 describe('Layout navigation', () => {
   it('links the storefront pages and shows the cart line count when signed in', async () => {
     stubFetch({

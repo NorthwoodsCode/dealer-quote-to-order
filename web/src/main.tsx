@@ -5,8 +5,11 @@ import { RouterProvider } from 'react-router/dom'
 import './index.css'
 import { router } from './app/router'
 import { store } from './app/store'
+import { startThemeSync } from './app/theme'
 import { isPreview } from './backend'
 import { registerServiceWorker } from './preview/registerServiceWorker'
+
+startThemeSync()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

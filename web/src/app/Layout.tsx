@@ -11,6 +11,7 @@ import { isPreview } from '../backend'
 import { useBuyer } from '../lib/useBuyer'
 import { describeBuild } from './buildInfo'
 import { PreviewBanner } from './PreviewBanner'
+import { ThemeToggle } from './ThemeToggle'
 import styles from './Layout.module.css'
 
 function useMatchedDemoClass(): DemoClass {
@@ -90,6 +91,7 @@ export function Layout() {
           <NavLink to="/what-is-real">What is real</NavLink>
         </nav>
         <SessionArea />
+        <ThemeToggle />
       </header>
       <main className={styles.main}>
         <DemoClassLabel demoClass={demoClass} />
