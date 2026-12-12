@@ -140,14 +140,15 @@ public sealed class McpServerTests(ApiFactory factory) : IClassFixture<ApiFactor
             result.IsError.ShouldNotBe(true, $"{step.Tool}: {TextOf(result)}");
         }
 
-        // The storefront's own view, through the same dealer token.
-        using HttpResponseMessage cartResponse = await api.GetAsync(StorefrontClient.Cart, Ct);
+        // The storefront's own view, through the buyer's session: the dealer token reaches only the agent routes.
+        using HttpClient buyer = await factory.SignedInKeepingCartAsync("buyer@hometown.demo");
+        using HttpResponseMessage cartResponse = await buyer.GetAsync(StorefrontClient.Cart, Ct);
         CartDocument cart = await cartResponse.ReadAsync<CartDocument>();
         cart.AgentPrepared.ShouldBeTrue();
         cart.Lines.Select(line => (line.ProductId, line.Uom, line.Qty, line.UnitPrice))
             .ShouldBe(task.ExpectedCart.Lines.Select(line => (line.ProductId, line.Uom, line.Qty, (decimal?)line.UnitPrice)), ignoreOrder: true);
 
-        using HttpResponseMessage ordersResponse = await api.GetAsync(StorefrontClient.Orders, Ct);
+        using HttpResponseMessage ordersResponse = await buyer.GetAsync(StorefrontClient.Orders, Ct);
         (await ordersResponse.ReadAsync<List<OrderSummaryDocument>>()).Select(order => order.WebOrderNumber).ShouldBe(["W-000990"]);
 
         List<AgentAuditEntryDocument> rows = await factory.AuditAsync();
@@ -171,7 +172,8 @@ public sealed class McpServerTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         result.IsError.ShouldBe(true);
         TextOf(result).ShouldStartWith("400 ");
-        using HttpResponseMessage cartResponse = await api.GetAsync(StorefrontClient.Cart, Ct);
+        using HttpClient buyer = await factory.SignedInKeepingCartAsync("buyer@hometown.demo");
+        using HttpResponseMessage cartResponse = await buyer.GetAsync(StorefrontClient.Cart, Ct);
         (await cartResponse.ReadAsync<CartDocument>()).Lines.ShouldBeEmpty();
     }
 

@@ -125,6 +125,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 app.UseStatusCodePages();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseAuthentication();
+app.UseMiddleware<DealerTokenScopeMiddleware>();
 app.UseMiddleware<AntiForgeryMiddleware>();
 app.UseAuthorization();
 
@@ -172,14 +173,6 @@ if (erpEvents.Secret is null)
     app.Logger.LogWarning("{Variable} is not set, so the ERP event route answers 401 and ship events cannot be applied", ErpEventsOptions.SecretVariable);
 }
 
-List<(string CustomerId, string Token)> dealerTokens;
-await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
-{
-    DealerTokens derivation = scope.ServiceProvider.GetRequiredService<DealerTokens>();
-    List<string> customerIds = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Customers.AsNoTracking().OrderBy(customer => customer.Id).Select(customer => customer.Id).ToListAsync();
-    dealerTokens = [.. customerIds.Select(customerId => (customerId, derivation.For(customerId)))];
-}
-
-StartupBanner.Print(Console.Out, adminToken, database, erp, edi, dealerTokens);
+StartupBanner.Print(Console.Out, adminToken, database, erp, edi);
 await app.RunAsync();
 return 0;

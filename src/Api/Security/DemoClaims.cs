@@ -18,8 +18,14 @@ public static class DemoClaims
     /// <summary>Authenticated with a bearer token.</summary>
     public const string Bearer = "bearer";
 
+    /// <summary>Claim type that narrows a bearer principal to one group of routes.</summary>
+    public const string TokenScope = "token_scope";
+
+    /// <summary>The <see cref="TokenScope"/> of a dealer token: only the agent tool routes under <c>/api/v1/agent</c>.</summary>
+    public const string AgentScope = "agent";
+
     /// <summary>Builds the principal for a seeded user.</summary>
-    public static ClaimsPrincipal PrincipalFor(DemoUserEntity user, string authMethod, string scheme)
+    public static ClaimsPrincipal PrincipalFor(DemoUserEntity user, string authMethod, string scheme, string? tokenScope = null)
     {
         List<Claim> claims =
         [
@@ -33,6 +39,11 @@ public static class DemoClaims
             claims.Add(new Claim(CustomerId, user.CustomerId));
         }
 
+        if (tokenScope is not null)
+        {
+            claims.Add(new Claim(TokenScope, tokenScope));
+        }
+
         return new ClaimsPrincipal(new ClaimsIdentity(claims, scheme, ClaimTypes.Email, ClaimTypes.Role));
     }
 
@@ -41,4 +52,7 @@ public static class DemoClaims
 
     /// <summary>True when the request authenticated with a bearer token.</summary>
     public static bool IsBearer(ClaimsPrincipal principal) => principal.FindFirstValue(AuthMethod) == Bearer;
+
+    /// <summary>Whether the principal came from a dealer token and so may call only the agent tool routes.</summary>
+    public static bool IsAgentScoped(ClaimsPrincipal principal) => principal.FindFirstValue(TokenScope) == AgentScope;
 }

@@ -35,13 +35,13 @@ public sealed class DealerTokenTests(ApiFactory factory) : IClassFixture<ApiFact
     }
 
     [Fact]
-    public async Task A_dealer_token_acts_as_that_customers_buyer()
+    public async Task A_dealer_token_acts_as_that_customers_buyer_on_the_agent_routes()
     {
         using HttpClient dealer = factory.CreateClient();
         dealer.UseBearer(Derive("LAKESIDE"));
 
-        using HttpResponseMessage orders = await dealer.GetAsync(StorefrontClient.Orders, Ct);
-        using HttpResponseMessage cart = await dealer.GetAsync(StorefrontClient.Cart, Ct);
+        using HttpResponseMessage orders = await dealer.GetAsync(new Uri("/api/v1/agent/orders", UriKind.Relative), Ct);
+        using HttpResponseMessage cart = await dealer.GetAsync(AgentClient.Cart, Ct);
 
         orders.StatusCode.ShouldBe(HttpStatusCode.OK);
         (await orders.ReadAsync<List<OrderSummaryDocument>>()).ShouldBeEmpty();
@@ -54,9 +54,27 @@ public sealed class DealerTokenTests(ApiFactory factory) : IClassFixture<ApiFact
         using HttpClient dealer = factory.CreateClient();
         dealer.UseBearer(Derive("LAKESIDE"));
 
-        using HttpResponseMessage response = await dealer.GetAsync(new Uri("/api/v1/orders/W-000990", UriKind.Relative), Ct);
+        using HttpResponseMessage response = await dealer.GetAsync(new Uri("/api/v1/agent/orders/W-000990", UriKind.Relative), Ct);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task A_dealer_token_is_refused_outside_the_agent_routes()
+    {
+        using HttpClient dealer = factory.CreateClient();
+        dealer.UseBearer(Derive("HOMETOWN"));
+
+        using HttpResponseMessage cart = await dealer.GetAsync(StorefrontClient.Cart, Ct);
+        using HttpResponseMessage orders = await dealer.GetAsync(StorefrontClient.Orders, Ct);
+        using HttpResponseMessage submit = await dealer.SubmitAsync("dealer-token-submit-0001", new { poNumber = "PO-TOKEN-1" });
+        using HttpResponseMessage agent = await dealer.GetAsync(AgentClient.Context, Ct);
+
+        cart.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        orders.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        submit.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await submit.ReadProblemAsync()).Detail.ShouldNotBeNull().ShouldContain("/api/v1/agent");
+        agent.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]

@@ -97,7 +97,8 @@ public sealed class AgentCartEditor(CartRepository carts, CartPresenter presente
             }
         }
 
-        if (errors.Count == 0 && lineCount > options.MaxCartLines)
+        // Only an add can raise the line count, so a request of updates and removes is never held to the cap.
+        if (errors.Count == 0 && lastAdd >= 0 && lineCount > options.MaxCartLines)
         {
             errors[$"changes[{lastAdd}]"] = [$"The cart would hold {lineCount} lines, above the cap of {options.MaxCartLines}."];
         }

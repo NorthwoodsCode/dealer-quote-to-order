@@ -85,7 +85,7 @@ public sealed class DemoAuthenticationHandler(
             .FirstOrDefaultAsync(Context.RequestAborted);
         return buyer is null
             ? AuthenticateResult.Fail("The customer has no buyer to act as.")
-            : AuthenticateResult.Success(new AuthenticationTicket(DemoClaims.PrincipalFor(buyer, DemoClaims.Bearer, SchemeName), SchemeName));
+            : AuthenticateResult.Success(new AuthenticationTicket(DemoClaims.PrincipalFor(buyer, DemoClaims.Bearer, SchemeName, DemoClaims.AgentScope), SchemeName));
     }
 
     private async Task<AuthenticateResult> AuthenticateCookieAsync(string sessionId)

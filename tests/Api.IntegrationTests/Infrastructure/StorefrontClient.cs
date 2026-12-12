@@ -26,6 +26,15 @@ public static class StorefrontClient
         return client;
     }
 
+    /// <summary>Creates a client signed in as the user without touching the cart: the storefront's view of what an agent prepared.</summary>
+    public static async Task<HttpClient> SignedInKeepingCartAsync(this ApiFactory factory, string email)
+    {
+        HttpClient client = factory.CreateClient();
+        using HttpResponseMessage signIn = await client.SignInAsync(email);
+        signIn.StatusCode.ShouldBe(HttpStatusCode.Created);
+        return client;
+    }
+
     /// <summary>Creates a client signed in as the ops user, who has no customer and no cart.</summary>
     public static async Task<HttpClient> SignedInOpsAsync(this ApiFactory factory)
     {

@@ -256,8 +256,9 @@ public sealed class AgentToolService(
         {
             result = AgentCallResult.ErpUnavailable(exception.Message);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
+            // A cancelled call (the client went away) is audited like any other failure; the writer ignores the request's token.
             await audit.WriteAsync(caller, tool, argumentsText, Failed(exception), customerId, startedAt, Stopwatch.GetElapsedTime(started));
             throw;
         }

@@ -41,8 +41,8 @@ public sealed class AgentReplayTests(ApiFactory factory) : IClassFixture<ApiFact
         running.Replay.Total.ShouldBe(7);
         running.Replay.CustomerId.ShouldBe("HOMETOWN");
         await WaitForStatusAsync(admin, status => !status.Replay.Active);
-        using HttpClient dealer = host.DealerClient("HOMETOWN");
-        using HttpResponseMessage cartResponse = await dealer.GetAsync(StorefrontClient.Cart, Ct);
+        using HttpClient buyer = await factory.SignedInKeepingCartAsync("buyer@hometown.demo");
+        using HttpResponseMessage cartResponse = await buyer.GetAsync(StorefrontClient.Cart, Ct);
         CartDocument cart = await cartResponse.ReadAsync<CartDocument>();
         cart.Lines.Select(line => (line.ProductId, line.Uom, line.Qty, line.UnitPrice)).ShouldBe(
         [
@@ -86,8 +86,8 @@ public sealed class AgentReplayTests(ApiFactory factory) : IClassFixture<ApiFact
         (await admin.StatusAsync()).Replay.Active.ShouldBeFalse();
         await Task.Delay(600, Ct);
         (await host.AuditAsync()).ShouldBeEmpty();
-        using HttpClient dealer = host.DealerClient("HOMETOWN");
-        using HttpResponseMessage cartResponse = await dealer.GetAsync(StorefrontClient.Cart, Ct);
+        using HttpClient buyer = await factory.SignedInKeepingCartAsync("buyer@hometown.demo");
+        using HttpResponseMessage cartResponse = await buyer.GetAsync(StorefrontClient.Cart, Ct);
         (await cartResponse.ReadAsync<CartDocument>()).Lines.ShouldBeEmpty();
     }
 

@@ -11,8 +11,9 @@ public sealed class AgentGateTests(ApiFactory factory) : IClassFixture<ApiFactor
 
     private async Task<CartDocument> CartOfAsync(string customerId)
     {
-        using HttpClient dealer = factory.DealerClient(customerId);
-        using HttpResponseMessage response = await dealer.GetAsync(StorefrontClient.Cart, Ct);
+        // The storefront's view through the customer's buyer session: a dealer token reaches only the agent routes.
+        using HttpClient buyer = await factory.SignedInKeepingCartAsync(customerId == "LAKESIDE" ? "buyer@lakeside.demo" : "buyer@hometown.demo");
+        using HttpResponseMessage response = await buyer.GetAsync(StorefrontClient.Cart, Ct);
         return await response.ReadAsync<CartDocument>();
     }
 
@@ -97,6 +98,25 @@ public sealed class AgentGateTests(ApiFactory factory) : IClassFixture<ApiFactor
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await response.ReadProblemAsync()).Errors.ShouldNotBeNull()["changes[2]"].Single().ShouldContain("above the cap of 2");
         (await CartOfAsync("HOMETOWN")).Lines.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_request_that_adds_no_line_is_not_held_to_the_line_cap()
+    {
+        await factory.ResetAsync();
+        using WebApplicationFactory<ApiAssembly> host = factory.WithSettings(("Agent:MaxCartLines", "1"));
+        using HttpClient buyer = await factory.SignedInAsync("buyer@hometown.demo");
+        await buyer.AddLineAsync("SEALANT-CLR");
+        await buyer.AddLineAsync("TRIMBD-1X4-GR");
+        using HttpClient dealer = host.DealerClient("HOMETOWN");
+
+        using HttpResponseMessage update = await dealer.SetLinesAsync(new { action = "update", productId = "SEALANT-CLR", uom = "EA", qty = 4 });
+        using HttpResponseMessage add = await dealer.SetLinesAsync(AgentClient.Add("TRIMBD-1X4-WH", "EA", 1));
+
+        update.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await update.ReadAsync<CartDocument>()).Lines.Select(line => (line.ProductId, line.Qty)).ShouldBe([("SEALANT-CLR", 4), ("TRIMBD-1X4-GR", 1)], ignoreOrder: true);
+        add.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await add.ReadProblemAsync()).Errors.ShouldNotBeNull()["changes[0]"].Single().ShouldContain("above the cap of 1");
     }
 
     public static TheoryData<object, string> InvalidChanges => new()
