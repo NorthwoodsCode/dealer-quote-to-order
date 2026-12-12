@@ -14,13 +14,14 @@
   width: 100%;
   padding: 0.75rem 1rem;
   text-align: left;
-  background: #fff;
-  border: 1px solid #ccd3cd;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   min-height: 44px;
 }
 
 .option:hover:not(:disabled),
 .option:focus-visible {
-  border-color: #1f3d2b;
+  border-color: var(--color-control-border);
 }

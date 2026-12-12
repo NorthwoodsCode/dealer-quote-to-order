@@ -1,8 +1,74 @@
+/* Colour tokens. The app always sets <html data-theme="light|dark"> (see app/theme.ts), so the dark
+   palette is one override block; no prefers-color-scheme query is needed here. Every colour in the
+   CSS modules comes from these names. Text pairs reach WCAG AA (4.5:1) in both palettes. */
+:root {
+  color-scheme: light;
+  --color-bg: #f6f8f6;
+  --color-surface: #ffffff;
+  --color-text: #1c231e;
+  --color-text-muted: #4a554d;
+  --color-border: #ccd3cd;
+  --color-brand: #1f3d2b;
+  --color-brand-strong: #1f4d3a;
+  --color-on-brand: #ffffff;
+  --color-accent: #ffd166;
+  --color-on-accent: #3b2f00;
+  --color-focus: #1f6feb;
+  --color-ink: #2f3a33;
+  --color-preview-bg: #ffffff;
+  --color-control-border: #1f3d2b;
+  --color-disabled-bg: #6b786f;
+  --color-danger: #b3261e;
+  --color-danger-text: #7a1712;
+  --color-danger-bg: #fde8e6;
+  --color-warning-text: #664d03;
+  --color-warning-bg: #fff3cd;
+  --color-warning-border: #e0c36a;
+  --color-success-text: #1b5e28;
+  --color-success-bg: #d9f0dc;
+  --color-info-text: #0b3d75;
+  --color-info-bg: #d6e8fb;
+  --color-neutral-text: #2b2f32;
+  --color-neutral-bg: #e2e3e5;
+  --color-neutral-border: #6c757d;
+  --color-violet-text: #4a2a80;
+  --color-violet-bg: #e7dcf7;
+}
+
+/* The door drawing (DoorPreview.tsx) uses fixed light fills and dark strokes, so its panel
+   (--color-preview-bg) and label ink stay light in the dark theme. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #111614;
+  --color-surface: #1a211d;
+  --color-text: #e6ebe7;
+  --color-text-muted: #b4bfb7;
+  --color-border: #3d4a42;
+  --color-focus: #79b0ff;
+  --color-control-border: #6fae8a;
+  --color-disabled-bg: #4a554d;
+  --color-danger: #ff7b72;
+  --color-danger-text: #ffb4ab;
+  --color-danger-bg: #4a1d1a;
+  --color-warning-text: #f5d78a;
+  --color-warning-bg: #3d3009;
+  --color-warning-border: #a8832a;
+  --color-success-text: #9be3a8;
+  --color-success-bg: #1c3d24;
+  --color-info-text: #a8cdf5;
+  --color-info-bg: #12325a;
+  --color-neutral-text: #d5d9dc;
+  --color-neutral-bg: #33393d;
+  --color-neutral-border: #9aa3aa;
+  --color-violet-text: #d4bcf5;
+  --color-violet-bg: #3a2763;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  color: #1c231e;
-  background: #f6f8f6;
+  color: var(--color-text);
+  background: var(--color-bg);
 }
 
 button {
@@ -52,6 +118,6 @@ select:focus-visible,
 textarea:focus-visible,
 input:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #1f6feb;
+  outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }

@@ -7,26 +7,26 @@
 }
 
 .Queued {
-  background: #e3e8ee;
-  color: #26323f;
+  background: var(--color-neutral-bg);
+  color: var(--color-neutral-text);
 }
 
 .Submitted {
-  background: #d6e8fb;
-  color: #0b3d75;
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
 }
 
 .Shipped {
-  background: #d9f0dc;
-  color: #1b5e28;
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
 }
 
 .Invoiced {
-  background: #e7dcf7;
-  color: #4a2a80;
+  background: var(--color-violet-bg);
+  color: var(--color-violet-text);
 }
 
 .DeadLettered {
-  background: #fbd9d6;
-  color: #7a1712;
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
 }

@@ -2,8 +2,8 @@
   margin: 0;
   padding: 0.75rem;
   overflow-x: auto;
-  background: #fff;
-  border: 1px solid #ccd3cd;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   font-family: ui-monospace, monospace;
   font-size: 0.85rem;
@@ -42,24 +42,24 @@
 }
 
 .accepted {
-  background: #d9f0dc;
-  color: #1b5e28;
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
 }
 
 .accepted-with-errors {
-  background: #fdf0c8;
-  color: #6b4b00;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
 }
 
 .rejected {
-  background: #fbd9d6;
-  color: #7a1712;
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
 }
 
 .positive {
-  color: #8f1d1d;
+  color: var(--color-danger-text);
 }
 
 .negative {
-  color: #1b5e28;
+  color: var(--color-success-text);
 }

@@ -2,12 +2,12 @@
   width: 100%;
   max-width: 22rem;
   height: auto;
-  background: #fff;
-  border: 1px solid #ccd3cd;
+  background: var(--color-preview-bg);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
 }
 
 .label {
   font-size: 12px;
-  fill: #2f3a33;
+  fill: var(--color-ink);
 }

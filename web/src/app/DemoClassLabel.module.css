@@ -9,12 +9,12 @@
 }
 
 .simulated {
-  background: #fff3cd;
-  color: #664d03;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
 }
 
 .concept {
-  background: #e2e3e5;
-  color: #2b2f32;
-  border: 1px dashed #6c757d;
+  background: var(--color-neutral-bg);
+  color: var(--color-neutral-text);
+  border: 1px dashed var(--color-neutral-border);
 }

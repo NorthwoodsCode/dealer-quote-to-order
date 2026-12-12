@@ -4,8 +4,8 @@
   max-width: 28rem;
   margin-top: 1.5rem;
   padding: 0.5rem 1rem 1rem;
-  background: #fff;
-  border: 1px solid #ccd3cd;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
 }
 
@@ -20,7 +20,7 @@
 }
 
 .field input[aria-invalid='true'] {
-  outline: 2px solid #b3261e;
+  outline: 2px solid var(--color-danger);
 }
 
 .subtotal {
@@ -56,8 +56,8 @@
 .agentBanner {
   margin: 0 0 1rem;
   padding: 0.5rem 0.75rem;
-  background: #fff4d6;
-  border: 1px solid #c79a1e;
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
   border-radius: 6px;
   font-weight: 600;
 }
@@ -68,9 +68,9 @@
 
 .replayBadge {
   padding: 0.1rem 0.5rem;
-  background: #1f4d3a;
+  background: var(--color-brand-strong);
   border-radius: 999px;
-  color: #fff;
+  color: var(--color-on-brand);
   font-size: 0.85rem;
   font-weight: 700;
 }
