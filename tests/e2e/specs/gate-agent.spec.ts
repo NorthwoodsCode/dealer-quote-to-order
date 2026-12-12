@@ -27,6 +27,12 @@ declare global {
   }
 }
 
+test.afterEach(async () => {
+  // Leave the stack as the other specs expect it: both switches on, and a reset that also cancels a running replay.
+  await setAgentSettings({ toolsEnabled: true, webMcpEnabled: true })
+  await resetDemo()
+})
+
 test.beforeEach(async ({ page }) => {
   await resetDemo()
   // A browser without the WebMCP origin trial has no document.modelContext; this fake records what the page registers.
