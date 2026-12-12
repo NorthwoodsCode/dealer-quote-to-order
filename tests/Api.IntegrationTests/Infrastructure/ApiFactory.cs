@@ -142,12 +142,18 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
     /// <summary>Takes the next M3 call number; used by the switch handler.</summary>
     public int NextErpCall() => Interlocked.Increment(ref erpCalls);
 
-    /// <summary>Clears the call cut-off and the lost response, and restarts the count.</summary>
+    /// <summary>
+    /// Clears the call cut-off and the lost response, restarts the count and closes the read circuit breaker: the faults stand
+    /// for a dispatcher that stopped, and the host that takes over starts with a closed breaker. Without the close, the cut-off
+    /// calls of one test stay in the breaker's ten-second sampling window and can open it during the next test's dispatch,
+    /// which made the resume tests depend on the order xunit ran them in.
+    /// </summary>
     public void ClearErpFaults()
     {
         FailAfterErpCalls = null;
         LoseResponseOfErpCall = null;
         ResetErpCalls();
+        CloseErpBreaker();
     }
 
     /// <summary>The background dispatcher's control; tests that call the dispatcher directly pause it first.</summary>
