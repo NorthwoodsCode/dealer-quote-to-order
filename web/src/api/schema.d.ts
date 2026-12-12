@@ -888,7 +888,7 @@ export interface paths {
         };
         /**
          * The per-dealer demo tokens for MCP clients
-         * @description Derived from the startup admin token, one per customer, so they change with it and never live on disk. For the demo laptop only.
+         * @description Derived from the startup admin token, one per customer, so they change with it and never live on disk. Each token reaches only the agent tool routes under /api/v1/agent. For the demo laptop only.
          */
         get: operations["listDealerTokens"];
         put?: never;
@@ -1228,7 +1228,7 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
             /** @description True when an agent tool last changed the lines; the UI then shows 'Agent-prepared cart: review before submitting.' The mark clears on a manual change, on submit and on reset */
-            agentPrepared?: boolean;
+            agentPrepared: boolean;
             /** Format: date-time */
             agentPreparedAt?: string;
         };

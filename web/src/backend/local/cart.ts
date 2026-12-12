@@ -108,6 +108,7 @@ export function presentCart(cart: StoredCart): Cart {
     currency: CURRENCY,
     lines,
     updatedAt: cart.updatedAt,
+    agentPrepared: false,
   }
   if (lines.every((line) => line.extendedPrice !== undefined)) {
     presented.subtotal = round2(lines.reduce((sum, line) => sum + line.extendedPrice!, 0))

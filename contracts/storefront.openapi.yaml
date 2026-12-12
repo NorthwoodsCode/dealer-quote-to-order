@@ -14,8 +14,9 @@ info:
       from the browser must send the anti-forgery header `X-XSRF-TOKEN` with the value
       of the `XSRF-TOKEN` cookie that every response sets.
     - Scripts and the MCP server: `Authorization: Bearer <demo token>`. Dealer tokens
-      are scoped to one customer (one per dealer, derived at startup; `GET /api/v1/ops/agent/tokens`
-      lists them). The admin token grants `/api/v1/ops/*`.
+      are scoped to one customer and to the agent tool routes under `/api/v1/agent` (one per
+      dealer, derived from the admin token; `GET /api/v1/ops/agent/tokens` lists them; every
+      other route answers 403 to them). The admin token grants `/api/v1/ops/*`.
     - 401 when unauthenticated, 403 for the wrong customer or role.
     - ERP mock to Api: `POST /api/v1/internal/erp-events` carries the shared secret that
       `dev.sh` generates at startup in the `X-Erp-Events-Secret` header. No session, no demo
@@ -1433,7 +1434,7 @@ paths:
       tags: [ops]
       operationId: listDealerTokens
       summary: The per-dealer demo tokens for MCP clients
-      description: Derived from the startup admin token, one per customer, so they change with it and never live on disk. For the demo laptop only.
+      description: Derived from the startup admin token, one per customer, so they change with it and never live on disk. Each token reaches only the agent tool routes under /api/v1/agent. For the demo laptop only.
       responses:
         "200":
           description: One token per customer
@@ -2092,7 +2093,7 @@ components:
           $ref: "#/components/schemas/LineConfiguration"
     Cart:
       type: object
-      required: [id, customerId, shipToId, currency, lines, updatedAt]
+      required: [id, customerId, shipToId, currency, lines, updatedAt, agentPrepared]
       properties:
         id:
           type: string
