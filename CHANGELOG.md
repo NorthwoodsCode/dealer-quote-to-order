@@ -3,6 +3,43 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After M5: dark theme (2026-12-12, branch `dark-theme`)
+
+Added
+
+- A dark theme for the storefront, the ops console and the browser-only preview. It follows the
+  operating system's colour scheme by default.
+- A **Theme** control (System, Light, Dark) in the header after the session area:
+  `web/src/app/theme.ts` (preference, effective theme, `<html data-theme>`, media-query sync, the
+  `useThemePreference` hook) and `ThemeToggle.tsx`. The choice is kept in `localStorage` under
+  `northwoods-theme`.
+- Vitest tests for the theme module, the control and its place in the header; Playwright dark
+  variants of both accessibility specs and a theme-control test in each.
+- `docs/screenshots/configurator-dark.png`, captured by `capture.spec.ts`.
+- `docs/DECISIONS.md` "Dark theme (after M5)", `docs/KNOWN_GAPS.md` "After the dark theme".
+
+Changed
+
+- Stylesheet colours are CSS custom properties with a light and a dark value; near-identical light
+  shades were merged into one token each and the light look is kept.
+- README quick start, screenshots table, `docs/DEMO_SCRIPT.md` (pre-flight item, track F) and
+  `docs/ARCHITECTURE.md` (cross-cutting concerns) describe the theme.
+
+Checks
+
+- `./test.sh --web-only`: lint with zero warnings, format, typecheck, 206 Vitest tests (196 before).
+- Full-mode Playwright 53/53 twice (41 before: 12 new dark-theme page checks and the theme-control
+  test), each run under four minutes, including every page's WCAG contrast check in the dark theme.
+- Preview Playwright 34/34 twice against a fresh `scripts/build-preview.sh` build (22 before), with
+  the .NET suite (995) and the web suite run again by `./test.sh --e2e-preview`.
+- `npm --prefix tests/e2e run screenshots` 2/2; `docs/screenshots/configurator-dark.png` added, the
+  eleven light pictures kept as they were.
+- Review of the diff by one reviewer: seven findings (two about the docs, five nits), all applied:
+  screenshot count, the ERP tag border kept dark amber, two unused tokens removed, storage writes
+  guarded so a full or read-only `localStorage` cannot stop the theme from applying, wording.
+- `scripts/audit.sh` on the clean tree: all six checks PASS (tests, clean tree, gitleaks, banned
+  terms, work markers, demo-class labels).
+
 ## M5: Demo polish (2026-12-11, branch `m5-polish`, tag `v1.0-demo`)
 
 Added

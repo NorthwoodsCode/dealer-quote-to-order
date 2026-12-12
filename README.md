@@ -130,6 +130,11 @@ a clear message when they differ. Demo credentials are generated into the git-ig
 `.run/secrets.env` on the first `./dev.sh`. Sign in as `Hometown Buyer`, `Lakeside Buyer` or
 `Northwoods Ops` from the sign-in page; there are no passwords in the demo.
 
+The storefront and the ops console have a dark theme. They follow the operating system's colour
+scheme by default; the **Theme** control in the header (System, Light, Dark) pins one, and the
+choice is kept in the browser (`localStorage` key `northwoods-theme`). The browser-only preview
+has the same control.
+
 ## Screenshots
 
 Captured by `npm --prefix tests/e2e run screenshots` against the running stack after a reset.
@@ -139,6 +144,7 @@ Captured by `npm --prefix tests/e2e run screenshots` against the running stack a
 | ![Configurator with the price breakdown](docs/screenshots/configurator.png) Configurator with rules and the price breakdown | ![Order timeline](docs/screenshots/order-timeline.png) Order page with the ERP order number and timeline |
 | ![Ops console](docs/screenshots/ops-console.png) Ops console: integration log, outbox, chaos controls | ![EDI document](docs/screenshots/edi-document.png) An inbound 850 with its price variances |
 | ![Agent-prepared cart](docs/screenshots/agent-prepared-cart.png) Agent-prepared cart under review | ![Agent audit log](docs/screenshots/agent-audit-log.png) The agent audit log after a replay |
+| ![Configurator in the dark theme](docs/screenshots/configurator-dark.png) The configurator in the dark theme (the other pictures are light) | |
 
 ## Real, simulated, concept
 

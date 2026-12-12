@@ -3,6 +3,26 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After the dark theme
+
+- **The contrast check covers dark only where the specs run it.** `checkContrast` in
+  `tests/e2e/support/a11y.ts` runs in the dark theme on the storefront pages, the sign-in page, the
+  ops console and the EDI playground; the two EDI document pages and the keyboard-only flow run in
+  light only. Its limits stay (solid backgrounds only; no hover, active or error states reached by
+  interaction, no text over images or gradients). Palette ratios were computed by script for the
+  token pairs, not for every state of every control.
+- **The focus ring on the header measures 2.57:1 in light** (`--color-focus` on `--color-brand`),
+  under the 3:1 guideline for non-text contrast; it was so before the theme work. In dark the ring
+  reaches 5.38:1. A second ring colour for dark surfaces would close it.
+- **Eleven of the twelve committed screenshots are light.** Only `docs/screenshots/configurator-dark.png`
+  shows the dark theme; re-take the others in dark if a dark deck is wanted.
+- **A pinned dark choice can flash the light palette for one frame on a cold load,** because the
+  attribute is set by the bundle and not by an inline script in `index.html`.
+- **Native controls follow `color-scheme`,** so the select popup and scrollbars depend on the
+  browser; the pre-flight checklist pins the theme that was rehearsed.
+- **The door preview and status badges have no separate dark audit;** they use the same tokens as
+  the rest of the page and are covered only by the page-level contrast check.
+
 ## After M5
 
 - **Lighthouse is not run by the tool.** `lighthouse` and `@axe-core/playwright` are outside the

@@ -502,3 +502,24 @@ script is `docs/DEMO_SCRIPT.md` and the reference set is `docs/ARCHITECTURE.md`,
 - **`ApiFactory.ClearErpFaults()` closes the read circuit breaker.** The resume tests cut the ERP off on purpose; those failures stayed in the breaker's ten-second sampling window and, in the order xunit ran the class from a fresh clone (the order differs by checkout path), opened it during the next test's dispatch, so the "restarted" dispatcher met an open breaker and the order stayed `Queued`. A host that takes over after a stop starts with a closed breaker; the fixture now models that, the `ErpDown` setter already did, and no production code changed. Found by the fresh-clone gate run, which failed twice on this before the fix.
 - **A timing assertion that fails under test load is re-run on a quiet machine and recorded, not loosened.** `OpsResetTests` measured a 5334 ms reset once in the fresh-clone gate, while four test hosts were migrating and seeding at once; the five-second budget is the spec's, so the test stays as it is, the gate evidence names both runs and `docs/KNOWN_GAPS.md` carries the mechanism and the remedy.
 - **The M3 walkthrough's description of control-number allocation was corrected** (`INSERT OR IGNORE`, `UPDATE` and a read, not `UPDATE ... RETURNING`); walkthroughs are history but must not describe code that never existed.
+
+## Dark theme (after M5)
+
+- **Colours are CSS custom properties (`--color-*`) in `web/src/index.css`.** One set of role names
+  (background, surface, text, brand, status pairs) lets a second palette override values without
+  touching any component stylesheet.
+- **`<html data-theme="light|dark">` always carries the effective theme.** The attribute is set
+  from the stored choice or the system scheme, so CSS needs one dark block and no
+  `prefers-color-scheme` duplicate that could disagree with it.
+- **The stored choice is `localStorage` key `northwoods-theme`, `light` or `dark`; absent means
+  System.** Removing the key for System keeps "follow the machine" as the default state, with no
+  third stored value to migrate.
+- **A `<select>` labelled Theme, not a toggle button.** There are three states, and a select
+  reads its current value to a screen reader and is a native 44 px control.
+- **No inline script before first render.** `startThemeSync()` runs before React mounts, which is
+  enough for this client-rendered app and keeps the page free of inline scripts; a pinned dark
+  choice on a very slow load can flash the light palette for one frame.
+- **The light palette keeps the old values; near-identical shades were merged.** Four warning
+  backgrounds, four warning texts, two danger texts and two neutral pairs became one token each,
+  within a few units of each other, and the ERP tag's border now uses the warning text colour
+  instead of a third amber. The eleven light screenshots stand; no contrast pair got worse.
