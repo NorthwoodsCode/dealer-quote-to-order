@@ -3,11 +3,43 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After M5
+
+- **Lighthouse is not run by the tool.** `lighthouse` and `@axe-core/playwright` are outside the
+  approved stack. Brandon runs Lighthouse by hand against the published preview and the local
+  storefront; the automated stand-in is `tests/e2e/support/a11y.ts` (images, accessible names,
+  heading order, landmarks, WCAG contrast on solid backgrounds, keyboard focus, tablet overflow and
+  control height), which does not cover screen-reader output, text over images or gradients,
+  element opacity, hover and active states, 400 percent zoom reflow, motion, or states reached
+  only after an interaction (dialogs, error states).
+- **Tables narrower than 1024 px are `display: block` scroll containers.** Some browsers and
+  screen readers drop table semantics for a block table, and the scroll region itself is not
+  keyboard-focusable, which an audit tool may flag; the layout fix was preferred over a
+  responsive re-layout of every table at the end of the build.
+- **The network-off run, the tablet cache, the recordings and Lighthouse are manual** pre-flight
+  items in `docs/DEMO_SCRIPT.md`. The assistant cannot switch this machine's network off for one
+  process, so the fresh-clone gate ran with the network available for `./setup.sh` only.
+- **The latency step of beat 3 is droppable.** After a reset the price cache is warm for the demo
+  customers, so a slow ERP does not show on the product page until the cache row ages past 30 s;
+  the script says the provenance label tells where the price came from and marks the step optional.
+- **Nothing in the ops console says that pre-fix mode and the lost-Confirm chaos must be set
+  before the order is placed.** The demo script carries the order of operations; a hint on the
+  console would be a small UI change.
+- **`agent-prepared-cart.png` shows the banner, not the "Replay" badge.** The badge lasts about
+  five seconds and its timing is not deterministic enough for a committed picture; the demo-track
+  spec asserts the badge live.
+- **The preview bundle is still one 547 kB chunk** (see "After M3"); route-level splitting was not
+  done in M5 because the service worker caches it after the first visit and the demo does not feel
+  it.
+- **The demo script has no live-model beat.** No model runs in the repository; beat 5 is the
+  recorded replay, and a live run through an external MCP client with a dealer token is the
+  presenter's to bring and rehearse (`docs/AGENT_SAFETY.md`).
+
 ## After M4
 
 - **No model runs in the demo.** The recorded transcripts in `evals/tasks` are authored by hand and
   shown with the "Replay" badge; a live model needs an external MCP client with a dealer token and
-  is the presenter's to bring. M5 decides whether a live run is part of the demo script.
+  is the presenter's to bring. M5 kept the demo script to the replay (see "After M5").
 - **The rate limiter is in memory and per process.** A restart forgets it, and two Api hosts would
   each allow the full rate.
 - **A body the framework cannot parse is not audited.** A malformed JSON body to a tool route is a
@@ -68,8 +100,8 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   `Domain.Wasm` and covered by tests, but the playground page shows the parse through the full
   result; a parse-only view (no partner) is not built.
 - **The preview bundle is one 547 kB chunk.** Vite warns above 500 kB; the EDI pages and the
-  bundled fixtures pushed it over. Splitting the ops and EDI routes into their own chunks is M5
-  polish.
+  bundled fixtures pushed it over. Splitting the ops and EDI routes into their own chunks was left
+  out of M5 (see "After M5").
 - **`edi certify` needs the ERP mock up** because every scenario reprices through the chain; exit
   code 2 says so. The command is tested in-process (`CertifyTests`), not as a child process, so the
   exit codes are asserted on the method, not on the shell.
@@ -114,7 +146,7 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   preview; the full version enforces it. The labels say the submission is simulated.
 - **Lighthouse is not run by the tool.** Brandon runs it by hand against
   https://northwoodscode.github.io/dealer-quote-to-order/ and the scores go in
-  `docs/walkthrough/M1P.md`.
+  `docs/walkthrough/M1P.md`; M5 added the automated stand-in (see "After M5").
 - **The WebAssembly bundle is large and unoptimized.** Without the `wasm-tools` workload the
   publish is not ahead-of-time compiled or size-trimmed (about 12 MB including compressed twins);
   it loads on the first call into the rules (a signed-in catalog or product page price, or the

@@ -1,14 +1,87 @@
 # Dealer Quote-to-Order POC
 
-> **Demo: fictional company and data.** Northwoods Demo Supply is an invented building-materials dealer platform. Every customer, product, price and document in this repository is synthetic.
+> **Demo: fictional company and data.** Northwoods Demo Supply is an invented building-materials
+> dealer platform. Every customer, product, price and document in this repository is synthetic.
 
-A small, runnable proof of concept of one slice of a B2B building-materials dealer platform: **configure → quote → order → ERP**, plus an EDI lane and an AI-agent lane that share the same order pipeline. Runs offline on one laptop with one command.
+## Sixty-second overview
 
-Status: Milestones 0, 1, 1P, 2, 3 and 4 complete (`docs/walkthrough/`); the browser-only preview is published at https://northwoodscode.github.io/dealer-quote-to-order/ (everything it does is Simulated and stays in the browser). Three services start with one command; the storefront signs in, searches the catalog, configures an entry door, prices it, keeps a cart and places an order. The Api queues the order and a background dispatcher delivers it to the ERP mock in recorded steps, so a retry after a lost response never creates a second ERP order; every ERP read has a time budget, a circuit breaker and a short cache whose fallback is labelled on the page; the ops console at `/ops` shows the integration log by trace id, the outbox with retry, the ERP's orders and the chaos controls that inject latency, errors, an outage or a lost Confirm into the mock. The EDI lane reads a trading partner's X12 850 from a watched inbox folder, answers with a 997 and an 855, places the order through the same chain, and writes an 856 with SSCC-18 labels and an 810 when the ERP mock ships and invoices; the ops console lists every EDI document raw and parsed next to a price-variance report, and an EDI playground runs the same parser in both run modes. The agent lane gives a language-model agent seven tools over MCP and WebMCP (read the catalog, prices, stock, the cart and the orders; change the cart's lines; never submit), scoped to one dealer, capped, switchable off from the ops console and written to an audit log; a person submits the agent-prepared cart, and ten authored transcripts replay the story offline under a "Replay" badge. The architecture diagram and the remaining rows of the table below land with the milestones that build them.
+A runnable proof of concept of one slice of a B2B building-materials dealer platform:
+**configure → price → cart → order → ERP**, plus an EDI lane and an AI-agent lane that feed the same
+order pipeline. .NET 10 minimal APIs, EF Core on SQLite, React with TypeScript; three services start
+with one command and run offline on one laptop. A buyer signs in, configures an entry door against a
+rules engine that explains every violation, sees a priced breakdown, and places an order. The Api
+queues the order in a transactional outbox and a background dispatcher delivers it to an ERP mock in
+recorded, resumable steps, so a lost response never creates a second ERP order. Every ERP read has a
+time budget, a circuit breaker and a short cache whose fallback is labelled on the page. A trading
+partner's X12 850 dropped in an inbox folder becomes an order through the same chain and is answered
+with a 997 and an 855, then an 856 and an 810 when the ERP ships and invoices. A language-model agent
+gets seven guarded tools over MCP and WebMCP, scoped to one dealer, capped, audited and switchable
+off, and can never submit: a person reviews the agent-prepared cart. An ops console shows the
+integration log by trace id, the outbox, the EDI documents, the agent audit log, the chaos controls
+that break the ERP on purpose, and a one-click reset. A browser-only preview of the storefront runs
+the same C# rules as WebAssembly on a phone, with everything it cannot do labelled **Simulated**.
+
+Status: every milestone (0, 1, 1P, 2, 3, 4 and 5) is complete and the gate commit is tagged
+`v1.0-demo`. The
+preview is published at <https://northwoodscode.github.io/dealer-quote-to-order/>. Start with
+[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for the three-minute and eight-minute tours,
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, and
+[docs/walkthrough/](docs/walkthrough/) for one walkthrough per milestone with its gate evidence.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    SF[Storefront and ops console<br/>React, RTK Query]
+    WM[WebMCP tools<br/>registered by the page]
+  end
+  subgraph Api["Api (.NET 10, SQLite)"]
+    HC[Handler chain<br/>validate, price, entitle, persist]
+    PR[Pricing<br/>cache, budgets, breaker]
+    OB[Outbox dispatcher<br/>resumable steps]
+    EP[EDI processor<br/>inbox watcher, X12 writers]
+    AG[Agent tool layer<br/>scope, caps, audit, kill switch]
+    OPS[Ops endpoints<br/>log, chaos, reset]
+  end
+  ERP[MockErp<br/>OAuth2, MI-style execute, chaos]
+  FS[(EDI inbox and outbox<br/>per partner)]
+  MCP[McpServer over stdio] --> AG
+  CLIENT[External MCP client] --> MCP
+  SF --> HC
+  SF --> OPS
+  WM --> AG
+  HC --> OB
+  HC --> PR
+  PR --> ERP
+  OB --> ERP
+  ERP -- ship and invoice events --> EP
+  FS --> EP
+  EP --> HC
+  EP --> FS
+  AG --> HC
+```
+
+Preview mode has no Api: the storefront runs the `Domain` project as WebAssembly with a local
+backend in the browser and a hand-written service worker ([docs/PREVIEW_MODE.md](docs/PREVIEW_MODE.md)).
+
+## What it proves
+
+| Duty | Evidence |
+|---|---|
+| E-commerce development (C#/.NET, TypeScript, React) | `web/` storefront and ops console, `src/Api` minimal APIs, one handler chain for every order source (`src/Domain/Handlers`, ADR-0003) |
+| ERP integrations | `src/Api/Erp` client with time budgets, retry and circuit breaker, `src/Api/Pricing` cache with labelled fallback, transactional outbox and resumable dispatcher (`src/Api/Outbox`, ADR-0002, ADR-0007) |
+| CPQ accuracy | Configurator rules with explanations and a price breakdown (`src/Domain/Configurator`, `docs/CONFIGURATOR_RULES.md`), rule tests in `tests/Domain.Tests` |
+| EDI onboarding | X12 library (`src/Edi`: 850 reader, 997/855/856/810 writers, SSCC-18), partner profiles (`edi/partners`), certification fixtures and `edi certify`, price-variance guard (ADR-0006) |
+| Customer-facing AI | Seven guarded MCP and WebMCP tools, audit log, ten eval tasks, no submit tool (`src/Api/Agent`, `src/McpServer`, `docs/AGENT_SAFETY.md`, ADR-0008) |
+| Production support and RCA | Ops console (`/ops`), fault injection in the ERP mock, outbox retry, `docs/RCA-001-duplicate-order-on-retry.md`, `docs/RUNBOOK.md` |
+| Quality and security | Tests at every layer, CI with build, lint, tests, secret scan and dependency audit, `docs/SECURITY.md`, `scripts/audit.sh` |
+| Documentation | `docs/ADR/`, `docs/RUNBOOK.md`, `docs/walkthrough/`, `docs/DEMO_SCRIPT.md`, `docs/AZURE_MAPPING.md`, `docs/PLATFORM_NOTES.md` |
 
 ## Quick start (Linux)
 
-Prerequisites, installed by you, never by the scripts: .NET 10 SDK (Microsoft build, `~/.dotnet`), Node 24 (via nvm, pinned in `.nvmrc`), `gitleaks` for the pre-push audit.
+Prerequisites, installed by you, never by the scripts: .NET 10 SDK (Microsoft build, `~/.dotnet`),
+Node 24 (via nvm, pinned in `.nvmrc`), `gitleaks` for the pre-push audit.
 
 ```bash
 ./setup.sh        # once, with network: tool restore, NuGet restore, npm ci, Playwright Chromium
@@ -17,88 +90,55 @@ Prerequisites, installed by you, never by the scripts: .NET 10 SDK (Microsoft bu
 ./test.sh --e2e   # the same, plus the Playwright suite in tests/e2e (starts the stack through dev.sh)
 ./demo-reset.sh   # returns the demo data to its seed
 ./agent-replay.sh [task]   # replays a recorded agent task against the running Api (reset first)
-dotnet run --project src/Api -- evals replay   # runs the ten agent eval tasks against a temp database and the running ERP mock
+dotnet run --project src/Api -- evals replay   # the ten agent eval tasks against a temp database and the running ERP mock
+dotnet run --project src/Api -- edi certify BIGBOX   # the EDI certification scenarios against the running stack
 npm --prefix tests/e2e test   # Playwright only; E2E_BROWSER_CHANNEL=chrome uses the installed Chrome
+npm --prefix tests/e2e run screenshots   # re-captures docs/screenshots against the running stack
 scripts/build-preview.sh          # publish Domain.Wasm and build the browser-only preview into web/dist
 npm --prefix web run preview:serve # serve the preview at http://localhost:4173/dealer-quote-to-order/
 ./test.sh --e2e-preview           # the Playwright preview suite against web/dist (build first)
 scripts/audit.sh  # pre-push audit: tests, clean tree, secret scan, banned terms, work markers, labels
 ```
 
-The scripts check the .NET and Node major versions against `global.json` and `.nvmrc` and stop with a clear message when they differ. Demo credentials are generated into the git-ignored `.run/secrets.env` on the first `./dev.sh`.
+The scripts check the .NET and Node major versions against `global.json` and `.nvmrc` and stop with
+a clear message when they differ. Demo credentials are generated into the git-ignored
+`.run/secrets.env` on the first `./dev.sh`. Sign in as `Hometown Buyer`, `Lakeside Buyer` or
+`Northwoods Ops` from the sign-in page; there are no passwords in the demo.
 
-Milestone walkthroughs live in [docs/walkthrough/](docs/walkthrough/); decisions in [docs/DECISIONS.md](docs/DECISIONS.md); what is deliberately not built yet in [docs/KNOWN_GAPS.md](docs/KNOWN_GAPS.md).
+## Screenshots
 
-## Preview mode
+Captured by `npm --prefix tests/e2e run screenshots` against the running stack after a reset.
 
-Preview mode is the storefront built to run entirely in the browser, for a phone or tablet with
-nothing to install. It uses the same configurator and pricing rules as the full version (the C#
-`Domain` project compiled to WebAssembly), keeps the cart and orders in the browser's local
-storage, opens offline after one visit (the pages that need the rules work offline once the
-runtime has been fetched once), and shows a banner on every page saying what is simulated or
-absent. It does not run the ERP, the order queue, the order handler chain or the agent tools.
-
-Build and serve it locally (needs the .NET SDK and Node, see Quick start):
-
-```bash
-scripts/build-preview.sh
-npm --prefix web run preview:serve   # http://localhost:4173/dealer-quote-to-order/
-```
-
-The published preview is at <https://northwoodscode.github.io/dealer-quote-to-order/> (GitHub Pages, deployed
-from `main` by `.github/workflows/pages.yml`; `docs/preview-qr.svg` encodes the same URL for a
-phone). The full version is the three-service stack started by `./dev.sh`. In preview, the sign-in picker, the prices and availability, and
-order submission (numbers `P-000001` and up) are **Simulated** and labelled so; the ops console
-needs the full version and says so; the screens that only describe the full system are listed on
-the in-app "What is real" page.
-
-## EDI lane
-
-The Api watches `edi/inbox/<partner>/` (`./dev.sh` creates one inbox and one outbox per profile in
-`edi/partners/`; `EDI_ROOT` moves the folder). Drop an X12 850 there, or use the drop control on the
-ops console's EDI page, and within two polls the partner has a 997 and an 855 in
-`edi/outbox/<partner>/`, the order has gone through the same chain as a storefront order, and the
-ops console shows the document raw and parsed next to its variance rows. Shipping the ERP order
-from the console posts ship and invoice events from the mock to the Api, which writes an 856 with
-SSCC-18 labels and an 810. Fixtures live in `edi/fixtures/` with their expected acknowledgments, the
-partner profile in `edi/partners/BIGBOX.json`, and the playground at `/edi/playground` runs the same
-parser in the full version and in the preview.
-
-```bash
-dotnet run --project src/Api -- edi certify BIGBOX   # with ./dev.sh running: seven scenarios, PASS or FAIL each
-```
-
-## Agent lane
-
-The seven agent tools live under `/api/v1/agent` and are reached three ways: `src/McpServer` is a
-stdio MCP server any MCP client can run with `API_URL` and a `DEALER_TOKEN` (`./dev.sh` prints the
-tokens and a ready client configuration); the storefront page registers three WebMCP tools in a
-browser with the origin trial while the operator's flag and the kill switch are on; and the ops
-console's Agent section replays ten authored transcripts (`evals/tasks/`) against the live data
-under a "Replay" badge. There is no submit tool: an agent prepares a cart, the cart page says
-"Agent-prepared cart: review before submitting.", and a person submits it, so the order says
-`source: agent`. Every call is scoped to one dealer, validated, capped (quantity per line, lines per
-cart, calls per minute), refused as 503 while the kill switch is off, and written to the audit log
-the ops console shows. A dealer token reaches only the agent routes. No model runs in the repository
-and no API key lives here; the threat model is `docs/AGENT_SAFETY.md` and the decision is ADR-0008.
-
-```bash
-./agent-replay.sh                                   # with ./dev.sh running: the reorder story, step by step
-dotnet run --project src/Api -- evals replay        # ten tasks, PASS or FAIL each, exit 0, 1 or 2
-API_URL=http://localhost:5080 DEALER_TOKEN=<from dev.sh> dotnet run --project src/McpServer   # the stdio server
-```
+| | |
+|---|---|
+| ![Configurator with the price breakdown](docs/screenshots/configurator.png) Configurator with rules and the price breakdown | ![Order timeline](docs/screenshots/order-timeline.png) Order page with the ERP order number and timeline |
+| ![Ops console](docs/screenshots/ops-console.png) Ops console: integration log, outbox, chaos controls | ![EDI document](docs/screenshots/edi-document.png) An inbound 850 with its price variances |
+| ![Agent-prepared cart](docs/screenshots/agent-prepared-cart.png) Agent-prepared cart under review | ![Agent audit log](docs/screenshots/agent-audit-log.png) The agent audit log after a replay |
 
 ## Real, simulated, concept
 
-| Class | Meaning | In this repo |
+| Class | Meaning | In this repository |
 |---|---|---|
-| Real | Code in this repository does the work | Seed model and validation, demo sign-in with cookie sessions and anti-forgery, transactional reset, problem details with trace ids, the storefront shell (M0); catalog, configurator rules, pricing, cart, order handler chain (M1); ERP client budgets, retry and circuit breaker, price and availability cache with labelled fallback, transactional outbox with a resumable background dispatcher, integration log keyed by the browser's trace id, ops console (M2); X12 004010 segment reader, envelope validation, 850 reader, 997/855/856/810 writers, partner profiles with item cross-reference and unit map, price-variance guard with a per-partner policy, SSCC-18 labels, inbox watcher and outbox files, EDI documents and variance report in the ops console, EDI playground in both modes, `edi certify` command (M3; the segment reader's core loop, the check digit and the report query are hand-written zones); the agent tool layer with customer scoping, caps, rate limit, kill switch and audit log, per-dealer demo tokens, the MCP server over stdio, the WebMCP tool registration, the replay runner and the `evals replay` command (M4) |
-| Simulated | Stand-in for a system this project does not own | ERP (`src/MockErp`: OAuth token endpoint in M0, order interface from M1, chaos faults and batch lookup from M2, ship and invoice events from M3), trading partner (the `BIGBOX` profile and its 850 fixtures), the model (none runs in the demo; a live model needs an external MCP client with a dealer token) and the authored replay transcripts shown under the "Replay" badge (M4); in preview mode also the sign-in picker, prices, availability, order submission and the ops console (a sentence saying it needs the full version) |
-| Concept | Static mock-up of an idea that is not built | The agent lane in the preview build, which has no Api: listed as Concept on the in-app "What is real" page (M4) |
+| Real | Code in this repository does the work | Everything except the three stand-ins below: the storefront and ops console, the Api with its handler chain, pricing cache, outbox dispatcher, EDI processor, agent tool layer and ops endpoints, the X12 library, the configurator rules, the MCP server, the replay runner, the eval and certify commands, the preview build |
+| Simulated | Stand-in for a system this project does not own, badged "Simulated" where it appears | The ERP (`src/MockErp`, an unaffiliated mock of an MI-style ERP interface with chaos controls), the trading partner (the `BIGBOX` profile and its 850 fixtures), the model (none runs in the demo; authored transcripts replay under the "Replay" badge; a live model needs an external MCP client with a dealer token); in preview mode also the sign-in picker, prices, availability, order submission, the orders and the ops console |
+| Concept | Described but not built, ribboned "Concept: not implemented" where it appears | The agent lane inside the preview build, which has no Api, listed as Concept on the in-app "What is real" page. No concept screens were added in M5 (`docs/DECISIONS.md`) |
+
+## Documentation
+
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md): three-minute and eight-minute tracks, recovery per beat, pre-flight checklist; [docs/ONE_PAGER.md](docs/ONE_PAGER.md) is the printable page with the QR codes.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ADR/](docs/ADR/) (eight accepted decisions), [docs/DECISIONS.md](docs/DECISIONS.md) (every default chosen where the specification was silent).
+- [docs/SECURITY.md](docs/SECURITY.md) and [docs/AGENT_SAFETY.md](docs/AGENT_SAFETY.md): threat models; [docs/RUNBOOK.md](docs/RUNBOOK.md) and [docs/RCA-001-duplicate-order-on-retry.md](docs/RCA-001-duplicate-order-on-retry.md): operations.
+- [docs/AZURE_MAPPING.md](docs/AZURE_MAPPING.md): what each piece would become in Azure; [docs/PLATFORM_NOTES.md](docs/PLATFORM_NOTES.md): the public documentation each pattern is modeled on, as a study guide.
+- [docs/KNOWN_GAPS.md](docs/KNOWN_GAPS.md): what is deliberately not built; [docs/PREVIEW_MODE.md](docs/PREVIEW_MODE.md): the browser-only build; [docs/walkthrough/](docs/walkthrough/): one walkthrough per milestone.
 
 ## AI-assistance note
 
-This repository was built spec-first with Claude Code from a build specification that is kept outside the repository. Hand-written parts carry a `// HAND-WRITTEN: Brandon Clark` header and are committed by the author himself; AI-assisted commits carry the tool's co-author trailer. For M1 (the handler chain's two zones) and M3 (the segment reader's core loop, the SSCC-18 check digit and the variance report query) the author waived the hand-written rule and the tool wrote the bodies against the committed tests, recorded in `docs/DECISIONS.md`.
+This repository was built spec-first with Claude Code from a build specification that is kept
+outside the repository. Hand-written parts carry a `// HAND-WRITTEN: Brandon Clark` header and are
+committed by the author himself; AI-assisted commits carry the tool's co-author trailer. For M1
+(the handler chain's two zones) and M3 (the segment reader's core loop, the SSCC-18 check digit and
+the variance report query) the author waived the hand-written rule and the tool wrote the bodies
+against the committed tests, recorded in `docs/DECISIONS.md`.
 
 ## License
 
