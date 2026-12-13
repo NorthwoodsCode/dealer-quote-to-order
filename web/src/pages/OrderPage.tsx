@@ -4,6 +4,7 @@ import { describeProblem, useGetOrderQuery, type Order } from '../api/storefront
 import type { DemoClass } from '../app/demoClass'
 import { ErpTag } from '../components/ErpTag'
 import { StatusBadge } from '../components/StatusBadge'
+import { TimelineStepper } from '../components/TimelineStepper'
 import shared from '../components/Shared.module.css'
 import { formatDateTime, formatMoney } from '../lib/format'
 import styles from './OrderPage.module.css'
@@ -151,6 +152,7 @@ function OrderDetails({ order }: { order: Order }) {
       </table>
       <p className={styles.total}>Total: {formatMoney(order.total, order.currency)}</p>
       <h2>Timeline</h2>
+      <TimelineStepper events={order.timeline} status={order.status} />
       <table className={shared.table}>
         <thead>
           <tr>

@@ -1,0 +1,125 @@
+.wrap {
+  margin: 0.5rem 0 1rem;
+}
+
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.node {
+  position: relative;
+  display: flex;
+  flex: 1 1 6rem;
+  flex-direction: column;
+  align-items: center;
+  min-width: 5rem;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+/* The connector runs from this node's mark to the next node's mark. */
+.node:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1rem;
+  left: calc(50% + 1.25rem);
+  width: calc(100% - 2.5rem);
+  border-top: 2px solid var(--color-border);
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--color-neutral-border);
+  border-radius: 50%;
+  background: var(--color-neutral-bg);
+  color: var(--color-neutral-text);
+  font-weight: 700;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.25rem;
+  color: var(--color-text);
+}
+
+.state {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.done .mark {
+  border-color: var(--color-success-text);
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.current .mark {
+  border-color: var(--color-info-text);
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.retried .mark {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.failed .mark {
+  border-color: var(--color-danger);
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.summary {
+  margin: 0.75rem 0 0;
+  font-weight: 600;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (max-width: 639px) {
+  .stepper {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .node {
+    flex: none;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-height: 3rem;
+    text-align: left;
+  }
+
+  .node:not(:last-child)::after {
+    top: 2rem;
+    left: 1rem;
+    width: 0;
+    height: calc(100% - 2rem);
+    border-top: 0;
+    border-left: 2px solid var(--color-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .current .mark {
+    animation: none;
+  }
+}
