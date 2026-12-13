@@ -10,15 +10,17 @@
   align-items: center;
   gap: 0.75rem 1.5rem;
   padding: 0.75rem 1.5rem;
-  background: var(--color-brand);
-  color: var(--color-on-brand);
+  background: var(--color-chrome);
+  color: var(--color-on-chrome);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .header a {
   color: inherit;
 }
 
-.brand {
+.header .brand {
+  color: var(--color-wordmark);
   font-size: 1.25rem;
   font-weight: 700;
   text-decoration: none;
@@ -43,6 +45,9 @@
 .nav a[aria-current='page'] {
   font-weight: 700;
   text-decoration: underline;
+  text-decoration-color: var(--color-brand-strong);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
 }
 
 .count {

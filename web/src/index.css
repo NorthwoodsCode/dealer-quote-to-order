@@ -1,11 +1,11 @@
 /* Colour tokens. The app always sets <html data-theme="light|dark"> (see app/theme.ts), so the dark
    palette is one override block; no prefers-color-scheme query is needed here. Every colour in the
    CSS modules comes from these names. Text pairs reach WCAG AA (4.5:1) in both palettes. The brand
-   values (navy, red, white surfaces, near-black text) are Brandon's choice; see docs/DECISIONS.md
-   "Palette". */
+   values (white chrome with navy text and red actions in light, navy chrome in dark, navy footer in
+   both) are Brandon's choice; see docs/DECISIONS.md "Palette" and "Palette, second pass". */
 :root {
   color-scheme: light;
-  --color-bg: #f5f6f9;
+  --color-bg: #ffffff;
   --color-surface: #ffffff;
   --color-text: #14181f;
   --color-text-muted: #4b5263;
@@ -13,6 +13,9 @@
   --color-brand: #0f1636;
   --color-brand-strong: #d41a2f;
   --color-on-brand: #ffffff;
+  --color-chrome: #ffffff;
+  --color-on-chrome: #0f1636;
+  --color-wordmark: #d41a2f;
   --color-accent: #d41a2f;
   --color-on-accent: #ffffff;
   --color-focus: #1f6feb;
@@ -45,6 +48,9 @@
   --color-border: #3b4263;
   --color-brand: #161d4a;
   --color-brand-strong: #d4262e;
+  --color-chrome: #161d4a;
+  --color-on-chrome: #ffffff;
+  --color-wordmark: #ffffff;
   --color-accent: #d4262e;
   --color-focus: #79b0ff;
   --color-control-border: #8b95c9;
