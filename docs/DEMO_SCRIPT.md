@@ -35,8 +35,8 @@ What the demo proves, by duty:
      **Northwoods Ops** (`ops@northwoods.demo`), then open **Ops** in the navigation.
    - **Terminal**: the second terminal, in the repository, nothing typed yet.
 4. Reset to the seed data: `./demo-reset.sh` (prints a JSON line with `durationMs`), or press
-   **Reset demo** in the Reset demo section at the bottom of the ops console and accept the browser
-   dialog "Reset the demo? Orders, the cart, the logs and the chaos settings go." The reset also
+   **Reset demo** in the Reset demo section at the bottom of the ops console, then **Yes, reset** in
+   the dialog "Reset the demo? Orders, the cart, the logs and the chaos settings go." The reset also
    switches off every chaos setting and pre-fix mode.
 5. Check the storefront: the cart is empty and **Orders** lists `W-000990` (Invoiced, the seeded
    history order the agent will reorder).
@@ -95,8 +95,9 @@ ties each ERP call to this request. That is the e-commerce and ERP integration d
 
 If it goes wrong. The order stays **Queued**: the ERP mock has chaos on or is down; open the ops
 console, clear the Chaos controls (or `./demo-reset.sh`) and the order turns **Submitted** within a
-few seconds. The Place order button does nothing: the PO number is empty or longer than 20
-characters. Nothing at all happens: `./demo-reset.sh`, sign in again if asked, and redo beats 1 and 2.
+few seconds. Place order shows "Enter a PO number." under the PO number field: type one of 20
+characters or fewer. Nothing at all happens: `./demo-reset.sh`, sign in again if asked, and redo
+beats 1 and 2.
 
 ### Beat 3: failure and recovery (about 45 s)
 
@@ -293,7 +294,7 @@ and the recording instead.
 
 | | **Reset demo** button (ops console) | `./demo-reset.sh` |
 |---|---|---|
-| What it calls | `POST /api/v1/ops/reset`, after a browser confirmation | the same route, with the admin token from `.run/secrets.env` |
+| What it calls | `POST /api/v1/ops/reset`, after a confirmation dialog | the same route, with the admin token from `.run/secrets.env` |
 | What it clears | orders (back to the seeded `W-000990`), carts, outbox, integration log, agent audit, EDI documents, the EDI inbox and outbox folders, price and inventory caches, chaos settings, pre-fix mode, a running replay | the same |
 | Time | the page prints "Reset in N ms." with a count per table | the JSON line has `durationMs`; measured 426 ms on the demo laptop |
 | When | you are already in the ops window | the stack is wedged enough that the UI is not usable, or you are in the terminal |

@@ -432,7 +432,7 @@ export function isNetworkError(error: unknown): boolean {
   return status === 'FETCH_ERROR' || status === 'TIMEOUT_ERROR'
 }
 
-/** The problem's title and detail as one sentence, or the generic sentence when the Api sent none. */
+/** The problem's title and detail as one sentence, or the generic one when the Api sent none. */
 export function problemSentence(error: unknown): string {
   const data = problemOf(error)
   if (data && typeof data.title === 'string') {
@@ -441,7 +441,7 @@ export function problemSentence(error: unknown): string {
   return 'The request failed. Check that the Api is running.'
 }
 
-/** One sentence for an alert: the problem's title and detail, with its trace id when the Api sent one. */
+/** One sentence for an alert: the problem's title and detail, plus the trace id if sent. */
 export function describeProblem(error: unknown): string {
   const text = problemSentence(error)
   const traceId = problemOf(error)?.traceId
