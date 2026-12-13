@@ -42,18 +42,31 @@ export function setPreference(preference: ThemePreference): void {
     if (preference === 'system') store?.removeItem(THEME_KEY)
     else store?.setItem(THEME_KEY, preference)
   } catch {
-    // A full or read-only storage (private browsing) loses the choice across loads but not the theme.
+    // A full or read-only storage (private browsing) cannot hold the choice, so the theme keeps
+    // following the system scheme.
   }
   applyTheme()
+  notify()
+}
+
+function notify(): void {
   listeners.forEach((listener) => listener())
 }
 
-/** Applies the effective theme now and again whenever the operating system's scheme changes. */
+function followSystemChange(): void {
+  applyTheme()
+  notify()
+}
+
+/**
+ * Applies the effective theme now and again whenever the operating system's scheme changes, and
+ * tells the hooks so a control that shows the effective theme re-renders.
+ */
 export function startThemeSync(): () => void {
   applyTheme()
   const query = darkQuery()
-  query?.addEventListener('change', applyTheme)
-  return () => query?.removeEventListener('change', applyTheme)
+  query?.addEventListener('change', followSystemChange)
+  return () => query?.removeEventListener('change', followSystemChange)
 }
 
 function subscribe(listener: () => void): () => void {
@@ -61,7 +74,11 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export function useThemePreference(): [ThemePreference, (preference: ThemePreference) => void] {
-  const preference = useSyncExternalStore(subscribe, readPreference, () => 'system' as const)
-  return [preference, setPreference]
+/** The theme in effect now: the stored choice, else the system scheme (light on the server). */
+export function useEffectiveTheme(): EffectiveTheme {
+  return useSyncExternalStore(
+    subscribe,
+    () => effectiveTheme(readPreference()),
+    () => 'light' as const,
+  )
 }

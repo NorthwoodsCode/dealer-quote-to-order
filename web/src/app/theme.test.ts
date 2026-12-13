@@ -1,3 +1,4 @@
+import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   applyTheme,
@@ -6,6 +7,7 @@ import {
   setPreference,
   startThemeSync,
   THEME_KEY,
+  useEffectiveTheme,
 } from './theme'
 
 type Listener = () => void
@@ -93,5 +95,24 @@ describe('theme', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
     applyTheme()
     expect(document.documentElement.dataset.theme).toBe('light')
+  })
+})
+
+describe('useEffectiveTheme', () => {
+  it('reflects setPreference and a media change while following the system', () => {
+    const media = stubMatchMedia(false)
+    const stop = startThemeSync()
+    try {
+      const { result } = renderHook(() => useEffectiveTheme())
+      expect(result.current).toBe('light')
+      act(() => setPreference('dark'))
+      expect(result.current).toBe('dark')
+      act(() => setPreference('system'))
+      expect(result.current).toBe('light')
+      act(() => media.set(true))
+      expect(result.current).toBe('dark')
+    } finally {
+      stop()
+    }
   })
 })

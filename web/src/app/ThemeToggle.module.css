@@ -1,16 +1,165 @@
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: inherit;
+/*
+ * The sun/moon switch. The icon morphs between the two: the sun's disc grows into the moon's
+ * while a masked circle bites the crescent out of it, the rays shrink away, the orb tilts and
+ * three stars fade in and twinkle. The glow takes the accent colour for the sun and the focus
+ * colour for the moon. Every motion stops under prefers-reduced-motion.
+ */
+
+.button {
+  --glow: var(--color-accent);
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--color-on-brand);
+  background: color-mix(in srgb, var(--color-on-brand) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-on-brand) 35%, transparent);
+  border-radius: 50%;
+  transition:
+    background-color 0.25s var(--ease),
+    border-color 0.25s var(--ease),
+    box-shadow 0.35s var(--ease),
+    transform 0.2s var(--ease);
 }
 
-.select {
-  min-height: 44px;
-  padding: 0 0.5rem;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  font: inherit;
+.button[data-mode='dark'] {
+  --glow: var(--color-focus);
+}
+
+.button:hover {
+  background: color-mix(in srgb, var(--color-on-brand) 18%, transparent);
+  border-color: color-mix(in srgb, var(--glow) 70%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--glow) 35%, transparent),
+    0 0 18px color-mix(in srgb, var(--glow) 65%, transparent);
+  transform: scale(1.06);
+}
+
+.button:active {
+  transform: scale(0.92);
+}
+
+.button:focus-visible {
+  outline: 3px solid var(--color-on-brand);
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 26px;
+  height: 26px;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.orb {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--glow) 60%, transparent));
+  transition:
+    transform 0.55s var(--ease),
+    filter 0.35s var(--ease);
+}
+
+.button[data-mode='dark'] .orb {
+  transform: rotate(-40deg);
+}
+
+.body {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.55s var(--ease);
+}
+
+.button[data-mode='dark'] .body {
+  transform: scale(1.7);
+}
+
+.bite {
+  transform: translate(12px, -5px);
+  transition: transform 0.55s var(--ease);
+}
+
+.button[data-mode='dark'] .bite {
+  transform: translate(0, 0);
+}
+
+.rays {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transition:
+    transform 0.45s var(--ease),
+    opacity 0.3s var(--ease);
+}
+
+.button[data-mode='dark'] .rays {
+  transform: scale(0.2) rotate(90deg);
+  opacity: 0;
+}
+
+.stars {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transform: scale(0.6);
+  transition:
+    transform 0.45s var(--ease) 0.1s,
+    opacity 0.3s var(--ease) 0.1s;
+}
+
+.button[data-mode='dark'] .stars {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.button[data-mode='dark'] .stars circle {
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+
+.button[data-mode='dark'] .stars circle:nth-child(2) {
+  animation-delay: 0.8s;
+}
+
+.button[data-mode='dark'] .stars circle:nth-child(3) {
+  animation-delay: 1.6s;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1024px) {
+  /*
+   * The header wraps here and the session area no longer floats right; keep the switch at the end
+   * of its row.
+   */
+  .button {
+    margin-left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .orb,
+  .body,
+  .bite,
+  .rays,
+  .stars {
+    transition: none;
+  }
+
+  .button[data-mode='dark'] .stars circle {
+    animation: none;
+  }
 }

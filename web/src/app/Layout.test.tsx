@@ -43,10 +43,10 @@ describe('Layout', () => {
 })
 
 describe('Layout theme control', () => {
-  it('offers the Theme control in the header', () => {
+  it('offers the Dark theme switch in the header', () => {
     stubFetch({ ...signedOut })
     renderApp('/')
-    expect(screen.getByRole('combobox', { name: 'Theme' })).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Dark theme' })).toBeInTheDocument()
   })
 })
 
