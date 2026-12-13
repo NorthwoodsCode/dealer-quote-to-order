@@ -105,6 +105,9 @@
   gap: 0.75rem;
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
+  /* The scroll box clips at its padding edge; this keeps the 5 px focus ring visible. */
+  padding: 0.4rem;
+  margin: -0.4rem;
 }
 
 .summary {

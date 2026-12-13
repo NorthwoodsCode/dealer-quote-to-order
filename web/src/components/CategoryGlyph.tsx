@@ -1,12 +1,11 @@
 import styles from './CategoryGlyph.module.css'
 
-type Shape = 'door' | 'trim' | 'hardware' | 'sealant' | 'panel' | 'generic'
+type Shape = 'door' | 'trim' | 'hardware' | 'panel' | 'generic'
 
 const shapeOf: Record<string, Shape> = {
   entryDoors: 'door',
   trim: 'trim',
   accessories: 'hardware',
-  sealant: 'sealant',
   siding: 'panel',
 }
 
@@ -36,15 +35,6 @@ function paths(shape: Shape) {
           <circle cx="20" cy="14" r="7" />
           <path d="M20 21v13" />
           <path d="M20 28h5M20 33h4" />
-        </>
-      )
-    case 'sealant':
-      return (
-        <>
-          <path d="M14 6h12v6H14z" />
-          <path d="M12 12h16v18H12z" />
-          <path d="M20 30v5" />
-          <path d="M16 20h8" />
         </>
       )
     case 'panel':

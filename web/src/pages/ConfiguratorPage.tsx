@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Link, useParams } from 'react-router'
 import {
-  describeProblem,
   useAddCartLineMutation,
   useGetConfiguratorSchemaQuery,
   useValidateConfigurationQuery,
@@ -10,6 +9,7 @@ import {
   type OptionDefinition,
   type Violation,
 } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { DoorPreview } from '../components/DoorPreview'
 import { ExplodedBom } from '../components/ExplodedBom'
@@ -236,7 +236,8 @@ function useSummaryBarInset(bar: RefObject<HTMLElement | null>) {
     const root = document.documentElement
     function apply() {
       const height = narrow.matches && element ? element.offsetHeight : 0
-      element?.parentElement?.style.setProperty('--summary-bar-height', `${height}px`)
+      if (height > 0) root.style.setProperty('--summary-bar-height', `${height}px`)
+      else root.style.removeProperty('--summary-bar-height')
       root.style.scrollPaddingBottom = height > 0 ? `${height + 16}px` : ''
     }
     const observer = new ResizeObserver(apply)
@@ -246,6 +247,7 @@ function useSummaryBarInset(bar: RefObject<HTMLElement | null>) {
     return () => {
       observer.disconnect()
       narrow.removeEventListener('change', apply)
+      root.style.removeProperty('--summary-bar-height')
       root.style.scrollPaddingBottom = ''
     }
   }, [bar])
@@ -284,7 +286,7 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
   return (
     <div className={styles.layout}>
       <div className={styles.main}>
-        {error && <p role="alert">{describeProblem(error)}</p>}
+        {error && <ErrorPanel error={error} />}
         {data && data.violations.length > 0 && <Violations violations={data.violations} />}
         <div className={styles.options}>
           {schema.options.map((option) => (
@@ -351,7 +353,7 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
               {blocker} {!signedIn && !sessionLoading && <Link to="/sign-in">Sign in</Link>}
             </p>
           )}
-          {addError && <p role="alert">{describeProblem(addError)}</p>}
+          {addError && <ErrorPanel error={addError} />}
           {added && (
             <p role="status">
               Added to your cart. <Link to="/cart">Go to cart</Link>
@@ -370,7 +372,7 @@ export function ConfiguratorPage() {
     <>
       <h1>{data ? `Configure: ${data.name}` : 'Configure a door'}</h1>
       {isLoading && <p>Loading options…</p>}
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && <Configurator key={data.model} schema={data} />}
     </>
   )

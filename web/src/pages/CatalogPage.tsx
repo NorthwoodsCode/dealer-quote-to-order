@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
-  describeProblem,
   useGetRealTimePricingQuery,
   useListProductsQuery,
   type PriceResult,
   type Product,
   type ProductCategory,
 } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { CategoryGlyph } from '../components/CategoryGlyph'
 import shared from '../components/Shared.module.css'
@@ -106,14 +106,13 @@ export function CatalogPage() {
 
   const [text, setText] = useState(q)
   const debouncedText = useDebounced(text, 250)
-  // The effect below must react to the debounced text only, not to every change of the URL,
-  // or "Clear filters" would be undone by the old text that is still waiting out the delay.
-  const currentQ = useRef(q)
+  // setParams changes identity on every URL change, so the effect below runs again when "Clear
+  // filters" empties q while the old text is still waiting out the delay. Remembering the last
+  // text that was written keeps that run from putting the old text back.
+  const applied = useRef(debouncedText)
   useEffect(() => {
-    currentQ.current = q
-  }, [q])
-  useEffect(() => {
-    if (debouncedText === currentQ.current) return
+    if (debouncedText === applied.current) return
+    applied.current = debouncedText
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
@@ -203,7 +202,7 @@ export function CatalogPage() {
           </button>
         )}
       </div>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && data.items.length === 0 && (
         <p className={styles.empty}>No products match. Clear filters or try another word.</p>
       )}

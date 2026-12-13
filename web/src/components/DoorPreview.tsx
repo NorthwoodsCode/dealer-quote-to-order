@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { doorModel, pointsAttribute, type Leaf } from './doorModel'
 import styles from './DoorPreview.module.css'
 
@@ -11,6 +11,8 @@ const MULLION_IN = 1.25
 const TRANSOM_IN = 14
 const BRICK_MOLD_PX = 4
 const OPEN_ANGLE = 90
+/** How long the swing takes, in milliseconds. */
+const SWING_MS = 450
 
 function inches(value: string | undefined, fallback: number): number {
   const parsed = Number(value)
@@ -30,13 +32,40 @@ const GLASS_WORDS: Record<string, string> = {
   decorative: 'a decorative glass insert',
 }
 
-function suffix(index: number): string {
-  return index === 0 ? '' : `-${index + 1}`
-}
-
 /** Parametric elevation of the configured door, drawn from the selections alone. */
 export function DoorPreview({ selections }: { selections: Record<string, string> }) {
-  const [open, setOpen] = useState(false)
+  const [angle, setAngle] = useState(0)
+  const [target, setTarget] = useState(0)
+  const open = target === OPEN_ANGLE
+  const angleRef = useRef(0)
+  const frameRef = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(frameRef.current), [])
+
+  // Swing over a few frames; one jump under reduced motion or where frames are not available.
+  function toggle() {
+    const next = open ? 0 : OPEN_ANGLE
+    setTarget(next)
+    cancelAnimationFrame(frameRef.current)
+    const reduced =
+      typeof window.matchMedia !== 'function' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced || typeof requestAnimationFrame !== 'function') {
+      angleRef.current = next
+      setAngle(next)
+      return
+    }
+    const from = angleRef.current
+    const start = performance.now()
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / SWING_MS)
+      const eased = 1 - (1 - t) ** 3
+      const current = from + (next - from) * eased
+      angleRef.current = current
+      setAngle(current)
+      if (t < 1) frameRef.current = requestAnimationFrame(step)
+    }
+    frameRef.current = requestAnimationFrame(step)
+  }
   const descId = useId()
   const slabIn = inches(selections.slabWidth, 36)
   const heightIn = inches(selections.height, 80)
@@ -49,7 +78,7 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
   const handing = selections.handing === 'left' ? 'left' : 'right'
   const finish = selections.finish ?? 'primed'
   const fire = selections.fireRating === '20min'
-  const double = selections.bore === 'double'
+  const deadbolt = selections.bore === 'double'
 
   const slabW = slabIn * SCALE
   const slabH = heightIn * SCALE
@@ -67,10 +96,9 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
   const { leaves } = doorModel({
     handing,
     swing,
-    angle: open ? OPEN_ANGLE : 0,
+    angle,
     slabWidth: slabW,
     slabHeight: slabH,
-    double,
     originX: slabX,
     groundY: GROUND_Y,
   })
@@ -100,8 +128,7 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
     )
   }
 
-  function drawLeaf(leaf: Leaf, index: number) {
-    const id = suffix(index)
+  function drawLeaf(leaf: Leaf) {
     const lite = leaf.face(0.2, 0.8, liteBottom, liteTop)
     const plate = leaf.face(0.05, 0.28, 0.56, 0.64)
     const plateCenter = {
@@ -116,20 +143,20 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
     ]
     const latchSide = leaf.hingeSide === 'left' ? 'right' : 'left'
     return (
-      <g key={id}>
+      <g>
         <polygon
           className={styles.leaf}
-          data-testid={`preview-slab${id}`}
+          data-testid="preview-slab"
           data-material={selections.material}
           data-finish={finish}
-          data-width-in={slabIn / (double ? 2 : 1)}
+          data-width-in={slabIn}
           data-height-in={heightIn}
           points={pointsAttribute(leaf.points)}
         />
         {glass !== 'none' && (
           <polygon
             className={styles.glass}
-            data-testid={`preview-glass${id}`}
+            data-testid="preview-glass"
             data-glass={glass}
             points={pointsAttribute(lite)}
           />
@@ -137,12 +164,12 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
         {glass === 'decorative' && (
           <polygon
             className={styles.line}
-            data-testid={`preview-glass-pattern${id}`}
+            data-testid="preview-glass-pattern"
             points={pointsAttribute(diamond)}
           />
         )}
         {fire && (
-          <g data-testid={`preview-fire-plate${id}`}>
+          <g data-testid="preview-fire-plate">
             <polygon className={styles.plate} points={pointsAttribute(plate)} />
             {!open && (
               <text
@@ -161,7 +188,7 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
           <rect
             key={i}
             className={styles.knuckle}
-            data-testid={`preview-knuckle${id}`}
+            data-testid="preview-knuckle"
             x={k.x - 2}
             y={k.y - 5}
             width={4}
@@ -170,19 +197,29 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
         ))}
         <circle
           className={styles.handle}
-          data-testid={`preview-handle${id}`}
+          data-testid="preview-handle"
           data-side={latchSide}
           cx={leaf.handle.x}
           cy={leaf.handle.y}
           r={5 * leaf.handleScale}
         />
+        {deadbolt && (
+          <circle
+            className={styles.handle}
+            data-testid="preview-deadbolt"
+            cx={leaf.handle.x}
+            cy={leaf.handle.y - 14 * leaf.handleScale}
+            r={3 * leaf.handleScale}
+          />
+        )}
       </g>
     )
   }
 
   const description =
     `${slabIn} inch by ${heightIn} inch ${selections.material ?? 'steel'} door, ` +
-    `${double ? 'double leaf, ' : `${handing}-hand ${swing}, `}${FINISH_WORDS[finish] ?? finish}, ` +
+    `${handing}-hand ${swing}, ${deadbolt ? 'double bore with a deadbolt, ' : ''}` +
+    `${FINISH_WORDS[finish] ?? finish}, ` +
     `${GLASS_WORDS[glass] ?? glass}` +
     `${fire ? ', 20-minute fire label near the hinge edge' : ''}` +
     `${hasLeft || hasRight ? `, sidelites ${selections.sidelites}` : ''}` +
@@ -251,12 +288,7 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
           </text>
         </g>
       </svg>
-      <button
-        type="button"
-        className={styles.toggle}
-        aria-pressed={open}
-        onClick={() => setOpen((current) => !current)}
-      >
+      <button type="button" className={styles.toggle} aria-pressed={open} onClick={toggle}>
         {open ? 'Close door' : 'Open door'}
       </button>
     </div>

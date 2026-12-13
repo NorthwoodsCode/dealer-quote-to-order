@@ -7,7 +7,6 @@ describe('CategoryGlyph', () => {
     ['entryDoors', 'door'],
     ['trim', 'trim'],
     ['accessories', 'hardware'],
-    ['sealant', 'sealant'],
     ['siding', 'panel'],
     ['unknown', 'generic'],
   ])('draws the %s category as %s and hides it from assistive technology', (category, shape) => {

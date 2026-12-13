@@ -224,11 +224,35 @@ describe('CartPage', () => {
     const user = userEvent.setup()
     expect(await screen.findByText('Stale price')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Reprice now' }))
-    expect(await screen.findByRole('button', { name: 'Repricing...' })).toBeDisabled()
+    expect(await screen.findByRole('button', { name: 'Repricing...' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
     release()
     expect(await screen.findByText('Prices checked with the ERP just now.')).toBeInTheDocument()
     expect(screen.queryByText('Stale price')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Reprice now' })).not.toBeInTheDocument()
+  })
+
+  it('says when a reprice did not reach the ERP and keeps the stale notice and button', async () => {
+    let reads = 0
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => {
+        reads += 1
+        return reads > 1
+          ? json({ title: 'ERP unavailable', status: 503, traceId: 'tt' }, 503)
+          : json(cartWith([{ ...cartLine, priceSource: 'stale' }]))
+      },
+    })
+    renderApp('/cart')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Reprice now' }))
+    expect(
+      await screen.findByText(/Some prices are the last answer.*did not reach the ERP\./),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reprice now' })).toBeInTheDocument()
+    expect(screen.queryByText('Prices checked with the ERP just now.')).not.toBeInTheDocument()
   })
 
   it('shows a line count in the order summary', async () => {

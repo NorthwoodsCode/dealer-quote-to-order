@@ -17,7 +17,6 @@
   --color-on-accent: #ffffff;
   --color-focus: #1f6feb;
   --color-ink: #2b3140;
-  --color-preview-bg: #ffffff;
   --color-control-border: #0f1636;
   --color-disabled-bg: #6b7280;
   --color-danger: #b3261e;
@@ -37,8 +36,6 @@
   --color-violet-bg: #e7dcf7;
 }
 
-/* The door drawing (DoorPreview.tsx) uses fixed light fills and dark strokes, so its panel
-   (--color-preview-bg) and label ink stay light in the dark theme. */
 :root[data-theme='dark'] {
   color-scheme: dark;
   --color-bg: #0f1220;

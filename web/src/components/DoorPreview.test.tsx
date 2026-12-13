@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { DoorPreview } from './DoorPreview'
 
 const defaults = {
@@ -94,6 +94,8 @@ describe('DoorPreview', () => {
   })
 
   it('swings the leaf open and closed with a pressed toggle', async () => {
+    // Reduced motion: the leaf jumps, so the points can be read right after the click.
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
     const user = userEvent.setup()
     render(<DoorPreview selections={defaults} />)
     const before = screen.getByTestId('preview-slab').getAttribute('points')
@@ -112,6 +114,29 @@ describe('DoorPreview', () => {
     expect(screen.getByTestId('preview-slab').getAttribute('points')).toBe(before)
   })
 
+  it('animates the swing over frames when motion is allowed', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }))
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback)
+      return frames.length
+    })
+    vi.stubGlobal('cancelAnimationFrame', () => undefined)
+    const user = userEvent.setup()
+    render(<DoorPreview selections={defaults} />)
+    const before = screen.getByTestId('preview-slab').getAttribute('points')
+    await user.click(screen.getByRole('button', { name: 'Open door' }))
+    expect(screen.getByTestId('preview-slab').getAttribute('points')).toBe(before)
+    const start = performance.now()
+    act(() => frames[0](start + 100))
+    const midway = screen.getByTestId('preview-slab').getAttribute('points')
+    expect(midway).not.toBe(before)
+    act(() => frames[1](start + 1000))
+    const open = screen.getByTestId('preview-slab').getAttribute('points')
+    expect(open).not.toBe(midway)
+    expect(frames).toHaveLength(2)
+  })
+
   it('draws three hinge knuckles and a finish on the leaf', () => {
     render(<DoorPreview selections={{ ...defaults, finish: 'painted' }} />)
     expect(screen.getAllByTestId('preview-knuckle')).toHaveLength(3)
@@ -126,12 +151,12 @@ describe('DoorPreview', () => {
     expect(screen.getByTestId('door-preview')).toHaveAccessibleDescription(/20-minute fire label/)
   })
 
-  it('draws two leaves for the double option', () => {
+  it('draws a deadbolt above the handle for a double bore, still as one leaf', () => {
     render(<DoorPreview selections={{ ...defaults, bore: 'double' }} />)
-    expect(screen.getByTestId('preview-slab')).toBeInTheDocument()
-    expect(screen.getByTestId('preview-slab-2')).toBeInTheDocument()
-    expect(screen.getByTestId('preview-handle-2')).toBeInTheDocument()
-    expect(screen.getAllByTestId('preview-knuckle')).toHaveLength(3)
-    expect(screen.getAllByTestId('preview-knuckle-2')).toHaveLength(3)
+    const handle = screen.getByTestId('preview-handle')
+    const bolt = screen.getByTestId('preview-deadbolt')
+    expect(Number(bolt.getAttribute('cy'))).toBeLessThan(Number(handle.getAttribute('cy')))
+    expect(screen.getAllByTestId('preview-slab')).toHaveLength(1)
+    expect(screen.getByTestId('door-preview')).toHaveAccessibleDescription(/double bore/)
   })
 })

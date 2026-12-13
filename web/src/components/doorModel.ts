@@ -12,10 +12,9 @@ export interface DoorModelInput {
   swing: Swing
   /** Open angle in degrees, clamped to 0 to 90. */
   angle: number
-  /** Total slab width and height in drawing units; a double door splits the width in two leaves. */
+  /** Slab width and height in drawing units. */
   slabWidth: number
   slabHeight: number
-  double: boolean
   /** Left edge of the closed slab and the y of the threshold, in drawing units. */
   originX: number
   groundY: number
@@ -67,7 +66,7 @@ export function doorModel(input: DoorModelInput): DoorModel {
   const centerX = input.originX + input.slabWidth / 2
   const eyeY = input.groundY - input.slabHeight * EYE_HEIGHT_FRACTION
   const depthSign = input.swing === 'inswing' ? 1 : -1
-  const leafWidth = input.double ? input.slabWidth / 2 : input.slabWidth
+  const leafWidth = input.slabWidth
 
   function build(leftEdge: number, hingeSide: Handing): Leaf {
     const hingeX = hingeSide === 'left' ? leftEdge : leftEdge + leafWidth
@@ -106,11 +105,6 @@ export function doorModel(input: DoorModelInput): DoorModel {
     }
   }
 
-  if (input.double) {
-    return {
-      leaves: [build(input.originX, 'left'), build(input.originX + leafWidth, 'right')],
-    }
-  }
   return { leaves: [build(input.originX, input.handing === 'right' ? 'left' : 'right')] }
 }
 

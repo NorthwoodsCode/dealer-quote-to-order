@@ -7,7 +7,6 @@ const base: DoorModelInput = {
   angle: 0,
   slabWidth: 108,
   slabHeight: 240,
-  double: false,
   originX: 100,
   groundY: 380,
 }
@@ -71,19 +70,6 @@ describe('doorModel', () => {
     expect(doorModel({ ...base, angle: -5 }).leaves[0].points).toEqual(
       doorModel(base).leaves[0].points,
     )
-  })
-
-  it('splits a double door into two leaves hinged on the outer edges', () => {
-    const { leaves } = doorModel({ ...base, double: true })
-    expect(leaves).toHaveLength(2)
-    expect(leaves[0].hingeSide).toBe('left')
-    expect(leaves[0].points[1].x).toBe(154)
-    expect(leaves[1].hingeSide).toBe('right')
-    expect(leaves[1].hingeX).toBe(208)
-    expect(leaves[1].points[1].x).toBe(154)
-    const open = doorModel({ ...base, double: true, angle: 90 }).leaves
-    expect(open[0].points[1].x).toBeGreaterThan(100)
-    expect(open[1].points[1].x).toBeLessThan(208)
   })
 
   it('projects a face rectangle onto the leaf', () => {

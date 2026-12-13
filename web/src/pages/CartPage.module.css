@@ -40,6 +40,9 @@
   .summary {
     position: sticky;
     top: 1rem;
+    /* Taller than the viewport, the card scrolls inside itself so a focused field is reachable. */
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
   }
 }
 
@@ -56,26 +59,17 @@
 
 .reprice,
 .lineButton,
-.problem button {
-  min-height: 44px;
-  min-width: 44px;
-}
-
 .qtyInput {
   min-height: 44px;
   box-sizing: border-box;
 }
 
-.problem p {
-  margin: 0 0 0.5rem;
-}
-
-.repriced {
+.priceStatus {
   margin: 0.5rem 0 0;
   font-size: 0.9rem;
 }
 
-.repriced:empty {
+.priceStatus:empty {
   display: none;
 }
 

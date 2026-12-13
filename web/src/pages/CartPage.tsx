@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
-  describeProblem,
   isNetworkError,
   problemOf,
   useGetAgentStatusQuery,
@@ -14,6 +13,7 @@ import {
   type CartLine,
   type Session,
 } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import shared from '../components/Shared.module.css'
 import { formatMoney } from '../lib/format'
@@ -22,19 +22,17 @@ import styles from './CartPage.module.css'
 
 export const demoClass: DemoClass = 'real'
 
-/** A problem sentence with a button that copies its trace id, for support. */
-function ProblemNotice({ error }: { error: unknown }) {
-  const traceId = problemOf(error)?.traceId
-  return (
-    <div role="alert" className={`${shared.error} ${styles.problem}`}>
-      <p>{describeProblem(error)}</p>
-      {traceId && (
-        <button type="button" onClick={() => void navigator.clipboard?.writeText(traceId)}>
-          Copy trace id
-        </button>
-      )}
-    </div>
-  )
+/** Where a reprice stands: the summary's status line and its button read this. */
+type RepriceState = 'idle' | 'running' | 'done' | 'failed' | 'stale'
+
+function priceStatus(hasStale: boolean, state: RepriceState): string {
+  if (hasStale) {
+    const base = 'Some prices are the last answer the ERP gave; they are confirmed at checkout.'
+    if (state === 'failed') return `${base} The last check did not reach the ERP.`
+    if (state === 'stale') return `${base} The ERP still has no live price.`
+    return base
+  }
+  return state === 'done' ? 'Prices checked with the ERP just now.' : ''
 }
 
 function LineRow({ line, currency }: { line: CartLine; currency: string }) {
@@ -67,8 +65,8 @@ function LineRow({ line, currency }: { line: CartLine; currency: string }) {
             </details>
           </>
         )}
-        {updateError && <div role="alert">{describeProblem(updateError)}</div>}
-        {removeError && <div role="alert">{describeProblem(removeError)}</div>}
+        {updateError && <ErrorPanel error={updateError} />}
+        {removeError && <ErrorPanel error={removeError} />}
       </td>
       <td>{line.uom}</td>
       <td>
@@ -233,7 +231,7 @@ function CheckoutForm({ session }: { session: Session }) {
             <strong>{problem.title}</strong>
           </div>
         ) : (
-          <ProblemNotice error={error} />
+          <ErrorPanel error={error} />
         ))}
       <button type="submit" className={shared.primary} disabled={isLoading}>
         Place order
@@ -245,18 +243,24 @@ function CheckoutForm({ session }: { session: Session }) {
 function CartContents({
   cart,
   session,
-  repricing,
-  repriced,
+  repriceState,
   onReprice,
 }: {
   cart: Cart
   session: Session
-  repricing: boolean
-  repriced: boolean
+  repriceState: RepriceState
   onReprice: () => void
 }) {
   const hasStale = cart.lines.some((line) => line.priceSource === 'stale')
   const lineCount = cart.lines.length
+  const running = repriceState === 'running'
+  const statusRef = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    // The button can leave with the stale lines; the result is read from the status line instead.
+    if (repriceState === 'done' || repriceState === 'failed' || repriceState === 'stale') {
+      statusRef.current?.focus()
+    }
+  }, [repriceState])
   return (
     <>
       {cart.agentPrepared && (
@@ -299,24 +303,21 @@ function CartContents({
               ? formatMoney(cart.subtotal, cart.currency)
               : 'unavailable'}
           </p>
-          {hasStale && (
-            <>
-              <p role="status">
-                Some prices are the last answer the ERP gave; they are confirmed at checkout.
-              </p>
-              <button
-                type="button"
-                className={styles.reprice}
-                disabled={repricing}
-                onClick={onReprice}
-              >
-                {repricing ? 'Repricing...' : 'Reprice now'}
-              </button>
-            </>
-          )}
-          <p role="status" className={styles.repriced}>
-            {repriced && !repricing ? 'Prices checked with the ERP just now.' : ''}
+          <p role="status" className={styles.priceStatus} tabIndex={-1} ref={statusRef}>
+            {priceStatus(hasStale, repriceState)}
           </p>
+          {(hasStale || running) && (
+            <button
+              type="button"
+              className={styles.reprice}
+              aria-disabled={running}
+              onClick={() => {
+                if (!running) onReprice()
+              }}
+            >
+              {running ? 'Repricing...' : 'Reprice now'}
+            </button>
+          )}
           <CheckoutForm session={session} />
         </aside>
       </div>
@@ -354,8 +355,7 @@ export function CartPage() {
     skip: !signedIn,
     pollingInterval: replayActive ? STATUS_POLL_MS : 0,
   })
-  const [repricing, setRepricing] = useState(false)
-  const [repriced, setRepriced] = useState(false)
+  const [repriceState, setRepriceState] = useState<RepriceState>('idle')
   const wasActive = useRef(false)
   useEffect(() => {
     // One last read when a replay ends, so the final cart shows without a reload.
@@ -364,11 +364,13 @@ export function CartPage() {
   }, [replayActive, refetch])
 
   async function reprice() {
-    setRepriced(false)
-    setRepricing(true)
-    await refetch()
-    setRepricing(false)
-    setRepriced(true)
+    setRepriceState('running')
+    const result = await refetch()
+    if (result.isError) setRepriceState('failed')
+    else {
+      const stale = result.data?.lines.some((line) => line.priceSource === 'stale') ?? false
+      setRepriceState(stale ? 'stale' : 'done')
+    }
   }
 
   return (
@@ -382,7 +384,7 @@ export function CartPage() {
         </p>
       )}
       {isLoading && <p>Loading cart…</p>}
-      {error && <ProblemNotice error={error} />}
+      {error && <ErrorPanel error={error} />}
       {cart && cart.lines.length === 0 && (
         <p>
           Your cart is empty. <Link to="/products">Browse products</Link>
@@ -392,8 +394,7 @@ export function CartPage() {
         <CartContents
           cart={cart}
           session={session}
-          repricing={repricing}
-          repriced={repriced}
+          repriceState={repriceState}
           onReprice={() => void reprice()}
         />
       )}
