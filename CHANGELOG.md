@@ -3,6 +3,27 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After Customer Solutions: palette, second pass (2026-12-13, branch `brand-light-chrome`)
+
+Changed
+
+- The light theme's header is white with navy text, a red wordmark, a red underline on the current
+  navigation link and a border below; the page is white; the footer stays navy. The dark theme
+  keeps its navy header, now with a white wordmark, the same border and underline, and the
+  focus-colour ring on the theme switch. Brandon found the navy header did not match the
+  brand the palette is modeled on (`docs/DECISIONS.md`, "Palette, second pass"). Three CSS files
+  changed: the tokens, the layout and the theme switch.
+- All twelve screenshots in `docs/screenshots` re-captured.
+
+Checks
+
+- `./test.sh --web-only`: lint with zero warnings, format, typecheck, 272 Vitest tests.
+- Full-mode Playwright: 64 of 64 twice, Chrome, against the running stack; the contrast checks ran
+  on every page in both themes.
+- Screenshots: all twelve re-captured by `npm --prefix tests/e2e run screenshots`.
+- Preview Playwright: 35 of 35 twice after `scripts/build-preview.sh`, with the 995 .NET
+  tests and the Vitest suite run again by `./test.sh --e2e-preview`.
+
 ## After the palette: Customer Solutions surfaces (2026-12-13, branch `customer-solutions`)
 
 Three lanes built at once and merged as one change: production support, the configurator as a CPQ

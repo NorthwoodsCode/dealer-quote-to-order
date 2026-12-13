@@ -34,8 +34,8 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   token pairs, not for every state of every control.
 - **The warning box border measures 1.56:1 on its background** (`--color-warning-border` on
   `--color-warning-bg` in light); it is decorative, the box is identified by its text, and it was
-  so before the palette work. The header focus ring, 2.57:1 on the old green, is 3.81:1 on the
-  navy and no longer a gap.
+  so before the palette work. The header focus ring, 2.57:1 on the old green, is 4.63:1 on the
+  white header and 7.23:1 on the dark one and no longer a gap.
 - **Eleven of the twelve committed screenshots are light.** Only
   `docs/screenshots/configurator-dark.png` shows the dark theme, scrolled past the header; re-take
   the others in dark if a dark deck is wanted.

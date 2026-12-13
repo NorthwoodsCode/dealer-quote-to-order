@@ -589,6 +589,9 @@ script is `docs/DEMO_SCRIPT.md` and the reference set is `docs/ARCHITECTURE.md`,
 
 ## Palette (after the theme switch)
 
+Superseded in part by "Palette, second pass" below: the light theme's header and page are now
+white, and the header focus ring is 4.63:1.
+
 - **The brand colours are navy, red and white, modeled on the public brand of a real company at
   Brandon's direction on 2026-12-13.** The company is not named here or anywhere in the repository;
   the build specification records the waiver of its "no real colours" rule and the one browser
@@ -608,3 +611,28 @@ script is `docs/DEMO_SCRIPT.md` and the reference set is `docs/ARCHITECTURE.md`,
   reads as an alarm.
 - **The focus ring on the header is now 3.81:1 in light and 7.23:1 in dark,** so the earlier gap
   of 2.57:1 on the green header is closed without a second ring colour.
+
+## Palette, second pass (after the Customer Solutions surfaces)
+
+This supersedes the navy-header, off-white-page and 3.81:1 focus-ring lines of "Palette (after
+the theme switch)".
+
+- **The light theme's header is white, not navy.** Brandon checked the merged palette against the
+  brand it is modeled on and the header was wrong: that brand's header is white with a red
+  wordmark, dark navigation text and red buttons, and its navy sits in the footer. The light
+  theme now follows that: a white header with navy text (17.67:1), a red wordmark (5.27:1), a red
+  2 px underline on the current navigation link, a 1 px border below the header, a white page and
+  the navy footer. No further visit to the company's site was made; the same screenshot taken on
+  2026-12-13 was re-read.
+- **The dark theme keeps its navy header, with a white wordmark.** Red on the dark navy is 3.15:1,
+  enough for the 20 px bold wordmark but with no margin, so the dark wordmark is white (16.05:1).
+  The border below the header, the red underline on the current navigation link (3.15:1 on the
+  navy, above the 3:1 line for a non-text mark, and the link is also bold) and the focus-colour
+  ring apply in the dark theme too; its colours are otherwise as before.
+- **Three tokens carry the chrome: `--color-chrome`, `--color-on-chrome` and `--color-wordmark`.**
+  The header and the theme switch read them; `--color-brand` stays the navy for the footer and the
+  flow strip, `--color-brand-strong` stays the red for actions. The page background
+  `--color-bg` is white in light, since the brand's page is white; the cards keep a border to
+  stand off it.
+- **The header focus ring is the focus colour in both themes,** 4.63:1 on the white header and
+  7.23:1 on the dark one, instead of the white ring that vanished on white.
