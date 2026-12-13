@@ -58,6 +58,8 @@ function opsRoutes(extra: Record<string, Handler> = {}): Record<string, Handler>
     'GET /api/v1/ops/chaos': () =>
       json({ latencyMs: 0, errorRate: 0, down: false, timeoutAfterCommit: false }),
     'GET /api/v1/ops/demo-mode': () => json({ naiveRetry: false }),
+    'GET /api/v1/ops/agent/settings': () =>
+      json({ toolsEnabled: true, webMcpEnabled: true, caps: {} }),
     ...extra,
   }
 }
@@ -332,15 +334,94 @@ describe('OpsPage', () => {
         },
       }),
     )
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     renderApp('/ops')
-    const button = await screen.findByRole('button', { name: 'Reset demo' })
-    await userEvent.click(button)
+    await userEvent.click(await screen.findByRole('button', { name: 'Reset demo' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Reset the demo?' })
+    expect(dialog).toHaveTextContent('Orders, the cart, the logs and the chaos settings go.')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(resets).toBe(0)
-    await userEvent.click(button)
+    await userEvent.click(screen.getByRole('button', { name: 'Reset demo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, reset' }))
     expect(await screen.findByText('Reset in 840 ms.')).toBeInTheDocument()
     expect(screen.getByText('orders: 0')).toBeInTheDocument()
-    expect(confirm).toHaveBeenCalledTimes(2)
+    expect(resets).toBe(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('applies a chaos preset with explicit values, refills the form and shows the banner', async () => {
+    document.cookie = 'XSRF-TOKEN=tok-ops'
+    let current = { latencyMs: 0, errorRate: 0, down: false, timeoutAfterCommit: false }
+    const bodies: unknown[] = []
+    stubFetch(
+      opsRoutes({
+        'GET /api/v1/ops/chaos': () => json(current),
+        'PUT /api/v1/ops/chaos': async (request) => {
+          current = (await request.json()) as typeof current
+          bodies.push(current)
+          return json(current)
+        },
+      }),
+    )
+    renderApp('/ops')
+    await userEvent.click(await screen.findByRole('button', { name: 'Preset: ERP slow' }))
+    expect(await screen.findByText('Chaos settings applied.')).toBeInTheDocument()
+    expect(bodies[0]).toEqual({
+      latencyMs: 3000,
+      errorRate: 0,
+      down: false,
+      timeoutAfterCommit: false,
+    })
+    await vi.waitFor(() => expect(screen.getByLabelText('Latency (ms)')).toHaveValue(3000))
+    expect(screen.getByText('Chaos on: 3000 ms latency')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Chaos: on' })).toHaveAttribute(
+      'href',
+      '#chaos-heading',
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Preset: ERP down' }))
+    await vi.waitFor(() => expect(screen.getByRole('checkbox', { name: 'ERP down' })).toBeChecked())
+    expect(bodies[1]).toEqual({ latencyMs: 0, errorRate: 0, down: true, timeoutAfterCommit: false })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Preset: lose the ERP response' }))
+    expect(await screen.findByText('Chaos on: next Confirm response lost')).toBeInTheDocument()
+    expect(bodies[2]).toEqual({ latencyMs: 0, errorRate: 0, down: false, timeoutAfterCommit: true })
+  })
+
+  it('clears chaos from the banner and hides it', async () => {
+    document.cookie = 'XSRF-TOKEN=tok-ops'
+    let current = { latencyMs: 0, errorRate: 0, down: true, timeoutAfterCommit: false }
+    stubFetch(
+      opsRoutes({
+        'GET /api/v1/ops/chaos': () => json(current),
+        'PUT /api/v1/ops/chaos': async (request) => {
+          current = (await request.json()) as typeof current
+          return json(current)
+        },
+      }),
+    )
+    renderApp('/ops')
+    expect(await screen.findByText('Chaos on: ERP down')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Clear chaos' }))
+    await vi.waitFor(() => expect(screen.queryByText(/^Chaos on:/)).not.toBeInTheDocument())
+    expect(current).toEqual({ latencyMs: 0, errorRate: 0, down: false, timeoutAfterCommit: false })
+    expect(screen.getByRole('link', { name: 'Chaos: off' })).toBeInTheDocument()
+  })
+
+  it('shows no banner while chaos is off, and overview tiles that link to their sections', async () => {
+    stubFetch(opsRoutes({ 'GET /api/v1/ops/outbox': () => json([outboxEntry()]) }))
+    renderApp('/ops')
+    expect(await screen.findByRole('link', { name: 'Outbox failed: 1' })).toHaveAttribute(
+      'href',
+      '#outbox-heading',
+    )
+    expect(screen.getByRole('link', { name: 'Outbox pending: 0' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Agent: on' })).toHaveAttribute(
+      'href',
+      '#agent-heading',
+    )
+    expect(await screen.findByRole('link', { name: 'Chaos: off' })).toBeInTheDocument()
+    expect(screen.queryByText(/^Chaos on:/)).not.toBeInTheDocument()
   })
 
   it('tells a buyer to sign in as the ops user and makes no ops calls', async () => {

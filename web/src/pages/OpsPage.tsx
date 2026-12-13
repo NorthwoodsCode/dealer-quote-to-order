@@ -1,7 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
-  describeProblem,
   useGetChaosQuery,
   useGetDemoModeQuery,
   useListErpOrdersQuery,
@@ -20,7 +19,12 @@ import {
 } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
 import { isPreview } from '../backend'
+import { ChaosBanner, CHAOS_MUTATION_KEY } from '../components/ChaosBanner'
+import { ChaosPresets } from '../components/ChaosPresets'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ErpTag } from '../components/ErpTag'
+import { ErrorPanel } from '../components/ErrorPanel'
+import { OpsOverview } from '../components/OpsOverview'
 import { RequireOps } from '../components/RequireOps'
 import shared from '../components/Shared.module.css'
 import { formatDateTime, formatMoney } from '../lib/format'
@@ -112,7 +116,7 @@ function IntegrationLog() {
           />
         </label>
       </form>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && data.length === 0 && <p>No ERP calls match.</p>}
       {data && data.length > 0 && (
         <table className={shared.table}>
@@ -183,7 +187,7 @@ function OutboxRow({ entry }: { entry: OutboxEntry }) {
             Retry
           </button>
         )}
-        {error && <div role="alert">{describeProblem(error)}</div>}
+        {error && <ErrorPanel error={error} />}
       </td>
     </tr>
   )
@@ -201,7 +205,7 @@ function Outbox() {
         <input type="checkbox" checked={deadOnly} onChange={(e) => setDeadOnly(e.target.checked)} />{' '}
         Dead letters only
       </label>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && data.length === 0 && <p>The outbox is empty.</p>}
       {data && data.length > 0 && (
         <table className={shared.table}>
@@ -252,7 +256,7 @@ function ErpOrderRowView({ order }: { order: ErpConfirmedOrder }) {
             Ship order
           </button>
         )}
-        {error && <div role="alert">{describeProblem(error)}</div>}
+        {error && <ErrorPanel error={error} />}
         {outcome && (
           <div role="status">
             Shipped by {outcome.carrier}, BOL {outcome.billOfLading}, {outcome.packCount} packs.
@@ -275,7 +279,7 @@ function ErpOrders() {
       <h2 id="erp-heading">
         ERP <ErpTag />
       </h2>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && (
         <>
           <p>
@@ -373,7 +377,7 @@ function ChaosForm({ initial, busy, applyError, applied, onApply }: ChaosFormPro
         the next Confirm response (timeoutAfterCommit)
       </label>
       {!valid && <p role="alert">Latency is 0 to 60000 ms and the error rate is 0 to 1.</p>}
-      {applyError !== undefined && <p role="alert">{describeProblem(applyError)}</p>}
+      {applyError !== undefined && <ErrorPanel error={applyError} />}
       {applied && applyError === undefined && <p role="status">Chaos settings applied.</p>}
       <div>
         <button type="submit" className={shared.primary} disabled={!valid || busy}>
@@ -386,20 +390,33 @@ function ChaosForm({ initial, busy, applyError, applied, onApply }: ChaosFormPro
 
 function Chaos() {
   const { data, error } = useGetChaosQuery()
-  const [apply, { isLoading, error: applyError, isSuccess }] = useSetChaosMutation()
+  const [apply, { isLoading, error: applyError, isSuccess }] = useSetChaosMutation({
+    fixedCacheKey: CHAOS_MUTATION_KEY,
+  })
+  // Bumped on every preset so the form refills even when the server value did not change.
+  const [presetCount, setPresetCount] = useState(0)
   return (
     <section aria-labelledby="chaos-heading" className={styles.section}>
       <h2 id="chaos-heading">Chaos controls</h2>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && (
-        <ChaosForm
-          key={JSON.stringify(data)}
-          initial={data}
-          busy={isLoading}
-          applyError={applyError}
-          applied={isSuccess}
-          onApply={(settings) => void apply(settings)}
-        />
+        <>
+          <ChaosPresets
+            busy={isLoading}
+            onApply={(settings) => {
+              setPresetCount((n) => n + 1)
+              void apply(settings)
+            }}
+          />
+          <ChaosForm
+            key={`${JSON.stringify(data)}-${presetCount}`}
+            initial={data}
+            busy={isLoading}
+            applyError={applyError}
+            applied={isSuccess}
+            onApply={(settings) => void apply(settings)}
+          />
+        </>
       )}
     </section>
   )
@@ -420,25 +437,30 @@ function PrefixMode() {
         />{' '}
         Pre-fix mode (Demo:NaiveRetry): restart from AddBatchHead on every retry
       </label>
-      {(error || saveError) && <p role="alert">{describeProblem(error ?? saveError)}</p>}
+      {(error || saveError) && <ErrorPanel error={error ?? saveError} />}
     </section>
   )
 }
 
 function ResetDemo() {
   const [reset, { data, isLoading, error }] = useResetDemoMutation()
-  function onClick() {
-    if (window.confirm('Reset the demo? Orders, the cart, the logs and the chaos settings go.')) {
-      void reset()
-    }
-  }
+  const [asking, setAsking] = useState(false)
   return (
     <section aria-labelledby="reset-heading" className={styles.section}>
       <h2 id="reset-heading">Reset demo</h2>
-      <button type="button" onClick={onClick} disabled={isLoading}>
+      <button type="button" onClick={() => setAsking(true)} disabled={isLoading}>
         Reset demo
       </button>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      <ConfirmDialog
+        open={asking}
+        title="Reset the demo?"
+        message="Orders, the cart, the logs and the chaos settings go."
+        confirmLabel="Yes, reset"
+        busy={isLoading}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => void reset().finally(() => setAsking(false))}
+      />
+      {error && <ErrorPanel error={error} />}
       {data && (
         <div role="status">
           <p>Reset in {data.durationMs} ms.</p>
@@ -458,6 +480,8 @@ function ResetDemo() {
 function OpsConsole() {
   return (
     <RequireOps subject="The ops console">
+      <OpsOverview />
+      <ChaosBanner />
       <p>
         <Link to="/ops/edi">EDI documents, inbox drop and price variance report</Link>
       </p>
