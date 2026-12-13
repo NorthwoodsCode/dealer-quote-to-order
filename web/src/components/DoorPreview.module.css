@@ -1,13 +1,90 @@
+.wrap {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  max-width: 22rem;
+}
+
 .preview {
   width: 100%;
-  max-width: 22rem;
   height: auto;
-  background: var(--color-preview-bg);
+  color: var(--color-text);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 6px;
 }
 
 .label {
   font-size: 12px;
-  fill: var(--color-ink);
+  fill: currentColor;
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+}
+
+.leaf {
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: var(--color-neutral-bg);
+}
+
+.leaf[data-finish='painted'] {
+  fill: var(--color-brand);
+}
+
+.leaf[data-finish='stained'] {
+  fill: color-mix(in srgb, var(--color-warning-border) 60%, var(--color-ink));
+}
+
+.panel {
+  fill: var(--color-neutral-bg);
+  stroke: currentColor;
+}
+
+.glass {
+  fill: var(--color-info-bg);
+  stroke: currentColor;
+}
+
+.knuckle,
+.handle {
+  fill: var(--color-surface);
+  stroke: currentColor;
+}
+
+.plate {
+  fill: var(--color-warning-bg);
+  stroke: var(--color-warning-text);
+}
+
+.plateText {
+  font-size: 6px;
+  font-weight: 700;
+  fill: var(--color-warning-text);
+}
+
+.toggle {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.4rem 0.9rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-control-border);
+  border-radius: 4px;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.toggle[aria-pressed='true'] {
+  color: var(--color-on-brand);
+  background: var(--color-brand);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle {
+    transition: none;
+  }
 }

@@ -1,0 +1,45 @@
+.figure {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  height: auto;
+}
+
+.part {
+  fill: var(--color-neutral-bg);
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.part[data-active='true'] {
+  fill: var(--color-info-bg);
+  stroke: var(--color-focus);
+  stroke-width: 3;
+}
+
+.partText {
+  font-size: 9px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.caption {
+  min-height: 1.5rem;
+  margin-top: 0.25rem;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .figure {
+    display: none;
+  }
+}

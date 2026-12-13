@@ -1,3 +1,5 @@
+import { useId, useState } from 'react'
+import { doorModel, pointsAttribute, type Leaf } from './doorModel'
 import styles from './DoorPreview.module.css'
 
 /** Pixels per inch in the preview drawing. */
@@ -8,17 +10,34 @@ const GROUND_Y = 380
 const MULLION_IN = 1.25
 const TRANSOM_IN = 14
 const BRICK_MOLD_PX = 4
-
-const MATERIAL_FILL: Record<string, string> = { steel: '#8d9aa5', fiberglass: '#c9a97a' }
-const GLASS_FILL = '#cfe8f3'
+const OPEN_ANGLE = 90
 
 function inches(value: string | undefined, fallback: number): number {
   const parsed = Number(value)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
 
+const FINISH_WORDS: Record<string, string> = {
+  primed: 'primed',
+  painted: 'painted',
+  stained: 'stained',
+}
+
+const GLASS_WORDS: Record<string, string> = {
+  none: 'no glass',
+  halfLite: 'a half-lite glass insert',
+  fullLite: 'a full-lite glass insert',
+  decorative: 'a decorative glass insert',
+}
+
+function suffix(index: number): string {
+  return index === 0 ? '' : `-${index + 1}`
+}
+
 /** Parametric elevation of the configured door, drawn from the selections alone. */
 export function DoorPreview({ selections }: { selections: Record<string, string> }) {
+  const [open, setOpen] = useState(false)
+  const descId = useId()
   const slabIn = inches(selections.slabWidth, 36)
   const heightIn = inches(selections.height, 80)
   const hasLeft = selections.sidelites === 'left' || selections.sidelites === 'both'
@@ -28,6 +47,9 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
   const glass = selections.glass ?? 'none'
   const swing = selections.swing === 'outswing' ? 'outswing' : 'inswing'
   const handing = selections.handing === 'left' ? 'left' : 'right'
+  const finish = selections.finish ?? 'primed'
+  const fire = selections.fireRating === '20min'
+  const double = selections.bore === 'double'
 
   const slabW = slabIn * SCALE
   const slabH = heightIn * SCALE
@@ -41,142 +63,202 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
   const slabY = GROUND_Y - slabH
   const transomH = hasTransom ? TRANSOM_IN * SCALE : 0
   const topY = slabY - transomH
-  const fill = MATERIAL_FILL[selections.material ?? ''] ?? MATERIAL_FILL.steel
 
-  const glassX = slabX + slabW * 0.2
-  const glassW = slabW * 0.6
-  const glassY = slabY + slabH * 0.08
-  const glassH = glass === 'halfLite' ? slabH * 0.36 : slabH * 0.72
-  const diamondCx = glassX + glassW / 2
-  const diamondCy = glassY + glassH / 2
+  const { leaves } = doorModel({
+    handing,
+    swing,
+    angle: open ? OPEN_ANGLE : 0,
+    slabWidth: slabW,
+    slabHeight: slabH,
+    double,
+    originX: slabX,
+    groundY: GROUND_Y,
+  })
 
-  const handleX = handing === 'right' ? slabX + slabW - 8 : slabX + 8
-  const handleY = GROUND_Y - 36 * SCALE
+  const liteTop = 0.92
+  const liteBottom = glass === 'halfLite' ? liteTop - 0.36 : liteTop - 0.72
 
   function sidelite(side: 'left' | 'right', x: number) {
     return (
       <g data-testid={`preview-sidelite-${side}`} data-width-in={sideIn}>
         <rect
+          className={styles.panel}
           x={x}
           y={slabY}
           width={sideW}
           height={slabH}
-          fill={fill}
-          stroke="#2f3a33"
           data-testid={`preview-sidelite-${side}-panel`}
         />
         <rect
+          className={styles.glass}
           x={x + sideW * 0.15}
           y={slabY + slabH * 0.08}
           width={sideW * 0.7}
           height={slabH * 0.72}
-          fill={GLASS_FILL}
-          stroke="#2f3a33"
         />
       </g>
     )
   }
 
-  return (
-    <svg
-      className={styles.preview}
-      viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
-      role="img"
-      aria-label="Door preview"
-      data-testid="door-preview"
-    >
-      {selections.brickMold === 'yes' && (
-        <rect
-          data-testid="preview-brickmold"
-          x={x0 - BRICK_MOLD_PX}
-          y={topY - BRICK_MOLD_PX}
-          width={totalW + BRICK_MOLD_PX * 2}
-          height={GROUND_Y - topY + BRICK_MOLD_PX}
-          fill="none"
-          stroke="#6b5a3c"
-          strokeWidth={BRICK_MOLD_PX}
+  function drawLeaf(leaf: Leaf, index: number) {
+    const id = suffix(index)
+    const lite = leaf.face(0.2, 0.8, liteBottom, liteTop)
+    const plate = leaf.face(0.05, 0.28, 0.56, 0.64)
+    const plateCenter = {
+      x: (plate[0].x + plate[2].x) / 2,
+      y: (plate[0].y + plate[2].y) / 2,
+    }
+    const diamond = [
+      { x: (lite[0].x + lite[1].x) / 2, y: (lite[0].y + lite[1].y) / 2 },
+      { x: (lite[1].x + lite[2].x) / 2, y: (lite[1].y + lite[2].y) / 2 },
+      { x: (lite[2].x + lite[3].x) / 2, y: (lite[2].y + lite[3].y) / 2 },
+      { x: (lite[3].x + lite[0].x) / 2, y: (lite[3].y + lite[0].y) / 2 },
+    ]
+    const latchSide = leaf.hingeSide === 'left' ? 'right' : 'left'
+    return (
+      <g key={id}>
+        <polygon
+          className={styles.leaf}
+          data-testid={`preview-slab${id}`}
+          data-material={selections.material}
+          data-finish={finish}
+          data-width-in={slabIn / (double ? 2 : 1)}
+          data-height-in={heightIn}
+          points={pointsAttribute(leaf.points)}
         />
-      )}
-      {hasTransom && (
-        <rect
-          data-testid="preview-transom"
-          x={x0}
-          y={topY}
-          width={totalW}
-          height={transomH}
-          fill={GLASS_FILL}
-          stroke="#2f3a33"
+        {glass !== 'none' && (
+          <polygon
+            className={styles.glass}
+            data-testid={`preview-glass${id}`}
+            data-glass={glass}
+            points={pointsAttribute(lite)}
+          />
+        )}
+        {glass === 'decorative' && (
+          <polygon
+            className={styles.line}
+            data-testid={`preview-glass-pattern${id}`}
+            points={pointsAttribute(diamond)}
+          />
+        )}
+        {fire && (
+          <g data-testid={`preview-fire-plate${id}`}>
+            <polygon className={styles.plate} points={pointsAttribute(plate)} />
+            {!open && (
+              <text
+                className={styles.plateText}
+                x={plateCenter.x}
+                y={plateCenter.y}
+                textAnchor="middle"
+                dominantBaseline="central"
+              >
+                20 MIN
+              </text>
+            )}
+          </g>
+        )}
+        {leaf.knuckles.map((k, i) => (
+          <rect
+            key={i}
+            className={styles.knuckle}
+            data-testid={`preview-knuckle${id}`}
+            x={k.x - 2}
+            y={k.y - 5}
+            width={4}
+            height={10}
+          />
+        ))}
+        <circle
+          className={styles.handle}
+          data-testid={`preview-handle${id}`}
+          data-side={latchSide}
+          cx={leaf.handle.x}
+          cy={leaf.handle.y}
+          r={5 * leaf.handleScale}
         />
-      )}
-      {hasLeft && sidelite('left', x0)}
-      <rect
-        data-testid="preview-slab"
-        data-material={selections.material}
-        x={slabX}
-        y={slabY}
-        width={slabW}
-        height={slabH}
-        fill={fill}
-        stroke="#2f3a33"
-        strokeWidth={2}
-      />
-      {glass !== 'none' && (
-        <rect
-          data-testid="preview-glass"
-          data-glass={glass}
-          x={glassX}
-          y={glassY}
-          width={glassW}
-          height={glassH}
-          fill={GLASS_FILL}
-          stroke="#2f3a33"
-        />
-      )}
-      {glass === 'decorative' && (
-        <path
-          data-testid="preview-glass-pattern"
-          d={`M${diamondCx} ${glassY} L${glassX + glassW} ${diamondCy} L${diamondCx} ${glassY + glassH} L${glassX} ${diamondCy} Z`}
-          fill="none"
-          stroke="#2f3a33"
-        />
-      )}
-      {hasRight && sidelite('right', slabX + slabW + mullion)}
-      <circle
-        data-testid="preview-handle"
-        data-side={handing}
-        cx={handleX}
-        cy={handleY}
-        r={5}
-        fill="#e8e8e8"
-        stroke="#2f3a33"
-      />
-      <text x={x0 + totalW / 2} y={GROUND_Y + 16} textAnchor="middle" className={styles.label}>
-        {`Slab ${slabIn} in wide`}
-      </text>
-      <text
-        x={x0 - 12}
-        y={slabY + slabH / 2}
-        textAnchor="middle"
-        className={styles.label}
-        transform={`rotate(-90 ${x0 - 12} ${slabY + slabH / 2})`}
-      >
-        {`${heightIn} in high`}
-      </text>
-      <g data-testid="preview-swing" data-swing={swing}>
-        <path
-          d={
-            swing === 'outswing'
-              ? 'M30 408 L30 428 M24 422 L30 428 L36 422'
-              : 'M30 428 L30 408 M24 414 L30 408 L36 414'
-          }
-          fill="none"
-          stroke="#2f3a33"
-          strokeWidth={2}
-        />
-        <text x={44} y={422} className={styles.label}>
-          {swing === 'outswing' ? 'Outswing' : 'Inswing'}
-        </text>
       </g>
-    </svg>
+    )
+  }
+
+  const description =
+    `${slabIn} inch by ${heightIn} inch ${selections.material ?? 'steel'} door, ` +
+    `${double ? 'double leaf, ' : `${handing}-hand ${swing}, `}${FINISH_WORDS[finish] ?? finish}, ` +
+    `${GLASS_WORDS[glass] ?? glass}` +
+    `${fire ? ', 20-minute fire label near the hinge edge' : ''}` +
+    `${hasLeft || hasRight ? `, sidelites ${selections.sidelites}` : ''}` +
+    `${hasTransom ? ', with a transom' : ''}. The door is drawn ${open ? 'open at 90 degrees' : 'closed'}.`
+
+  return (
+    <div className={styles.wrap}>
+      <svg
+        className={styles.preview}
+        viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
+        role="img"
+        aria-label="Door preview"
+        aria-describedby={descId}
+        data-testid="door-preview"
+      >
+        <title>Door preview</title>
+        <desc id={descId}>{description}</desc>
+        {selections.brickMold === 'yes' && (
+          <rect
+            className={styles.line}
+            data-testid="preview-brickmold"
+            x={x0 - BRICK_MOLD_PX}
+            y={topY - BRICK_MOLD_PX}
+            width={totalW + BRICK_MOLD_PX * 2}
+            height={GROUND_Y - topY + BRICK_MOLD_PX}
+            strokeWidth={BRICK_MOLD_PX}
+          />
+        )}
+        {hasTransom && (
+          <rect
+            className={styles.glass}
+            data-testid="preview-transom"
+            x={x0}
+            y={topY}
+            width={totalW}
+            height={transomH}
+          />
+        )}
+        {hasLeft && sidelite('left', x0)}
+        {hasRight && sidelite('right', slabX + slabW + mullion)}
+        {leaves.map(drawLeaf)}
+        <text x={x0 + totalW / 2} y={GROUND_Y + 16} textAnchor="middle" className={styles.label}>
+          {`Slab ${slabIn} in wide`}
+        </text>
+        <text
+          x={x0 - 12}
+          y={slabY + slabH / 2}
+          textAnchor="middle"
+          className={styles.label}
+          transform={`rotate(-90 ${x0 - 12} ${slabY + slabH / 2})`}
+        >
+          {`${heightIn} in high`}
+        </text>
+        <g data-testid="preview-swing" data-swing={swing}>
+          <path
+            className={styles.line}
+            d={
+              swing === 'outswing'
+                ? 'M30 408 L30 428 M24 422 L30 428 L36 422'
+                : 'M30 428 L30 408 M24 414 L30 408 L36 414'
+            }
+            strokeWidth={2}
+          />
+          <text x={44} y={422} className={styles.label}>
+            {swing === 'outswing' ? 'Outswing' : 'Inswing'}
+          </text>
+        </g>
+      </svg>
+      <button
+        type="button"
+        className={styles.toggle}
+        aria-pressed={open}
+        onClick={() => setOpen((current) => !current)}
+      >
+        {open ? 'Close door' : 'Open door'}
+      </button>
+    </div>
   )
 }

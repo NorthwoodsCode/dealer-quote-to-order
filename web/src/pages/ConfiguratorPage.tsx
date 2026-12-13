@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   describeProblem,
@@ -8,9 +8,11 @@ import {
   type ConfigurationResult,
   type ConfiguratorSchema,
   type OptionDefinition,
+  type Violation,
 } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
 import { DoorPreview } from '../components/DoorPreview'
+import { ExplodedBom } from '../components/ExplodedBom'
 import { PriceProvenance } from '../components/PriceProvenance'
 import shared from '../components/Shared.module.css'
 import { formatMoney } from '../lib/format'
@@ -41,8 +43,8 @@ function OptionControl({
   onChange: (value: string) => void
 }) {
   const className = invalid ? `${styles.option} ${styles.invalid}` : styles.option
+  const id = `option-${option.id}`
   if (option.values.length > 3) {
-    const id = `option-${option.id}`
     return (
       <div className={className}>
         <label htmlFor={id}>{option.label}</label>{' '}
@@ -62,7 +64,7 @@ function OptionControl({
     )
   }
   return (
-    <fieldset className={className} role="radiogroup" aria-invalid={invalid}>
+    <fieldset id={id} className={className} role="radiogroup" aria-invalid={invalid}>
       <legend>{option.label}</legend>
       {option.values.map((v) => (
         <label key={v.value} className={styles.radio}>
@@ -80,20 +82,59 @@ function OptionControl({
   )
 }
 
-function Results({ result }: { result: ConfigurationResult }) {
+/** Moves focus to the control of an option: the select itself or the checked radio. */
+function focusOption(optionId: string) {
+  const element = document.getElementById(`option-${optionId}`)
+  const target =
+    element instanceof HTMLFieldSetElement
+      ? (element.querySelector<HTMLInputElement>('input:checked') ??
+        element.querySelector<HTMLInputElement>('input'))
+      : element
+  target?.focus()
+}
+
+function shortText(message: string): string {
+  const trimmed = message.replace(/\.$/, '')
+  return trimmed.length > 60 ? `${trimmed.slice(0, 57)}...` : trimmed
+}
+
+function Violations({ violations }: { violations: Violation[] }) {
+  return (
+    <ul role="alert" className={styles.violations}>
+      {violations.map((v) => (
+        <li key={v.ruleId} className={styles.violation}>
+          <span>{v.message}</span>
+          {v.optionIds.length > 0 && (
+            <button
+              type="button"
+              className={styles.fix}
+              aria-label={`Fix: ${shortText(v.message)}`}
+              onClick={() => focusOption(v.optionIds[0])}
+            >
+              Fix
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Details({
+  result,
+  onActiveSku,
+}: {
+  result: ConfigurationResult
+  onActiveSku: (sku: string | null) => void
+}) {
   const price = result.price
   return (
     <>
-      {result.violations.length > 0 && (
-        <ul role="alert" className={styles.violations}>
-          {result.violations.map((v) => (
-            <li key={v.ruleId}>{v.message}</li>
-          ))}
-        </ul>
-      )}
-      <section aria-labelledby="derived-heading">
-        <h2 id="derived-heading">Sizes</h2>
-        <table className={shared.table}>
+      <details open className={styles.details}>
+        <summary className={styles.summaryToggle}>
+          <h2 id="derived-heading">Sizes</h2>
+        </summary>
+        <table className={shared.table} aria-labelledby="derived-heading">
           <tbody>
             {DERIVED_ROWS.filter((row) => result.derived[row.key] !== undefined).map((row) => (
               <tr key={row.key}>
@@ -105,10 +146,12 @@ function Results({ result }: { result: ConfigurationResult }) {
             ))}
           </tbody>
         </table>
-      </section>
-      <section aria-labelledby="bom-heading">
-        <h2 id="bom-heading">Bill of materials</h2>
-        <table className={shared.table}>
+      </details>
+      <details open className={styles.details}>
+        <summary className={styles.summaryToggle}>
+          <h2 id="bom-heading">Bill of materials</h2>
+        </summary>
+        <table className={shared.table} aria-labelledby="bom-heading">
           <thead>
             <tr>
               <th scope="col">SKU</th>
@@ -120,18 +163,28 @@ function Results({ result }: { result: ConfigurationResult }) {
           </thead>
           <tbody>
             {result.bom.map((line) => (
-              <tr key={line.sku}>
-                <td>{line.sku}</td>
+              <tr
+                key={line.sku}
+                onMouseEnter={() => onActiveSku(line.sku)}
+                onMouseLeave={() => onActiveSku(null)}
+              >
+                <td>
+                  <button
+                    type="button"
+                    className={styles.skuButton}
+                    onFocus={() => onActiveSku(line.sku)}
+                    onBlur={() => onActiveSku(null)}
+                  >
+                    {line.sku}
+                  </button>
+                </td>
                 <td>{line.description}</td>
                 <td className={shared.num}>{line.qty}</td>
               </tr>
             ))}
           </tbody>
         </table>
-      </section>
-      <p>
-        Lead time: <strong>{result.leadTimeDays} days</strong>
-      </p>
+      </details>
       {price && (
         <section aria-labelledby="price-heading">
           <h2 id="price-heading">Price</h2>
@@ -170,6 +223,34 @@ function Results({ result }: { result: ConfigurationResult }) {
   )
 }
 
+/**
+ * Keeps the page clear of the summary bar on narrow screens: the bar's height becomes bottom
+ * padding on the layout and scroll padding on the viewport, so a focused control scrolls into
+ * view above the bar instead of under it.
+ */
+function useSummaryBarInset(bar: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const element = bar.current
+    if (!element || typeof ResizeObserver === 'undefined' || !window.matchMedia) return
+    const narrow = window.matchMedia('(max-width: 768px)')
+    const root = document.documentElement
+    function apply() {
+      const height = narrow.matches && element ? element.offsetHeight : 0
+      element?.parentElement?.style.setProperty('--summary-bar-height', `${height}px`)
+      root.style.scrollPaddingBottom = height > 0 ? `${height + 16}px` : ''
+    }
+    const observer = new ResizeObserver(apply)
+    observer.observe(element)
+    narrow.addEventListener('change', apply)
+    apply()
+    return () => {
+      observer.disconnect()
+      narrow.removeEventListener('change', apply)
+      root.style.scrollPaddingBottom = ''
+    }
+  }, [bar])
+}
+
 function Configurator({ schema }: { schema: ConfiguratorSchema }) {
   const { signedIn, isLoading: sessionLoading } = useBuyer()
   const defaults = useMemo(
@@ -188,6 +269,9 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
   const qtyValid = Number.isInteger(qty) && qty >= 1 && qty <= 9999
   const [addToCart, { isLoading: adding, isSuccess: added, error: addError, reset: resetAdd }] =
     useAddCartLineMutation()
+  const [activeSku, setActiveSku] = useState<string | null>(null)
+  const summaryRef = useRef<HTMLElement>(null)
+  useSummaryBarInset(summaryRef)
 
   const invalidOptions = new Set(data?.violations.flatMap((v) => v.optionIds))
   const settled = debounced === selections && !isFetching
@@ -199,65 +283,81 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
 
   return (
     <div className={styles.layout}>
-      <div className={styles.options}>
-        {schema.options.map((option) => (
-          <OptionControl
-            key={option.id}
-            option={option}
-            value={selections[option.id]}
-            invalid={invalidOptions.has(option.id)}
-            onChange={(value) => {
-              resetAdd()
-              setOverrides((current) => ({ ...current, [option.id]: value }))
-            }}
-          />
-        ))}
-      </div>
-      <div className={styles.results}>
-        <DoorPreview selections={selections} />
+      <div className={styles.main}>
         {error && <p role="alert">{describeProblem(error)}</p>}
-        {data && <Results result={data} />}
-        <div className={shared.row}>
-          <label>
-            Quantity{' '}
-            <input
-              type="number"
-              min={1}
-              max={9999}
-              value={qtyText}
-              onChange={(e) => {
+        {data && data.violations.length > 0 && <Violations violations={data.violations} />}
+        <div className={styles.options}>
+          {schema.options.map((option) => (
+            <OptionControl
+              key={option.id}
+              option={option}
+              value={selections[option.id]}
+              invalid={invalidOptions.has(option.id)}
+              onChange={(value) => {
                 resetAdd()
-                setQtyText(e.target.value)
+                setOverrides((current) => ({ ...current, [option.id]: value }))
               }}
             />
-          </label>
-          <button
-            type="button"
-            className={shared.primary}
-            disabled={blocker !== undefined || adding}
-            onClick={() =>
-              void addToCart({
-                productId: schema.baseProductId,
-                uom: 'EA',
-                qty,
-                configuration: { model: schema.model, selections },
-              })
-            }
-          >
-            Add to cart
-          </button>
+          ))}
         </div>
-        {blocker && (
-          <p className={shared.muted}>
-            {blocker} {!signedIn && !sessionLoading && <Link to="/sign-in">Sign in</Link>}
-          </p>
-        )}
-        {addError && <p role="alert">{describeProblem(addError)}</p>}
-        {added && (
-          <p role="status">
-            Added to your cart. <Link to="/cart">Go to cart</Link>
-          </p>
-        )}
+        {data && <Details result={data} onActiveSku={setActiveSku} />}
+        {data && <ExplodedBom bom={data.bom} activeSku={activeSku} />}
+      </div>
+      <div className={styles.side}>
+        <DoorPreview selections={selections} />
+        <section ref={summaryRef} className={styles.summary} aria-label="Order summary">
+          {data?.price && (
+            <p className={styles.total} data-testid="summary-total">
+              {`Total ${formatMoney(data.price.total, data.price.currency)}`}
+            </p>
+          )}
+          {data && (
+            <p className={styles.lead}>
+              Lead time: <strong>{data.leadTimeDays} days</strong>
+            </p>
+          )}
+          <div className={shared.row}>
+            <label>
+              Quantity{' '}
+              <input
+                type="number"
+                min={1}
+                max={9999}
+                value={qtyText}
+                onChange={(e) => {
+                  resetAdd()
+                  setQtyText(e.target.value)
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className={shared.primary}
+              disabled={blocker !== undefined || adding}
+              onClick={() =>
+                void addToCart({
+                  productId: schema.baseProductId,
+                  uom: 'EA',
+                  qty,
+                  configuration: { model: schema.model, selections },
+                })
+              }
+            >
+              Add to cart
+            </button>
+          </div>
+          {blocker && (
+            <p className={shared.muted}>
+              {blocker} {!signedIn && !sessionLoading && <Link to="/sign-in">Sign in</Link>}
+            </p>
+          )}
+          {addError && <p role="alert">{describeProblem(addError)}</p>}
+          {added && (
+            <p role="status">
+              Added to your cart. <Link to="/cart">Go to cart</Link>
+            </p>
+          )}
+        </section>
       </div>
     </div>
   )

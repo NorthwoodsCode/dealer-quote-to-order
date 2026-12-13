@@ -203,4 +203,50 @@ describe('ConfiguratorPage', () => {
     expect(await screen.findByText(/Sign in to add to cart/)).toBeInTheDocument()
     expect(screen.queryByText('Base list price')).not.toBeInTheDocument()
   })
+
+  it('moves focus to the offending control from a violation Fix button', async () => {
+    stubFetch(
+      routes(async (request) => {
+        const body = (await request.json()) as { selections: Record<string, string> }
+        return json(body.selections.fireRating === '20min' ? badResult : goodResult)
+      }),
+    )
+    renderApp('/configure/entry-door')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('radio', { name: '20 minutes' }))
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Fix: A 20-minute fire rating requires a steel slab',
+      }),
+    )
+    expect(screen.getByRole('radio', { name: '20 minutes' })).toHaveFocus()
+  })
+
+  it('shows the same total in the summary card and keeps the sizes and BOM tables open', async () => {
+    stubFetch(routes(() => json(goodResult)))
+    renderApp('/configure/entry-door')
+    expect(await screen.findByTestId('summary-total')).toHaveTextContent('Total $565.00')
+    expect(screen.getByRole('heading', { name: 'Sizes' }).closest('details')).toHaveAttribute(
+      'open',
+    )
+    expect(
+      screen.getByRole('heading', { name: 'Bill of materials' }).closest('details'),
+    ).toHaveAttribute('open')
+  })
+
+  it('names the part in the exploded view when a BOM row takes focus', async () => {
+    stubFetch(routes(() => json(goodResult)))
+    renderApp('/configure/entry-door')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'SLAB-ST-36-80' }))
+    expect(screen.getByText('Part: SLAB-ST-36-80')).toBeInTheDocument()
+    expect(screen.getByTestId('exploded-part-SLAB-ST-36-80')).toHaveAttribute('data-active', 'true')
+    await user.tab()
+    expect(screen.getByText(/Hover or focus a bill of materials row/)).toBeInTheDocument()
+    const row = screen.getByRole('row', { name: /^SLAB-ST-36-80/ })
+    await user.hover(row)
+    expect(screen.getByText('Part: SLAB-ST-36-80')).toBeInTheDocument()
+    await user.unhover(row)
+    expect(screen.queryByText('Part: SLAB-ST-36-80')).not.toBeInTheDocument()
+  })
 })
