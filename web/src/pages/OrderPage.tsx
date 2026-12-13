@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { describeProblem, useGetOrderQuery, type Order } from '../api/storefrontApi'
+import { useGetOrderQuery, type Order } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { ErpTag } from '../components/ErpTag'
 import { StatusBadge } from '../components/StatusBadge'
@@ -188,7 +189,7 @@ export function OrderPage() {
   return (
     <>
       {isLoading && <p>Loading order…</p>}
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && <OrderDetails order={data} />}
       <p>
         <Link to="/products">Keep shopping</Link>

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { describeProblem, useListOrdersQuery } from '../api/storefrontApi'
+import { useListOrdersQuery } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import shared from '../components/Shared.module.css'
 import { StatusBadge } from '../components/StatusBadge'
@@ -22,7 +23,7 @@ export function OrdersPage() {
         </p>
       )}
       {isLoading && <p>Loading orders…</p>}
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && orders.length === 0 && (
         <p>
           You have not placed any orders yet. <Link to="/products">Browse products</Link>

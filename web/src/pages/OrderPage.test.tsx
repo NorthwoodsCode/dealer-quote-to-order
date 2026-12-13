@@ -96,9 +96,9 @@ describe('OrderPage', () => {
       },
     })
     renderApp('/orders/W-000404')
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Not found: No order W-000404. Trace id: deadbeef',
-    )
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Not found: No order W-000404.')
+    expect(alert).toHaveTextContent('Trace id deadbeef')
     const settled = calls
     await new Promise((resolve) => setTimeout(resolve, 1300))
     expect(calls).toBe(settled)
