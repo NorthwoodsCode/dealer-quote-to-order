@@ -144,21 +144,40 @@ test.describe('preview pages in the dark theme', () => {
 test.describe('the theme control in the preview', () => {
   test.use({ colorScheme: 'light' })
 
-  test('pins dark across a reload and System follows the emulated scheme again', async ({
+  test('the switch pins dark across a reload and then pins light', async ({ page }) => {
+    await openRoute(page, '/')
+    const html = page.locator('html')
+    const toggle = page.getByRole('switch', { name: 'Dark theme' })
+    await expect(html).toHaveAttribute('data-theme', 'light')
+    await expect(toggle).not.toBeChecked()
+    await toggle.click()
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await expect(toggle).toBeChecked()
+    await page.reload()
+    await expect(html).toHaveAttribute('data-theme', 'dark')
+    await expect(toggle).toBeChecked()
+    await toggle.click()
+    await expect(html).toHaveAttribute('data-theme', 'light')
+    expect(await page.evaluate(() => localStorage.getItem('northwoods-theme'))).toBe('light')
+  })
+})
+
+test.describe('the theme control under a dark system scheme in the preview', () => {
+  test.use({ colorScheme: 'dark' })
+
+  test('the switch starts checked with nothing stored, and its first click pins light', async ({
     page,
   }) => {
     await openRoute(page, '/')
     const html = page.locator('html')
-    const theme = page.getByLabel('Theme')
-    await expect(html).toHaveAttribute('data-theme', 'light')
-    await theme.selectOption('dark')
+    const toggle = page.getByRole('switch', { name: 'Dark theme' })
     await expect(html).toHaveAttribute('data-theme', 'dark')
-    await page.reload()
-    await expect(html).toHaveAttribute('data-theme', 'dark')
-    await expect(theme).toHaveValue('dark')
-    await theme.selectOption('system')
-    await expect(html).toHaveAttribute('data-theme', 'light')
+    await expect(toggle).toBeChecked()
     expect(await page.evaluate(() => localStorage.getItem('northwoods-theme'))).toBeNull()
+    await toggle.click()
+    await expect(html).toHaveAttribute('data-theme', 'light')
+    await expect(toggle).not.toBeChecked()
+    expect(await page.evaluate(() => localStorage.getItem('northwoods-theme'))).toBe('light')
   })
 })
 
