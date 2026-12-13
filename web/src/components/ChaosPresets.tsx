@@ -6,10 +6,13 @@ const PRESETS: { label: string; settings: ChaosSettings }[] = [
   { label: 'Preset: ERP slow', settings: { ...CHAOS_OFF, latencyMs: 3000 } },
   { label: 'Preset: ERP down', settings: { ...CHAOS_OFF, down: true } },
   { label: 'Preset: lose the ERP response', settings: { ...CHAOS_OFF, timeoutAfterCommit: true } },
-  { label: 'Preset: clear chaos', settings: CHAOS_OFF },
 ]
 
-/** One-click fault scenarios for the demo; each sends every field so nothing is left over. */
+/**
+ * One-click fault scenarios for the demo; each sends every field so nothing is left over. There is
+ * no "clear" preset: the banner's "Clear chaos" button is the one way out, so the two names never
+ * collide for a test or a presenter.
+ */
 export function ChaosPresets({
   busy,
   onApply,

@@ -408,6 +408,24 @@ describe('OpsPage', () => {
     expect(screen.getByRole('link', { name: 'Chaos: off' })).toBeInTheDocument()
   })
 
+  it('reports a failed Clear chaos once, in the chaos form, not again in the banner', async () => {
+    document.cookie = 'XSRF-TOKEN=tok-ops'
+    stubFetch(
+      opsRoutes({
+        'GET /api/v1/ops/chaos': () =>
+          json({ latencyMs: 0, errorRate: 0, down: true, timeoutAfterCommit: false }),
+        'PUT /api/v1/ops/chaos': () =>
+          json({ title: 'ERP unavailable', status: 503, traceId: 'tt' }, 503),
+      }),
+    )
+    renderApp('/ops')
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear chaos' }))
+    const chaos = screen.getByRole('region', { name: 'Chaos controls' })
+    expect(await within(chaos).findByRole('alert')).toHaveTextContent('ERP unavailable')
+    const banner = screen.getByText('Chaos on: ERP down').parentElement as HTMLElement
+    expect(within(banner).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('shows no banner while chaos is off, and overview tiles that link to their sections', async () => {
     stubFetch(opsRoutes({ 'GET /api/v1/ops/outbox': () => json([outboxEntry()]) }))
     renderApp('/ops')
