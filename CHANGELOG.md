@@ -3,6 +3,30 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After the theme switch: brand palette (2026-12-13, branch `brand-palette`)
+
+Changed
+
+- The colour tokens: navy header, footer and pressed chips, red primary buttons and badges, white
+  surfaces on a cool off-white page, near-black text, with a matching dark palette. The values are
+  modeled on a real brand at Brandon's direction; the company is not named (`docs/DECISIONS.md`,
+  "Palette"). The status colours are unchanged.
+- Primary buttons, link buttons and the pressed catalog chip take `--color-brand-strong`; the footer
+  takes `--color-brand`; the sun's glow takes the warning amber.
+- CLAUDE.md's data rules carry the waiver for colours and the one browser visit that read them.
+- All twelve screenshots in `docs/screenshots` re-captured.
+- `docs/DECISIONS.md` "Palette (after the theme switch)"; `docs/KNOWN_GAPS.md` focus-ring and
+  screenshot bullets updated.
+
+Checks
+
+- `./test.sh --web-only`: lint with zero warnings, format, typecheck, 211 Vitest tests.
+- Full-mode Playwright: 54 of 54 twice on the final stylesheet (and twice before the review
+  fixes), Chrome, against the running stack; the contrast checks ran on every page in both themes.
+- Screenshots: all twelve re-captured by `npm --prefix tests/e2e run screenshots`.
+- Preview Playwright: 35 of 35 twice after `scripts/build-preview.sh`, with the 995 .NET tests and
+  the Vitest suite run again by `./test.sh --e2e-preview`.
+
 ## After the dark theme: sun/moon switch (2026-12-12, branch `theme-button`)
 
 Added

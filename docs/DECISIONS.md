@@ -522,7 +522,7 @@ script is `docs/DEMO_SCRIPT.md` and the reference set is `docs/ARCHITECTURE.md`,
 - **The switch morphs with CSS transitions and a twinkle keyframe, all disabled under
   `prefers-reduced-motion`; no animation library.**
 - **The switch's focus ring is the on-brand colour,** not `--color-focus`, because the ring sits on
-  the brand-green header where `--color-focus` measures 2.57:1 in light.
+  the brand header, where `--color-focus` measured 2.57:1 in light on the green of the time.
 - **No inline script before first render.** `startThemeSync()` runs before React mounts, which is
   enough for this client-rendered app and keeps the page free of inline scripts; a pinned dark
   choice on a very slow load can flash the light palette for one frame.
@@ -530,3 +530,25 @@ script is `docs/DEMO_SCRIPT.md` and the reference set is `docs/ARCHITECTURE.md`,
   backgrounds, four warning texts, two danger texts and two neutral pairs became one token each,
   within a few units of each other, and the ERP tag's border now uses the warning text colour
   instead of a third amber. The eleven light screenshots stand; no contrast pair got worse.
+
+## Palette (after the theme switch)
+
+- **The brand colours are navy, red and white, modeled on the public brand of a real company at
+  Brandon's direction on 2026-12-13.** The company is not named here or anywhere in the repository;
+  the build specification records the waiver of its "no real colours" rule and the one browser
+  visit to that company's public home page that read its colours. Nothing else was taken: no name,
+  logo, text, image or catalog item. The header badge "Demo: fictional company and data" stays.
+- **Navy for the header and the footer; red for primary actions, pressed filter chips and the
+  badges; white surfaces on a cool off-white page; near-black text.** `--color-brand` is the navy
+  (`#0f1636` light, `#161d4a` dark), `--color-brand-strong` and `--color-accent` are the red
+  (`#d41a2f` light, `#d4262e` dark) with white on both. The red is darker than a typical brand red
+  so that white text reaches 5.27:1 in light and 5.10:1 in dark; the status colours are unchanged.
+- **Primary buttons, link buttons and pressed chips use `--color-brand-strong`; the footer uses
+  `--color-brand`.** Two lines in `Shared.module.css` (`.primary`, `.linkButton`), the pressed
+  chip in `CatalogPage.module.css` (its navy fill vanished against the dark surface at 1.05:1,
+  red stays at 3.30:1), the `.footer` rule in `Layout.module.css` and the glow line in
+  `ThemeToggle.module.css`; no other module changed.
+- **The sun's glow is the warning palette's amber,** because the accent is now red and a red sun
+  reads as an alarm.
+- **The focus ring on the header is now 3.81:1 in light and 7.23:1 in dark,** so the earlier gap
+  of 2.57:1 on the green header is closed without a second ring colour.

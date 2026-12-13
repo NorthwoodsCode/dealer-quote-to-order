@@ -45,10 +45,15 @@ specification wins and this file gets fixed.
 
 ## Data and safety rules
 
-- All data is synthetic. No real company names, logos, product names, colors
-  or catalog data anywhere: code, UI, docs, commits, fixtures.
+- All data is synthetic. No real company names, logos, product names or
+  catalog data anywhere: code, UI, docs, commits, fixtures. The colour
+  palette is the one exception, since 2026-12-13: its tokens are modeled on
+  the public brand colours of a real company that is not named anywhere in
+  the repository (`docs/DECISIONS.md`, "Palette").
 - Show the persistent header badge `Demo: fictional company and data`.
-- Never call, scrape or copy from any real company's site or system.
+- Never call, scrape or copy from any real company's site or system. The one
+  exception was a single browser visit to that company's public home page on
+  2026-12-13 to read its colours; nothing else was taken.
 - Vendor names appear only in docs, phrased "modeled on public documentation
   of X; not affiliated with X". Protocol identifiers the ERP mock must speak
   (program, transaction and field names, route paths) are allowed in code.

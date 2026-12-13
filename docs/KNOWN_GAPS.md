@@ -11,14 +11,13 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   light only. Its limits stay (solid backgrounds only; no hover, active or error states reached by
   interaction, no text over images or gradients). Palette ratios were computed by script for the
   token pairs, not for every state of every control.
-- **The focus ring on the header links measures 2.57:1 in light** (`--color-focus` on
-  `--color-brand`), under the 3:1 guideline for non-text contrast; it was so before the theme work.
-  The theme switch uses a white ring (11.9:1) and is not affected. In dark the ring reaches 5.38:1.
-  A second ring colour for dark surfaces would close it for the links.
-- **Eleven of the twelve committed screenshots are light, and none shows the theme switch.** Only
-  `docs/screenshots/configurator-dark.png` shows the dark theme, scrolled past the header; the
-  light ones were captured before the header had a theme control. Re-take them if a dark deck or
-  the switch is wanted in the README.
+- **The warning box border measures 1.56:1 on its background** (`--color-warning-border` on
+  `--color-warning-bg` in light); it is decorative, the box is identified by its text, and it was
+  so before the palette work. The header focus ring, 2.57:1 on the old green, is 3.81:1 on the
+  navy and no longer a gap.
+- **Eleven of the twelve committed screenshots are light.** Only
+  `docs/screenshots/configurator-dark.png` shows the dark theme, scrolled past the header; re-take
+  the others in dark if a dark deck is wanted.
 - **A pinned dark choice can flash the light palette for one frame on a cold load,** because the
   attribute is set by the bundle and not by an inline script in `index.html`.
 - **Native controls follow `color-scheme`,** so scrollbars and the popups of the remaining selects
