@@ -11,15 +11,26 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
   light only. Its limits stay (solid backgrounds only; no hover, active or error states reached by
   interaction, no text over images or gradients). Palette ratios were computed by script for the
   token pairs, not for every state of every control.
-- **The focus ring on the header measures 2.57:1 in light** (`--color-focus` on `--color-brand`),
-  under the 3:1 guideline for non-text contrast; it was so before the theme work. In dark the ring
-  reaches 5.38:1. A second ring colour for dark surfaces would close it.
-- **Eleven of the twelve committed screenshots are light.** Only `docs/screenshots/configurator-dark.png`
-  shows the dark theme; re-take the others in dark if a dark deck is wanted.
+- **The focus ring on the header links measures 2.57:1 in light** (`--color-focus` on
+  `--color-brand`), under the 3:1 guideline for non-text contrast; it was so before the theme work.
+  The theme switch uses a white ring (11.9:1) and is not affected. In dark the ring reaches 5.38:1.
+  A second ring colour for dark surfaces would close it for the links.
+- **Eleven of the twelve committed screenshots are light, and none shows the theme switch.** Only
+  `docs/screenshots/configurator-dark.png` shows the dark theme, scrolled past the header; the
+  light ones were captured before the header had a theme control. Re-take them if a dark deck or
+  the switch is wanted in the README.
 - **A pinned dark choice can flash the light palette for one frame on a cold load,** because the
   attribute is set by the bundle and not by an inline script in `index.html`.
-- **Native controls follow `color-scheme`,** so the select popup and scrollbars depend on the
-  browser; the pre-flight checklist pins the theme that was rehearsed.
+- **Native controls follow `color-scheme`,** so scrollbars and the popups of the remaining selects
+  (product, configurator, cart, ops and EDI pages) depend on the browser; the pre-flight checklist
+  pins the theme that was rehearsed.
+- **There is no control to go back to following the system theme.** After the first click the
+  choice is pinned; clear the browser's `northwoods-theme` key to follow the operating system
+  again.
+- **The switch's morph and twinkle are not covered by the automated checks.**
+  `tests/e2e/support/a11y.ts` does not test motion; that the reduced-motion media query turns every
+  transition and animation off was checked once in Chrome with an emulated reduced-motion setting,
+  not by a test.
 - **The door preview and status badges have no separate dark audit;** they use the same tokens as
   the rest of the page and are covered only by the page-level contrast check.
 

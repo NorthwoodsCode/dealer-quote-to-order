@@ -223,7 +223,7 @@ over seed JSON and `localStorage`, and a hand-written service worker. ADR-0005,
 - **Theme.** Colours are `--color-*` custom properties (`web/src/index.css`) with a light and a
   dark value. `web/src/app/theme.ts` sets `<html data-theme>` to the effective theme (the stored
   `northwoods-theme` choice, else the system scheme) before React mounts and on scheme changes;
-  the header's `ThemeToggle` writes the choice. Both modes use it.
+  the header's `ThemeToggle`, a sun/moon switch, pins the choice. Both modes use it.
 - **Resilience.** Time budgets, retry with jitter, circuit breaker, price cache with a 30 s TTL
   and stale fallback, outbox with backoff and dead letter, resumable dispatch.
 - **Integration log.** One `IntegrationLog` row per ERP attempt (program, transaction, status,

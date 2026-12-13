@@ -131,9 +131,9 @@ a clear message when they differ. Demo credentials are generated into the git-ig
 `Northwoods Ops` from the sign-in page; there are no passwords in the demo.
 
 The storefront and the ops console have a dark theme. They follow the operating system's colour
-scheme by default; the **Theme** control in the header (System, Light, Dark) pins one, and the
-choice is kept in the browser (`localStorage` key `northwoods-theme`). The browser-only preview
-has the same control.
+scheme until the sun/moon switch in the header is first used; each click then pins dark or light,
+and the choice is kept in the browser (`localStorage` key `northwoods-theme`). The browser-only
+preview has the same switch.
 
 ## Screenshots
 

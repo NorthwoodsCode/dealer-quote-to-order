@@ -514,8 +514,15 @@ script is `docs/DEMO_SCRIPT.md` and the reference set is `docs/ARCHITECTURE.md`,
 - **The stored choice is `localStorage` key `northwoods-theme`, `light` or `dark`; absent means
   System.** Removing the key for System keeps "follow the machine" as the default state, with no
   third stored value to migrate.
-- **A `<select>` labelled Theme, not a toggle button.** There are three states, and a select
-  reads its current value to a screen reader and is a native 44 px control.
+- **A sun/moon switch (`role="switch"`, `aria-checked`) replaced the Theme select on 2026-12-12 at
+  Brandon's request.** Two states instead of three: following the operating system is the default
+  until the first click, the icon shows the theme in effect, and clearing the stored key restores
+  the default; a select read three states to a screen reader but took two actions to use, the
+  switch takes one.
+- **The switch morphs with CSS transitions and a twinkle keyframe, all disabled under
+  `prefers-reduced-motion`; no animation library.**
+- **The switch's focus ring is the on-brand colour,** not `--color-focus`, because the ring sits on
+  the brand-green header where `--color-focus` measures 2.57:1 in light.
 - **No inline script before first render.** `startThemeSync()` runs before React mounts, which is
   enough for this client-rendered app and keeps the page free of inline scripts; a pinned dark
   choice on a very slow load can flash the light palette for one frame.

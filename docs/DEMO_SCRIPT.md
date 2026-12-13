@@ -280,8 +280,8 @@ the switch back before the next beat, or reset (`./demo-reset.sh` restores the s
 | Tablet | **Products**, **Configure a door**, **EDI** playground | real: the catalog, the rules (the same C# compiled to WebAssembly) and the X12 parser |
 | Tablet | **Sign in as…**, add to cart, place an order | Simulated and labelled: the sign-in picker, the prices ("ERP: simulated"), the cart's checkout and the orders (`P-000001`, "Order kept in this browser; preview mode has no ERP"), the ops console |
 
-The header's **Theme** control (System, Light, Dark) switches the whole storefront to the dark
-theme in one click, on the laptop and on the tablet alike.
+The header's sun/moon switch flips the whole storefront between the light and the dark theme in
+one click, on the laptop and on the tablet alike.
 
 Talk track. Every screen is Real, Simulated or Concept, and nothing simulated is described as
 working: that is how to read this demo honestly. The preview exists so a reviewer can open the
@@ -318,8 +318,8 @@ Failed", "Agent tools refused", "Replay stuck or refused", "Dealer token answers
 - [ ] A run with the network off passed: the stack needs no network once `./setup.sh` has run.
 - [ ] The tablet opened the preview URL once on a network, so its service worker is cached.
 - [ ] The printed one-pager with the two QR codes (preview and repository: `docs/ONE_PAGER.md`).
-- [ ] The theme is pinned to the one you rehearsed (header **Theme** control); System follows the
-      laptop's colour scheme.
+- [ ] The theme is the one you rehearsed: click the header's sun/moon switch once to pin it, or
+      leave it alone to follow the laptop's colour scheme. The tablet keeps its own choice.
 - [ ] Recording started on the laptop and on the tablet.
 - [ ] The 90-second fallback recording exists (you record it yourself; it is not in git).
 - [ ] `git status` is clean and the `docs/screenshots/` pictures open, in case the screen share fails.

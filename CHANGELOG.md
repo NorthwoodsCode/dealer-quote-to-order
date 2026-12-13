@@ -3,6 +3,30 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After the dark theme: sun/moon switch (2026-12-12, branch `theme-button`)
+
+Added
+
+- A sun/moon switch in the header (`role="switch"`, named "Dark theme") with an inline icon that
+  morphs between the two themes.
+- Vitest tests for the switch and for `useEffectiveTheme`; Playwright tests for the switch in the
+  full stack and in the preview, under a light and under a dark system scheme.
+
+Changed
+
+- The switch replaces the Theme select (System, Light, Dark). Following the operating system is the
+  default until the first click; there is no control to return to it.
+- `theme.ts` gains `useEffectiveTheme` and loses `useThemePreference`; `startThemeSync` now also
+  notifies the hook on a scheme change, so the switch re-renders when the system flips.
+- README, demo script, architecture, decisions and known gaps describe the switch.
+
+Checks
+
+- `./test.sh --web-only`: lint with zero warnings, format, typecheck, 211 Vitest tests (206 before).
+- Full-mode Playwright: 54 of 54 twice (53 before), Chrome, against the running stack.
+- Preview Playwright: 35 of 35 twice (34 before) after `scripts/build-preview.sh`, with the 995 .NET
+  tests and the Vitest suite run again by `./test.sh --e2e-preview`.
+
 ## After M5: dark theme (2026-12-12, branch `dark-theme`)
 
 Added
