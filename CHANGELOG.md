@@ -3,6 +3,68 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After the palette: Customer Solutions surfaces (2026-12-13, branch `customer-solutions`)
+
+Three lanes built at once and merged as one change: production support, the configurator as a CPQ
+workbench, and the e-commerce surfaces. Web only; no API, contract or dependency change.
+
+Added
+
+- `ErrorPanel`: every failed request on every page shows the problem's title and detail, the trace
+  id and a "Copy trace id" button, so a dealer can quote the id and a support rep can find the log
+  line. `ConfirmDialog`: a themed native dialog replaces `window.confirm` on "Reset demo" ("Reset
+  the demo?", "Yes, reset").
+- Order page: a timeline stepper above the table, built from the order's timeline, with done,
+  current, retried and failed nodes and a one-line summary such as "Confirmed by the ERP after 1
+  retry".
+- Ops console: overview tiles (outbox pending and failed, agent on or off, chaos on or off) that
+  link to their sections; three chaos presets ("Preset: ERP slow", "Preset: ERP down", "Preset: lose
+  the ERP response") that send explicit values through the existing chaos route and refill the raw
+  form; a chaos-active banner ("Chaos on: ...") with the one "Clear chaos" button.
+- Configurator: a two-column sticky workbench (options and tables left; door drawing and an "Order
+  summary" card with total, lead time, quantity and "Add to cart" right; a sticky bottom bar under
+  768 px that reserves its own height). The door is drawn from a pure geometry model
+  (`doorModel.ts`): a perspective leaf that swings open and closed from an "Open door" toggle over
+  450 ms (one jump under reduced motion), hinge knuckles, handle and deadbolt, finish fills, a
+  "20 MIN" fire plate. Each violation has a "Fix" button that moves focus to the control. An
+  exploded bill-of-materials drawing highlights the part of the focused or hovered BOM row with a
+  "Part: SKU" caption.
+- Cart: inline checkout validation ("Enter a PO number." with a live "n of 20 characters" counter,
+  server field errors beside their fields), two columns from 1024 px with a sticky "Order summary",
+  a "Stale price" chip per stale line and a "Reprice now" button whose status line says whether the
+  ERP answered.
+- Catalog: a drawn glyph per category, a result count, "Clear filters", an empty state with a next
+  action and text-free skeleton cards while loading.
+- Home: a hero with "Configure a door" and "Browse products", a five-step "Order flow" strip that
+  ends in "ERP (simulated)", and one "System status" row for Api health and the demo settings.
+- Vitest for every new component and behaviour; three Playwright specs (`gate-support-lane`,
+  `gate-configurator-lane`, `gate-commerce-lane`).
+
+Changed
+
+- The home card links read "See the catalog", "Open the door builder" and "Review your cart"; the
+  catalog page counter no longer repeats the total; the configurator's Sizes and Bill of materials
+  sit in open `details` elements; the drawing uses the surface and text tokens in both themes, so
+  the `--color-preview-bg` token is gone.
+- `docs/DEMO_SCRIPT.md`: beat 1 opens the door, beat 3 uses the presets and the banner, the reset
+  step names the dialog; the numbers table carries the new counts. README duty rows updated.
+
+Fixed
+
+- "Clear filters" on the catalog was undone by the debounced search text still waiting out its
+  delay.
+
+Checks
+
+- `./test.sh --web-only`: lint with zero warnings, format, typecheck, 272 Vitest tests.
+- Full-mode Playwright: 64 of 64 twice, Chrome, against the running stack, including the three new
+  lane specs and the contrast checks on every page in both themes.
+- Screenshots: all twelve re-captured by `npm --prefix tests/e2e run screenshots`.
+- Preview Playwright: 35 of 35 twice after `scripts/build-preview.sh`, with the 995 .NET tests
+  and the Vitest suite run again by `./test.sh --e2e-preview`.
+- Review: three lane reviewers and one adversarial verifier; 13 findings, all confirmed, all
+  applied before the gate (`docs/DECISIONS.md`, "Customer Solutions surfaces").
+
 ## After the theme switch: brand palette (2026-12-13, branch `brand-palette`)
 
 Changed

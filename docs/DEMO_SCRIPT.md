@@ -63,10 +63,11 @@ start", with the storefront window in front.
 
 | Where | Click | What appears |
 |---|---|---|
-| Storefront | **Configure a door** in the top navigation | "Configure: Entry Door System", the option groups, the Sizes table, the Bill of materials, and the Price section with the breakdown: Base list price $689.00, Contract adjustment -$55.00, Total $634.00 |
+| Storefront | on the home page, point at the **Order flow** strip (Configure, Price, Cart, Order, ERP simulated), then **Configure a door** | "Configure: Entry Door System", the option groups left, the door drawing and the **Order summary** (total, lead time, quantity, Add to cart) right, the Sizes table, the Bill of materials, and the Price section with the breakdown: Base list price $689.00, Contract adjustment -$55.00, Total $634.00 |
+| Storefront | **Open door** under the drawing | the leaf swings open to 90 degrees with its hinges and handle in perspective; **Close door** swings it back |
 | Storefront | **Glass**: Half-lite | row "Half-lite glass $95.00" joins the breakdown; the bill of materials gains `GLS-HALF` |
 | Storefront | **Hinges**: Spring | row "Spring hinges $60.00" |
-| Storefront | **Fire rating**: 20 minute | row "20-minute fire rating $150.00"; `FIRE-20-KIT` in the bill of materials; **Total $939.00**; lead time 17 days |
+| Storefront | **Fire rating**: 20 minute | row "20-minute fire rating $150.00"; `FIRE-20-KIT` in the bill of materials; **Total $939.00** in the Order summary and the Price section; lead time 17 days; press Tab through the Bill of materials and the exploded drawing names each part |
 | Storefront | **Add to cart** | "Added to your cart." with a "Go to cart" link |
 
 Talk track. The configurator is a rules engine in `src/Domain`, not form validation: the same
@@ -76,17 +77,18 @@ that will be quoted to the ERP. That is the CPQ accuracy duty, and the rule test
 
 If it goes wrong. The Price section is missing, or a red problem message shows above the results:
 the ERP mock is down or has chaos left on; run `./demo-reset.sh` and reload. A violation message appears (you chose Fire rating
-before Spring hinges): choose Spring, and the message clears. Out of time: skip the glass and hinge
+before Spring hinges): press its **Fix** button to jump to the control, choose Spring, and the
+message clears. Out of time: skip the glass and hinge
 clicks and go to **Add to cart**.
 
 ### Beat 2: order (about 30 s)
 
 | Where | Click | What appears |
 |---|---|---|
-| Storefront | **Go to cart** | "Your cart" with the line "Entry Door System (configurable)", "36 x 80 steel, right-hand inswing" and the Checkout form |
+| Storefront | **Go to cart** | "Your cart" with the line "Entry Door System (configurable)", "36 x 80 steel, right-hand inswing" on the left and the **Order summary** with the Checkout form on the right |
 | Storefront | **PO number**: type `PO-1001` | |
 | Storefront | **Place order** | the order page "Order W-000001", status **Submitted**, "ERP order CO000001" |
-| Storefront | look at the **Timeline** | Queued, AddBatchHead, AddBatchLine, Confirm, all with the same Trace id |
+| Storefront | look at the **Timeline** | the stepper reads "Confirmed by the ERP" with every node done; the table below: Queued, AddBatchHead, AddBatchLine, Confirm, all with the same Trace id |
 
 Talk track. The cart became an order through one handler chain that every order source uses: web,
 EDI and agent. The Api wrote the order and an outbox row in one transaction, and a background
@@ -105,16 +107,16 @@ Work in the ops window, with the storefront window beside it.
 
 | Where | Click | What appears |
 |---|---|---|
-| Ops | Chaos controls: **Latency (ms)** `3000`, **Apply** | "Chaos settings applied." |
+| Ops | Chaos controls: **Preset: ERP slow** | "Chaos settings applied."; the banner "Chaos on: 3000 ms latency" at the top and the tile "Chaos: on" |
 | Storefront | open **Products**, **View product** on "Steel Entry Door 36 x 80 Six-Panel" (or go to `/products/DR-ST-36-80-6P`) | the price line appears at once, with "Price as of HH:MM (cached)" and the tag "ERP: simulated"; a slow ERP does not slow the page |
-| Ops | **Latency (ms)** back to `0`, tick **ERP down**, **Apply** | "Chaos settings applied." |
-| Storefront | **Add to cart**, **Go to cart**, **PO number** `PO-4001`, **Place order** | order page "Order W-000002", status **Queued**, "Queued: waiting for the ERP"; the timeline says "Attempt 1 of 5 failed: The ERP answered HTTP 503." |
-| Ops | look at the **Outbox** section | W-000002 as **Pending**, attempts `1/5`, last error "The ERP answered HTTP 503." |
-| Ops | untick **ERP down**, **Apply** | within a few seconds the storefront order page turns **Submitted** with "ERP order CO000002" |
+| Ops | **Preset: ERP down** | "Chaos settings applied."; the banner reads "Chaos on: ERP down" |
+| Storefront | **Add to cart**, **Go to cart**, **PO number** `PO-4001`, **Place order** | order page "Order W-000002", status **Queued**, "Queued: waiting for the ERP"; the stepper's current node pulses and the timeline says "Attempt 1 of 5 failed: The ERP answered HTTP 503." |
+| Ops | look at the tiles and the **Outbox** section | "Outbox pending: 1"; W-000002 as **Pending**, attempts `1/5`, last error "The ERP answered HTTP 503." |
+| Ops | **Clear chaos** in the banner | the banner goes; within a few seconds the storefront order page turns **Submitted** with "ERP order CO000002" |
 | Ops | look at the **ERP** section | "2 batches, 2 confirmed orders", one row for W-000002 |
 | Ops | Pre-fix mode: tick **Pre-fix mode (Demo:NaiveRetry): restart from AddBatchHead on every retry** | the box stays ticked |
-| Ops | Chaos controls: tick **Lose the next Confirm response (timeoutAfterCommit)**, **Apply** | "Chaos settings applied." |
-| Storefront | **Products** door again, **Add to cart**, **Go to cart**, **PO number** `PO-4002`, **Place order** | "Order W-000003"; the timeline shows "Attempt 1 of 5 failed: The ERP answered HTTP 504.", then **NaiveRetry** ("restarting from AddBatchHead"), a second AddBatchHead, then Confirm |
+| Ops | **Preset: lose the ERP response** | "Chaos settings applied."; the banner reads "Chaos on: next Confirm response lost" |
+| Storefront | **Products** door again, **Add to cart**, **Go to cart**, **PO number** `PO-4002`, **Place order** | "Order W-000003"; the stepper marks the retried node; the timeline shows "Attempt 1 of 5 failed: The ERP answered HTTP 504.", then **NaiveRetry** ("restarting from AddBatchHead"), a second AddBatchHead, then Confirm |
 | Ops | look at the **ERP** section | "4 batches, 4 confirmed orders" and two rows with customer reference W-000003: the duplicate |
 
 Say the duplicate out loud, then open `docs/RCA-001-duplicate-order-on-retry.md`: root cause (a
@@ -127,7 +129,7 @@ RCA-001, reproduced on purpose with pre-fix mode. With the mode off (the default
 asks the ERP what already exists and resumes, so there is one order (ADR-0007). That is production
 support and RCA, and the ERP integration duty at its hardest.
 
-If it goes wrong. The order never leaves Queued after you untick **ERP down**: press **Retry** on
+If it goes wrong. The order never leaves Queued after **Clear chaos**: press **Retry** on
 its Outbox row (the row waits for its next attempt; Retry skips the wait). Chaos controls show a
 validation message: Latency is 0 to 60000 and the error rate 0 to 1. The ERP section shows no
 duplicate: pre-fix mode was not ticked before the order was placed, or the lost-response box was
@@ -334,4 +336,4 @@ Failed", "Agent tools refused", "Replay stuck or refused", "Dealer token answers
 | Cold start of `./dev.sh` | 13.5 s to the three URLs (build outputs warm) | measured 2026-12-11 |
 | Reset | 426 ms from the script; the console prints its own "Reset in N ms." | measured 2026-12-11 |
 | Replay of the reorder task | 7 tool calls in about 5 s | measured 2026-12-11 |
-| Test counts | 995 .NET tests, 196 Vitest, 41 full-mode Playwright flows, 22 preview flows | measured 2026-12-11 at the M5 gate (`docs/walkthrough/M5.md`) |
+| Test counts | 995 .NET tests, 272 Vitest, 64 full-mode Playwright flows, 35 preview flows | measured 2026-12-13 at the Customer Solutions gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |

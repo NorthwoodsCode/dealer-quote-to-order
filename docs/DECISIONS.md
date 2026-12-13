@@ -531,6 +531,62 @@ script is `docs/DEMO_SCRIPT.md` and the reference set is `docs/ARCHITECTURE.md`,
   within a few units of each other, and the ERP tag's border now uses the warning text colour
   instead of a third amber. The eleven light screenshots stand; no contrast pair got worse.
 
+## Customer Solutions surfaces (after the palette)
+
+- **Three lanes built in parallel and merged as one change.** Production support, configurator
+  and e-commerce lanes owned disjoint files (pages, their CSS and tests, one new Playwright spec
+  each); the shared pieces (`ErrorPanel`, `ConfirmDialog`, `problemSentence`) were written first.
+  One review and one gate for the three, because the demo cut-line is Sunday noon and three
+  serial gates would have cost the evening.
+- **Every request error goes through `ErrorPanel`.** One sentence from the problem's title and
+  detail, then the trace id with a copy button; the panel is the alert, nothing nests inside a
+  status region. `describeProblem` stays for the WebMCP tool results, which are text.
+- **Reset confirms in a native `dialog`,** opened with `showModal` where it exists and the `open`
+  attribute otherwise (jsdom), Escape cancels, the cancel button takes focus first, and the dialog
+  closes on a failed reset too so the error panel can be read.
+- **The stepper has one node per timeline event.** `DispatchPending` and `NaiveRetry` show as
+  retried, `DeadLettered` as failed, the last event of a Queued order as current; unknown steps are
+  split from CamelCase into words. Its summary says "Order shipped", not the bare status word, so it
+  does not repeat the status badge.
+- **Three chaos presets and no "clear" preset.** The banner's "Clear chaos" is the one way out, so
+  no two buttons share a name. Each preset sends every field with explicit values and refills the
+  raw form; the banner and the form share one mutation cache key, so a failure is reported once, by
+  the form. The outbox tile counts come from two list calls (Pending and Failed).
+- **Handing: "right" means the latch is on the right and the hinges on the left,** matching the
+  handle placement the drawing already had.
+- **A double bore is a deadbolt, not a double door.** The catalog's `bore: double` option means two
+  lock holes; the drawing adds a deadbolt above the handle and the geometry model has one leaf. A
+  real double-door option would be a Domain change.
+- **The swing is SVG geometry animated from the toggle,** 450 ms with an ease-out over
+  `requestAnimationFrame`, one jump under `prefers-reduced-motion` or where frames are missing.
+  Polygon points cannot be transitioned in CSS, and Three.js (stretch S1) would be a dependency
+  outside the approved stack.
+- **The slab is a polygon** with `data-width-in` and `data-height-in` instead of width and height
+  attributes; the drawing's fills and strokes use the surface and text tokens, so both themes
+  render it and `--color-preview-bg` is gone.
+- **Sizes and Bill of materials sit in open `details`.** The lead time, quantity and "Add to cart"
+  moved into the sticky "Order summary", which shows the total as "Total $x" so the existing exact
+  text queries keep one match. Under 768 px the bar's height is written to a root custom property
+  and to `scroll-padding-bottom`, so a focused control is never under it.
+- **"Fix" focuses the first `optionId` of the violation;** for a radio group the checked radio.
+- **BOM rows carry a SKU button,** so the exploded view answers both hover and focus; the caption is
+  text, never colour alone.
+- **Checkout validates inline with `noValidate`:** "Enter a PO number." and a live counter instead
+  of the browser bubble; the job-name hint is generic ("Some customers need a job name on every
+  order."); server field errors sit beside their fields and everything else goes to the panel.
+- **"Reprice now" re-reads the cart and reads the result.** Success is claimed only when the read
+  succeeded and no line is stale; otherwise the status line says the ERP was not reached or still
+  has no live price. The button uses `aria-disabled` while running and focus moves to the status
+  line, because the button leaves with the stale lines. The stale notice and the result share one
+  live region.
+- **The catalog is a card grid,** with the count in its own line ("12 products"), the page counter
+  without the total, `aria-busy` on the product region with text-free skeleton cards, and the
+  search debounce remembering the last text it wrote so "Clear filters" is not undone.
+- **The home cards keep their headings and rename their links** ("See the catalog", "Open the door
+  builder", "Review your cart") so the hero's "Configure a door" and "Browse products" are unique.
+- **Sticky columns scroll inside themselves** (`max-height: calc(100vh - 2rem); overflow-y: auto`)
+  with padding for the focus ring, so a tall summary never hides a focused field.
+
 ## Palette (after the theme switch)
 
 - **The brand colours are navy, red and white, modeled on the public brand of a real company at

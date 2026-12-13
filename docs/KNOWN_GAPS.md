@@ -3,6 +3,27 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After the Customer Solutions surfaces
+
+- **Fiberglass and steel look the same in the drawing;** the finish drives the fill and the old
+  material tint is gone.
+- **"Fix" focuses only the first option of a violation,** which may not be the control the buyer
+  wants to change (the fire rating rather than the material).
+- **The bottom summary bar's inset is not exercised by a test.** It relies on `ResizeObserver` and
+  `matchMedia`, which jsdom lacks, and no Playwright spec checks the configurator at 375 px.
+- **"Reprice now" re-reads the cart; it does not force the ERP.** A price cached within the last
+  30 s comes back from the cache, so a stale line turns live only when the cache row has aged or
+  the ERP answers again; the status line reports what came back.
+- **The exploded view is hidden under 1024 px** and has no touch path to the caption other than
+  the SKU buttons.
+- **The stale-price chip carries no time,** because cart lines do not carry `priceAsOf` in the
+  contract.
+- **The new layouts were checked by axe and the contrast script, and by eye only in the light
+  screenshots;** the dark theme of the home, cart and configurator workbench has no committed
+  picture.
+- **The lane specs share one Api.** Run against a stack another suite is resetting they fail at
+  random (order numbers off by one, an order left Queued); the gate runs them alone.
+
 ## After the dark theme
 
 - **The contrast check covers dark only where the specs run it.** `checkContrast` in
