@@ -71,9 +71,9 @@
 
 .footer {
   padding: 1rem 1.5rem;
-  border-top: 1px solid var(--color-border);
   font-size: 0.85rem;
-  color: var(--color-text-muted);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
 }
 
 .footerLine {

@@ -1,12 +1,13 @@
 /*
  * The sun/moon switch. The icon morphs between the two: the sun's disc grows into the moon's
  * while a masked circle bites the crescent out of it, the rays shrink away, the orb tilts and
- * three stars fade in and twinkle. The glow takes the accent colour for the sun and the focus
- * colour for the moon. Every motion stops under prefers-reduced-motion.
+ * three stars fade in and twinkle. The glow takes the warning palette's amber for the sun and
+ * the focus colour for the moon. Every motion stops under prefers-reduced-motion.
  */
 
 .button {
-  --glow: var(--color-accent);
+  /* The sun glows amber (the warning palette's border) because the accent is the brand red. */
+  --glow: var(--color-warning-border);
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   display: inline-grid;
   place-items: center;

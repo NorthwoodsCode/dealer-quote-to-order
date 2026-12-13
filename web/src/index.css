@@ -1,23 +1,25 @@
 /* Colour tokens. The app always sets <html data-theme="light|dark"> (see app/theme.ts), so the dark
    palette is one override block; no prefers-color-scheme query is needed here. Every colour in the
-   CSS modules comes from these names. Text pairs reach WCAG AA (4.5:1) in both palettes. */
+   CSS modules comes from these names. Text pairs reach WCAG AA (4.5:1) in both palettes. The brand
+   values (navy, red, white surfaces, near-black text) are Brandon's choice; see docs/DECISIONS.md
+   "Palette". */
 :root {
   color-scheme: light;
-  --color-bg: #f6f8f6;
+  --color-bg: #f5f6f9;
   --color-surface: #ffffff;
-  --color-text: #1c231e;
-  --color-text-muted: #4a554d;
-  --color-border: #ccd3cd;
-  --color-brand: #1f3d2b;
-  --color-brand-strong: #1f4d3a;
+  --color-text: #14181f;
+  --color-text-muted: #4b5263;
+  --color-border: #cfd4df;
+  --color-brand: #0f1636;
+  --color-brand-strong: #d41a2f;
   --color-on-brand: #ffffff;
-  --color-accent: #ffd166;
-  --color-on-accent: #3b2f00;
+  --color-accent: #d41a2f;
+  --color-on-accent: #ffffff;
   --color-focus: #1f6feb;
-  --color-ink: #2f3a33;
+  --color-ink: #2b3140;
   --color-preview-bg: #ffffff;
-  --color-control-border: #1f3d2b;
-  --color-disabled-bg: #6b786f;
+  --color-control-border: #0f1636;
+  --color-disabled-bg: #6b7280;
   --color-danger: #b3261e;
   --color-danger-text: #7a1712;
   --color-danger-bg: #fde8e6;
@@ -39,14 +41,17 @@
    (--color-preview-bg) and label ink stay light in the dark theme. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-bg: #111614;
-  --color-surface: #1a211d;
-  --color-text: #e6ebe7;
-  --color-text-muted: #b4bfb7;
-  --color-border: #3d4a42;
+  --color-bg: #0f1220;
+  --color-surface: #181c30;
+  --color-text: #e8eaf2;
+  --color-text-muted: #b6bbcb;
+  --color-border: #3b4263;
+  --color-brand: #161d4a;
+  --color-brand-strong: #d4262e;
+  --color-accent: #d4262e;
   --color-focus: #79b0ff;
-  --color-control-border: #6fae8a;
-  --color-disabled-bg: #4a554d;
+  --color-control-border: #8b95c9;
+  --color-disabled-bg: #4b5163;
   --color-danger: #ff7b72;
   --color-danger-text: #ffb4ab;
   --color-danger-bg: #4a1d1a;
