@@ -41,7 +41,7 @@ describe('CartPage', () => {
     expect(screen.getByText('36 x 80 steel, right-hand inswing')).toBeInTheDocument()
     expect(screen.getByText('Lead time 10 days')).toBeInTheDocument()
     expect(screen.getAllByText('price unavailable')).toHaveLength(2)
-    expect(screen.getByText('Some customers require a job name')).toBeInTheDocument()
+    expect(screen.getByText('Some customers need a job name on every order.')).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Pine Ridge Yard' })).toBeInTheDocument()
   })
 
@@ -139,6 +139,107 @@ describe('CartPage', () => {
     await user.click(screen.getByRole('button', { name: 'Place order' }))
     await waitFor(() => expect(keys).toHaveLength(2))
     expect(keys[0]).not.toBe(keys[1])
+  })
+
+  it('blocks an empty PO number with an inline error and sends nothing', async () => {
+    let posted = false
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine])),
+      'POST /api/v1/orders': () => {
+        posted = true
+        return json({ webOrderNumber: 'W-000124', status: 'Submitted' }, 202)
+      },
+    })
+    renderApp('/cart')
+    const user = userEvent.setup()
+    const po = await screen.findByLabelText('PO number')
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    expect(await screen.findByText('Enter a PO number.')).toHaveAttribute('id', 'poNumber-error')
+    expect(po).toHaveAttribute('aria-invalid', 'true')
+    expect(po).toHaveAttribute('aria-describedby', expect.stringContaining('poNumber-error'))
+    expect(po).toHaveFocus()
+    await user.type(po, 'P')
+    expect(screen.queryByText('Enter a PO number.')).not.toBeInTheDocument()
+    expect(posted).toBe(false)
+  })
+
+  it('counts the characters typed into the PO number', async () => {
+    stubFetch({ ...signedInRoutes, 'GET /api/v1/carts/current': () => json(cartWith([cartLine])) })
+    renderApp('/cart')
+    const user = userEvent.setup()
+    expect(await screen.findByText('0 of 20 characters')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('PO number'), 'PO-123')
+    expect(screen.getByText('6 of 20 characters')).toHaveAttribute('id', 'poNumber-count')
+  })
+
+  it('puts a server PO number error next to its field', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine])),
+      'POST /api/v1/orders': () =>
+        json(
+          {
+            title: 'One or more fields are invalid',
+            status: 400,
+            errors: { poNumber: ['PO number was already used.'] },
+          },
+          400,
+          'application/problem+json',
+        ),
+    })
+    renderApp('/cart')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('PO number'), 'PO-9')
+    await user.click(screen.getByRole('button', { name: 'Place order' }))
+    expect(await screen.findByText('PO number was already used.')).toHaveAttribute(
+      'id',
+      'poNumber-error',
+    )
+    expect(screen.getByLabelText('PO number')).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('marks a stale line and reprices with a busy state and a status message', async () => {
+    let reads = 0
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': async () => {
+        reads += 1
+        if (reads > 1) await gate
+        return json(
+          cartWith([
+            {
+              ...cartLine,
+              priceSource: reads > 1 ? 'live' : 'stale',
+              priceAsOf: '2026-12-01T12:00:00Z',
+            },
+          ]),
+        )
+      },
+    })
+    renderApp('/cart')
+    const user = userEvent.setup()
+    expect(await screen.findByText('Stale price')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Reprice now' }))
+    expect(await screen.findByRole('button', { name: 'Repricing...' })).toBeDisabled()
+    release()
+    expect(await screen.findByText('Prices checked with the ERP just now.')).toBeInTheDocument()
+    expect(screen.queryByText('Stale price')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Reprice now' })).not.toBeInTheDocument()
+  })
+
+  it('shows a line count in the order summary', async () => {
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine, configuredLine])),
+    })
+    renderApp('/cart')
+    expect(await screen.findByText('2 lines')).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Order summary' })).toBeInTheDocument()
   })
 
   it('reuses the key when the network failed', async () => {

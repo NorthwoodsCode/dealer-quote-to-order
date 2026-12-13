@@ -15,12 +15,28 @@ import {
   type Session,
 } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
+import { PriceProvenance } from '../components/PriceProvenance'
 import shared from '../components/Shared.module.css'
 import { formatMoney } from '../lib/format'
 import { useBuyer } from '../lib/useBuyer'
 import styles from './CartPage.module.css'
 
 export const demoClass: DemoClass = 'real'
+
+/** A problem sentence with a button that copies its trace id, for support. */
+function ProblemNotice({ error }: { error: unknown }) {
+  const traceId = problemOf(error)?.traceId
+  return (
+    <div role="alert" className={`${shared.error} ${styles.problem}`}>
+      <p>{describeProblem(error)}</p>
+      {traceId && (
+        <button type="button" onClick={() => void navigator.clipboard?.writeText(traceId)}>
+          Copy trace id
+        </button>
+      )}
+    </div>
+  )
+}
 
 function LineRow({ line, currency }: { line: CartLine; currency: string }) {
   const [qtyText, setQtyText] = useState(String(line.qty))
@@ -62,12 +78,14 @@ function LineRow({ line, currency }: { line: CartLine; currency: string }) {
           min={1}
           max={9999}
           aria-label={`Quantity for ${line.productName}`}
+          className={styles.qtyInput}
           value={qtyText}
           aria-invalid={!qtyValid}
           onChange={(e) => setQtyText(e.target.value)}
         />{' '}
         <button
           type="button"
+          className={styles.lineButton}
           disabled={!qtyValid || qty === line.qty || updating}
           onClick={() => void updateLine({ id: line.id, qty })}
         >
@@ -76,6 +94,16 @@ function LineRow({ line, currency }: { line: CartLine; currency: string }) {
       </td>
       <td className={shared.num}>
         {line.unitPrice !== undefined ? formatMoney(line.unitPrice, currency) : 'price unavailable'}
+        {line.priceSource === 'stale' && (
+          <div>
+            <span className={styles.staleChip}>Stale price</span>
+            {line.priceAsOf && (
+              <div className={`${shared.muted} ${styles.provenance}`}>
+                <PriceProvenance source="stale" asOf={line.priceAsOf} />
+              </div>
+            )}
+          </div>
+        )}
       </td>
       <td className={shared.num}>
         {line.extendedPrice !== undefined
@@ -85,6 +113,7 @@ function LineRow({ line, currency }: { line: CartLine; currency: string }) {
       <td>
         <button
           type="button"
+          className={styles.lineButton}
           disabled={removing}
           aria-label={`Remove ${line.productName}`}
           onClick={() => void removeLine(line.id)}
@@ -96,20 +125,31 @@ function LineRow({ line, currency }: { line: CartLine; currency: string }) {
   )
 }
 
+const PO_MAX = 20
+
 function CheckoutForm({ session }: { session: Session }) {
   const navigate = useNavigate()
   const [submitOrder, { isLoading, error }] = useSubmitOrderMutation()
   const [poNumber, setPoNumber] = useState('')
   const [jobName, setJobName] = useState('')
   const [notes, setNotes] = useState('')
+  const [poMissing, setPoMissing] = useState(false)
+  const poRef = useRef<HTMLInputElement>(null)
   const keyRef = useRef<string | null>(null)
   const shipTo = session.shipTo
 
   const problem = problemOf(error)
   const fieldErrors = problem?.errors ?? {}
+  const poError = poMissing ? 'Enter a PO number.' : fieldErrors.poNumber?.join(' ')
+  const jobError = fieldErrors.jobName?.join(' ')
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
+    if (!poNumber.trim()) {
+      setPoMissing(true)
+      poRef.current?.focus()
+      return
+    }
     keyRef.current ??= crypto.randomUUID()
     const result = await submitOrder({
       idempotencyKey: keyRef.current,
@@ -128,22 +168,34 @@ function CheckoutForm({ session }: { session: Session }) {
   }
 
   return (
-    <form onSubmit={(e) => void onSubmit(e)} className={styles.form} aria-label="Checkout">
+    <form
+      noValidate
+      onSubmit={(e) => void onSubmit(e)}
+      className={styles.form}
+      aria-label="Checkout"
+    >
       <h2>Checkout</h2>
       <div className={styles.field}>
         <label htmlFor="poNumber">PO number</label>
         <input
           id="poNumber"
+          ref={poRef}
           required
-          maxLength={20}
+          maxLength={PO_MAX}
           value={poNumber}
-          aria-invalid={Boolean(fieldErrors.poNumber)}
-          aria-describedby={fieldErrors.poNumber ? 'poNumber-error' : undefined}
-          onChange={(e) => setPoNumber(e.target.value)}
+          aria-invalid={Boolean(poError)}
+          aria-describedby={poError ? 'poNumber-error poNumber-count' : 'poNumber-count'}
+          onChange={(e) => {
+            setPoNumber(e.target.value)
+            if (e.target.value.trim()) setPoMissing(false)
+          }}
         />
-        {fieldErrors.poNumber && (
+        <p id="poNumber-count" className={shared.muted}>
+          {poNumber.length} of {PO_MAX} characters
+        </p>
+        {poError && (
           <p id="poNumber-error" className={shared.error}>
-            {fieldErrors.poNumber.join(' ')}
+            {poError}
           </p>
         )}
       </div>
@@ -153,16 +205,16 @@ function CheckoutForm({ session }: { session: Session }) {
           id="jobName"
           maxLength={30}
           value={jobName}
-          aria-invalid={Boolean(fieldErrors.jobName)}
-          aria-describedby={fieldErrors.jobName ? 'jobName-error jobName-help' : 'jobName-help'}
+          aria-invalid={Boolean(jobError)}
+          aria-describedby={jobError ? 'jobName-error jobName-help' : 'jobName-help'}
           onChange={(e) => setJobName(e.target.value)}
         />
         <p id="jobName-help" className={shared.muted}>
-          Some customers require a job name
+          Some customers need a job name on every order.
         </p>
-        {fieldErrors.jobName && (
+        {jobError && (
           <p id="jobName-error" className={shared.error}>
-            {fieldErrors.jobName.join(' ')}
+            {jobError}
           </p>
         )}
       </div>
@@ -181,11 +233,14 @@ function CheckoutForm({ session }: { session: Session }) {
           onChange={(e) => setNotes(e.target.value)}
         />
       </div>
-      {error && (
-        <div role="alert" className={shared.error}>
-          {problem?.errors ? <strong>{problem.title}</strong> : describeProblem(error)}
-        </div>
-      )}
+      {error &&
+        (problem?.errors ? (
+          <div role="alert" className={shared.error}>
+            <strong>{problem.title}</strong>
+          </div>
+        ) : (
+          <ProblemNotice error={error} />
+        ))}
       <button type="submit" className={shared.primary} disabled={isLoading}>
         Place order
       </button>
@@ -193,7 +248,21 @@ function CheckoutForm({ session }: { session: Session }) {
   )
 }
 
-function CartContents({ cart, session }: { cart: Cart; session: Session }) {
+function CartContents({
+  cart,
+  session,
+  repricing,
+  repriced,
+  onReprice,
+}: {
+  cart: Cart
+  session: Session
+  repricing: boolean
+  repriced: boolean
+  onReprice: () => void
+}) {
+  const hasStale = cart.lines.some((line) => line.priceSource === 'stale')
+  const lineCount = cart.lines.length
   return (
     <>
       {cart.agentPrepared && (
@@ -201,39 +270,62 @@ function CartContents({ cart, session }: { cart: Cart; session: Session }) {
           Agent-prepared cart: review before submitting.
         </p>
       )}
-      {cart.lines.some((line) => line.priceSource === 'stale') && (
-        <p role="status">
-          Some prices are the last answer the ERP gave; they are confirmed at checkout.
-        </p>
-      )}
-      <table className={shared.table}>
-        <thead>
-          <tr>
-            <th scope="col">Product</th>
-            <th scope="col">Unit</th>
-            <th scope="col">Quantity</th>
-            <th scope="col" className={shared.num}>
-              Unit price
-            </th>
-            <th scope="col" className={shared.num}>
-              Extended price
-            </th>
-            <th scope="col">
-              <span className={styles.visuallyHidden}>Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {cart.lines.map((line) => (
-            <LineRow key={line.id} line={line} currency={cart.currency} />
-          ))}
-        </tbody>
-      </table>
-      <p className={styles.subtotal}>
-        Subtotal:{' '}
-        {cart.subtotal !== undefined ? formatMoney(cart.subtotal, cart.currency) : 'unavailable'}
-      </p>
-      <CheckoutForm session={session} />
+      <div className={styles.layout}>
+        <div className={styles.lines}>
+          <table className={shared.table}>
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">Unit</th>
+                <th scope="col">Quantity</th>
+                <th scope="col" className={shared.num}>
+                  Unit price
+                </th>
+                <th scope="col" className={shared.num}>
+                  Extended price
+                </th>
+                <th scope="col">
+                  <span className={styles.visuallyHidden}>Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {cart.lines.map((line) => (
+                <LineRow key={line.id} line={line} currency={cart.currency} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <aside className={styles.summary} aria-label="Order summary">
+          <h2>Order summary</h2>
+          <p className={shared.muted}>{lineCount === 1 ? '1 line' : `${lineCount} lines`}</p>
+          <p className={styles.subtotal}>
+            Subtotal:{' '}
+            {cart.subtotal !== undefined
+              ? formatMoney(cart.subtotal, cart.currency)
+              : 'unavailable'}
+          </p>
+          {hasStale && (
+            <>
+              <p role="status">
+                Some prices are the last answer the ERP gave; they are confirmed at checkout.
+              </p>
+              <button
+                type="button"
+                className={styles.reprice}
+                disabled={repricing}
+                onClick={onReprice}
+              >
+                {repricing ? 'Repricing...' : 'Reprice now'}
+              </button>
+            </>
+          )}
+          <p role="status" className={styles.repriced}>
+            {repriced && !repricing ? 'Prices checked with the ERP just now.' : ''}
+          </p>
+          <CheckoutForm session={session} />
+        </aside>
+      </div>
     </>
   )
 }
@@ -268,12 +360,22 @@ export function CartPage() {
     skip: !signedIn,
     pollingInterval: replayActive ? STATUS_POLL_MS : 0,
   })
+  const [repricing, setRepricing] = useState(false)
+  const [repriced, setRepriced] = useState(false)
   const wasActive = useRef(false)
   useEffect(() => {
     // One last read when a replay ends, so the final cart shows without a reload.
     if (wasActive.current && !replayActive) void refetch()
     wasActive.current = replayActive
   }, [replayActive, refetch])
+
+  async function reprice() {
+    setRepriced(false)
+    setRepricing(true)
+    await refetch()
+    setRepricing(false)
+    setRepriced(true)
+  }
 
   return (
     <>
@@ -286,13 +388,21 @@ export function CartPage() {
         </p>
       )}
       {isLoading && <p>Loading cart…</p>}
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ProblemNotice error={error} />}
       {cart && cart.lines.length === 0 && (
         <p>
           Your cart is empty. <Link to="/products">Browse products</Link>
         </p>
       )}
-      {cart && session && cart.lines.length > 0 && <CartContents cart={cart} session={session} />}
+      {cart && session && cart.lines.length > 0 && (
+        <CartContents
+          cart={cart}
+          session={session}
+          repricing={repricing}
+          repriced={repriced}
+          onReprice={() => void reprice()}
+        />
+      )}
     </>
   )
 }
