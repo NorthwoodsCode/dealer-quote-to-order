@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   describeProblem,
@@ -9,7 +9,9 @@ import {
   type ProductCategory,
 } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
+import { CategoryGlyph } from '../components/CategoryGlyph'
 import shared from '../components/Shared.module.css'
+import { Skeleton } from '../components/Skeleton'
 import { formatMoney } from '../lib/format'
 import { useBuyer } from '../lib/useBuyer'
 import { useDebounced } from '../lib/useDebounced'
@@ -67,8 +69,11 @@ function ProductCard({
   return (
     <li className={styles.product}>
       <h2>{product.name}</h2>
-      <p className={shared.muted}>
-        {product.id} · {categoryLabels[product.category] ?? product.category}
+      <p className={`${shared.muted} ${styles.categoryLine}`}>
+        <CategoryGlyph category={product.category} />
+        <span>
+          {product.id} · {categoryLabels[product.category] ?? product.category}
+        </span>
       </p>
       <dl className={styles.attributes}>
         {Object.entries(product.attributes).map(([key, value]) => (
@@ -101,8 +106,14 @@ export function CatalogPage() {
 
   const [text, setText] = useState(q)
   const debouncedText = useDebounced(text, 250)
+  // The effect below must react to the debounced text only, not to every change of the URL,
+  // or "Clear filters" would be undone by the old text that is still waiting out the delay.
+  const currentQ = useRef(q)
   useEffect(() => {
-    if (debouncedText === q) return
+    currentQ.current = q
+  }, [q])
+  useEffect(() => {
+    if (debouncedText === currentQ.current) return
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
@@ -113,7 +124,7 @@ export function CatalogPage() {
       },
       { replace: true },
     )
-  }, [debouncedText, q, setParams])
+  }, [debouncedText, setParams])
 
   function update(changes: Record<string, string | undefined>) {
     setParams((current) => {
@@ -142,6 +153,20 @@ export function CatalogPage() {
     { skip: !signedIn || lines.length === 0 },
   )
   const prices = new Map(pricing?.results.map((r) => [r.productId, r]))
+  const filtered = Boolean(q || text || category)
+
+  function clearFilters() {
+    setText('')
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        for (const key of ['q', 'category', 'page']) next.delete(key)
+        return next
+      },
+      { replace: true },
+    )
+  }
+
   const pageCount = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
 
   return (
@@ -166,22 +191,49 @@ export function CatalogPage() {
           ))}
         </div>
       </div>
-      {isLoading && <p>Loading products…</p>}
+      <div className={shared.row}>
+        {data && (
+          <p role="status" className={styles.count}>
+            {data.total === 1 ? '1 product' : `${data.total} products`}
+          </p>
+        )}
+        {filtered && (
+          <button type="button" className={styles.clear} onClick={clearFilters}>
+            Clear filters
+          </button>
+        )}
+      </div>
       {error && <p role="alert">{describeProblem(error)}</p>}
-      {data && data.items.length === 0 && <p>No products match your search.</p>}
-      {data && (
-        <ul className={styles.grid}>
-          {data.items.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              price={prices.get(product.id)}
-              signedIn={signedIn}
-              pricingFailed={pricingFailed}
-            />
-          ))}
-        </ul>
+      {data && data.items.length === 0 && (
+        <p className={styles.empty}>No products match. Clear filters or try another word.</p>
       )}
+      <div aria-busy={isLoading}>
+        {isLoading && (
+          <ul className={styles.grid}>
+            {Array.from({ length: 6 }, (_, index) => (
+              <li key={index} className={styles.product}>
+                <Skeleton height="1.4rem" width="70%" />
+                <Skeleton height="2.5rem" width="100%" />
+                <Skeleton height="1rem" width="50%" />
+                <Skeleton height="2.75rem" width="40%" />
+              </li>
+            ))}
+          </ul>
+        )}
+        {data && (
+          <ul className={styles.grid}>
+            {data.items.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                price={prices.get(product.id)}
+                signedIn={signedIn}
+                pricingFailed={pricingFailed}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
       {data && data.total > 0 && (
         <nav aria-label="Pages" className={shared.row}>
           <button
@@ -192,7 +244,7 @@ export function CatalogPage() {
             Previous
           </button>
           <span>
-            Page {data.page} of {pageCount} ({data.total} products)
+            Page {data.page} of {pageCount}
           </span>
           <button
             type="button"

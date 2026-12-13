@@ -1,0 +1,18 @@
+.block {
+  display: block;
+  border-radius: 4px;
+  background: var(--color-neutral-bg);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    animation: none;
+  }
+}

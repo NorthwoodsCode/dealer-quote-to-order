@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { buyerSession, doorProduct, priceResult, stockedProduct } from '../test/fixtures'
 import { json, renderApp, signedOut, stubFetch } from '../test/renderApp'
@@ -57,5 +58,82 @@ describe('CatalogPage', () => {
     const urls = fetchMock.mock.calls.map(([input]) => (input as Request).url)
     expect(urls.some((u) => u.includes('category=trim'))).toBe(true)
     expect(screen.getByRole('button', { name: 'Trim' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows the result count, singular and plural', async () => {
+    stubFetch({ ...signedOut, ...productsRoute })
+    renderApp('/products')
+    expect(await screen.findByText('2 products')).toBeInTheDocument()
+  })
+
+  it('says "1 product" for a single result', async () => {
+    stubFetch({
+      ...signedOut,
+      'GET /api/v1/products': () => json({ items: [doorProduct], page: 1, pageSize: 12, total: 1 }),
+    })
+    renderApp('/products')
+    expect(await screen.findByText('1 product')).toBeInTheDocument()
+  })
+
+  it('offers Clear filters only when a filter is set and resets category and search', async () => {
+    const fetchMock = stubFetch({ ...signedOut, ...productsRoute })
+    const { router } = renderApp('/products?category=trim&q=pine')
+    await screen.findByText('Pine trim 1x4')
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    expect(screen.getByRole('searchbox', { name: 'Search products' })).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map(([input]) => (input as Request).url)
+      expect(urls.at(-1)).not.toContain('category=')
+    })
+  })
+
+  it('hides Clear filters when nothing is set', async () => {
+    stubFetch({ ...signedOut, ...productsRoute })
+    renderApp('/products')
+    await screen.findByText('Pine trim 1x4')
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument()
+  })
+
+  it('shows an empty state with a next action when nothing matches', async () => {
+    stubFetch({
+      ...signedOut,
+      'GET /api/v1/products': () => json({ items: [], page: 1, pageSize: 12, total: 0 }),
+    })
+    renderApp('/products?q=zzz')
+    expect(
+      await screen.findByText('No products match. Clear filters or try another word.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('0 products')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeInTheDocument()
+  })
+
+  it('marks the product region busy with text-free skeletons while loading', async () => {
+    stubFetch({
+      ...signedOut,
+      'GET /api/v1/products': () => new Promise<Response>(() => undefined),
+    })
+    renderApp('/products')
+    const busy = await waitFor(() => {
+      const region = document.querySelector('[aria-busy="true"]')
+      expect(region).not.toBeNull()
+      return region as HTMLElement
+    })
+    expect(busy.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0)
+    expect(busy).toHaveTextContent('')
+    expect(screen.queryByText(/Loading products/)).not.toBeInTheDocument()
+  })
+
+  it('draws a hidden glyph beside each category name', async () => {
+    stubFetch({ ...signedOut, ...productsRoute })
+    renderApp('/products')
+    await screen.findByText('Pine trim 1x4')
+    const shapes = [...document.querySelectorAll('svg[data-shape]')].map((n) =>
+      n.getAttribute('data-shape'),
+    )
+    expect(shapes).toEqual(['trim', 'door'])
+    expect(screen.getByText('TRIM-PINE-1X4 · Trim')).toBeInTheDocument()
   })
 })
