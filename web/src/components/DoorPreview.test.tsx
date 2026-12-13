@@ -105,7 +105,7 @@ describe('DoorPreview', () => {
     const pressed = screen.getByRole('button', { name: 'Close door' })
     expect(pressed).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByTestId('preview-slab').getAttribute('points')).not.toBe(before)
-    expect(screen.getByTestId('door-preview')).toHaveAccessibleDescription(/open at 90 degrees/)
+    expect(screen.getByTestId('door-preview')).toHaveAccessibleDescription(/swung open/)
     await user.click(pressed)
     expect(screen.getByRole('button', { name: 'Open door' })).toHaveAttribute(
       'aria-pressed',

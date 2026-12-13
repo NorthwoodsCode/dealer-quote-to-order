@@ -10,7 +10,8 @@ const GROUND_Y = 380
 const MULLION_IN = 1.25
 const TRANSOM_IN = 14
 const BRICK_MOLD_PX = 4
-const OPEN_ANGLE = 90
+/** Open angle in degrees: short of 90, so the leaf face still shows in perspective. */
+const OPEN_ANGLE = 65
 /** How long the swing takes, in milliseconds. */
 const SWING_MS = 450
 
@@ -223,7 +224,7 @@ export function DoorPreview({ selections }: { selections: Record<string, string>
     `${GLASS_WORDS[glass] ?? glass}` +
     `${fire ? ', 20-minute fire label near the hinge edge' : ''}` +
     `${hasLeft || hasRight ? `, sidelites ${selections.sidelites}` : ''}` +
-    `${hasTransom ? ', with a transom' : ''}. The door is drawn ${open ? 'open at 90 degrees' : 'closed'}.`
+    `${hasTransom ? ', with a transom' : ''}. The door is drawn ${open ? 'swung open' : 'closed'}.`
 
   return (
     <div className={styles.wrap}>

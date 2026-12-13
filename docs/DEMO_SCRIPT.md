@@ -64,7 +64,7 @@ start", with the storefront window in front.
 | Where | Click | What appears |
 |---|---|---|
 | Storefront | on the home page, point at the **Order flow** strip (Configure, Price, Cart, Order, ERP simulated), then **Configure a door** | "Configure: Entry Door System", the option groups left, the door drawing and the **Order summary** (total, lead time, quantity, Add to cart) right, the Sizes table, the Bill of materials, and the Price section with the breakdown: Base list price $689.00, Contract adjustment -$55.00, Total $634.00 |
-| Storefront | **Open door** under the drawing | the leaf swings open to 90 degrees with its hinges and handle in perspective; **Close door** swings it back |
+| Storefront | **Open door** under the drawing | the leaf swings open in perspective, hinges and handle with it; **Close door** swings it back |
 | Storefront | **Glass**: Half-lite | row "Half-lite glass $95.00" joins the breakdown; the bill of materials gains `GLS-HALF` |
 | Storefront | **Hinges**: Spring | row "Spring hinges $60.00" |
 | Storefront | **Fire rating**: 20 minute | row "20-minute fire rating $150.00"; `FIRE-20-KIT` in the bill of materials; **Total $939.00** in the Order summary and the Price section; lead time 17 days; press Tab through the Bill of materials and the exploded drawing names each part |
