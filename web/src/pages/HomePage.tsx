@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 import { useGetHealthQuery, useGetSettingsQuery } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
+import { FlowStrip } from '../components/FlowStrip'
+import shared from '../components/Shared.module.css'
 import styles from './HomePage.module.css'
 
 export const demoClass: DemoClass = 'real'
@@ -8,7 +10,7 @@ export const demoClass: DemoClass = 'real'
 function HealthCard() {
   const { data, isLoading, isError } = useGetHealthQuery()
   return (
-    <section className={styles.card} aria-labelledby="health-heading">
+    <div className={styles.statusItem} role="group" aria-labelledby="health-heading">
       <h2 id="health-heading">Api health</h2>
       {isLoading && <p>Loading…</p>}
       {isError && <p>Api is unreachable</p>}
@@ -22,14 +24,14 @@ function HealthCard() {
           <dd>{data.version}</dd>
         </dl>
       )}
-    </section>
+    </div>
   )
 }
 
 function SettingsCard() {
   const { data, isLoading, isError } = useGetSettingsQuery()
   return (
-    <section className={styles.card} aria-labelledby="settings-heading">
+    <div className={styles.statusItem} role="group" aria-labelledby="settings-heading">
       <h2 id="settings-heading">Demo settings</h2>
       {isLoading && <p>Loading…</p>}
       {isError && <p>Settings are unavailable</p>}
@@ -45,35 +47,53 @@ function SettingsCard() {
           <dd>{String(data.enableWebMcpTools)}</dd>
         </dl>
       )}
-    </section>
+    </div>
   )
 }
 
 export function HomePage() {
   return (
     <>
-      <h1>Dealer quote-to-order demo</h1>
+      <section className={styles.hero}>
+        <h1>Dealer quote-to-order demo</h1>
+        <p>Configure a door, price it for your account, and follow the order to the ERP.</p>
+        <div className={shared.row}>
+          <Link to="/configure/entry-door" className={`${shared.primary} ${styles.heroLink}`}>
+            Configure a door
+          </Link>
+          <Link to="/products" className={`${styles.secondary} ${styles.heroLink}`}>
+            Browse products
+          </Link>
+        </div>
+      </section>
+      <FlowStrip />
       <div className={styles.cards}>
         <section className={styles.card} aria-labelledby="cta-products">
           <h2 id="cta-products">Browse products</h2>
           <p>Search the catalog and see your contract prices.</p>
-          <Link to="/products">Browse products</Link>
+          <Link to="/products" className={styles.cardLink}>
+            See the catalog
+          </Link>
         </section>
         <section className={styles.card} aria-labelledby="cta-configure">
           <h2 id="cta-configure">Configure a door</h2>
           <p>Choose options, see the rules react, and price the unit.</p>
-          <Link to="/configure/entry-door">Configure a door</Link>
+          <Link to="/configure/entry-door" className={styles.cardLink}>
+            Open the door builder
+          </Link>
         </section>
         <section className={styles.card} aria-labelledby="cta-cart">
           <h2 id="cta-cart">Your cart</h2>
           <p>Review lines and place an order with a PO number.</p>
-          <Link to="/cart">Your cart</Link>
+          <Link to="/cart" className={styles.cardLink}>
+            Review your cart
+          </Link>
         </section>
       </div>
-      <div className={styles.cards}>
+      <section className={styles.status} aria-label="System status">
         <HealthCard />
         <SettingsCard />
-      </div>
+      </section>
     </>
   )
 }
