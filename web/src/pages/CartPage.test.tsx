@@ -215,7 +215,6 @@ describe('CartPage', () => {
             {
               ...cartLine,
               priceSource: reads > 1 ? 'live' : 'stale',
-              priceAsOf: '2026-12-01T12:00:00Z',
             },
           ]),
         )

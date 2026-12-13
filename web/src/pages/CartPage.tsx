@@ -15,7 +15,6 @@ import {
   type Session,
 } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
-import { PriceProvenance } from '../components/PriceProvenance'
 import shared from '../components/Shared.module.css'
 import { formatMoney } from '../lib/format'
 import { useBuyer } from '../lib/useBuyer'
@@ -97,11 +96,6 @@ function LineRow({ line, currency }: { line: CartLine; currency: string }) {
         {line.priceSource === 'stale' && (
           <div>
             <span className={styles.staleChip}>Stale price</span>
-            {line.priceAsOf && (
-              <div className={`${shared.muted} ${styles.provenance}`}>
-                <PriceProvenance source="stale" asOf={line.priceAsOf} />
-              </div>
-            )}
           </div>
         )}
       </td>
