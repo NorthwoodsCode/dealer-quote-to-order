@@ -1,7 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
-  describeProblem,
   useDropEdiDocumentMutation,
   useGetEdiVarianceReportQuery,
   useListEdiDocumentsQuery,
@@ -13,6 +12,7 @@ import {
   type EdiDocumentType,
   type EdiVarianceRow,
 } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { isPreview } from '../backend'
 import { RequireOps } from '../components/RequireOps'
@@ -122,7 +122,7 @@ function Documents() {
           </span>
         )}
       </form>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && data.length === 0 && <p>No EDI documents match.</p>}
       {data && data.length > 0 && (
         <table className={shared.table} aria-label="EDI documents">
@@ -229,7 +229,7 @@ function DropForm() {
           Drop fixture
         </button>
       </form>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {dropped && (
         <p role="status">
           Dropped {dropped.fileName} into the {dropped.partnerId} inbox.
@@ -250,7 +250,7 @@ function VarianceReport() {
   return (
     <section aria-labelledby="variance-heading" className={styles.section}>
       <h2 id="variance-heading">Price variance report</h2>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && data.length === 0 && <p>No PO line has been priced away from the contract yet.</p>}
       {data && data.length > 0 && (
         <>

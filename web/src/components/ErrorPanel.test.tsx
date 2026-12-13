@@ -32,6 +32,13 @@ describe('ErrorPanel', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
+  it('puts the lead in front of the problem sentence', () => {
+    render(<ErrorPanel lead="Price unavailable." error={problem} />)
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Price unavailable. ERP unavailable: The read timed out.',
+    )
+  })
+
   it('renders extra content, such as a retry action, inside the panel', () => {
     render(
       <ErrorPanel error={problem}>

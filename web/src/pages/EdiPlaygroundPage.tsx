@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import {
-  describeProblem,
   useListEdiFixturesQuery,
   useListEdiPartnersQuery,
   useRunEdiPlaygroundMutation,
   type EdiFixture,
   type EdiPlaygroundResult,
 } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { isPreview } from '../backend'
 import {
@@ -93,9 +93,7 @@ function Playground() {
   return (
     <>
       <form onSubmit={onSubmit} className={styles.form} aria-label="Playground">
-        {(partnersError || fixturesError) && (
-          <p role="alert">{describeProblem(partnersError ?? fixturesError)}</p>
-        )}
+        {(partnersError || fixturesError) && <ErrorPanel error={partnersError ?? fixturesError} />}
         {partners && partners.length === 0 && <p>No trading partner profiles were found.</p>}
         <div className={shared.row}>
           <label>
@@ -139,7 +137,7 @@ function Playground() {
             onChange={(e) => setContent(e.target.value)}
           />
         </label>
-        {runError && <p role="alert">{describeProblem(runError)}</p>}
+        {runError && <ErrorPanel error={runError} />}
         <div>
           <button type="submit" className={shared.primary} disabled={!valid || isLoading}>
             Run

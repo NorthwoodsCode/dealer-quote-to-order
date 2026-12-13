@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
-  describeProblem,
   useAddCartLineMutation,
   useGetProductQuery,
   useGetRealTimeInventoryQuery,
   useGetRealTimePricingQuery,
   type Product,
 } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { ErpTag } from '../components/ErpTag'
 import { PriceProvenance } from '../components/PriceProvenance'
@@ -67,7 +67,7 @@ function Pricing({ product, uom, qty }: { product: Product; uom: string; qty: nu
     <section aria-labelledby="price-heading">
       <h2 id="price-heading">Price</h2>
       {isLoading && <p>Loading price…</p>}
-      {isError && <p role="alert">Price unavailable. {describeProblem(error)}</p>}
+      {isError && <ErrorPanel lead="Price unavailable." error={error} />}
       {result && (
         <>
           <p className={styles.price}>
@@ -196,7 +196,7 @@ function ProductDetails({ product }: { product: Product }) {
             </button>
           </p>
         ))}
-      {addError && <p role="alert">{describeProblem(addError)}</p>}
+      {addError && <ErrorPanel error={addError} />}
       {added && (
         <p role="status">
           Added to your cart. <Link to="/cart">Go to cart</Link>
@@ -215,7 +215,7 @@ export function ProductPage() {
         <Link to="/products">Back to products</Link>
       </p>
       {isLoading && <p>Loading product…</p>}
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && <ProductDetails key={data.id} product={data} />}
     </>
   )

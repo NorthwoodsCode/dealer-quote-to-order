@@ -1,9 +1,6 @@
 import { useNavigate } from 'react-router'
-import {
-  describeProblem,
-  useCreateSessionMutation,
-  useGetSessionOptionsQuery,
-} from '../api/storefrontApi'
+import { useCreateSessionMutation, useGetSessionOptionsQuery } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import styles from './SignInPage.module.css'
 
@@ -24,8 +21,8 @@ export function SignInPage() {
       <h1>Sign in as…</h1>
       <p>No passwords exist in this demo. Pick a seeded user.</p>
       {isLoading && <p>Loading users…</p>}
-      {error && <p role="alert">{describeProblem(error)}</p>}
-      {signInError && <p role="alert">{describeProblem(signInError)}</p>}
+      {error && <ErrorPanel error={error} />}
+      {signInError && <ErrorPanel error={signInError} />}
       <ul className={styles.list}>
         {options?.map((option) => (
           <li key={option.email}>

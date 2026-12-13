@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
-import { describeProblem, useGetEdiDocumentQuery } from '../api/storefrontApi'
+import { useGetEdiDocumentQuery } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { isPreview } from '../backend'
 import {
@@ -19,7 +20,7 @@ export const demoClass: DemoClass = 'real'
 function Document({ id }: { id: number }) {
   const { data, isLoading, error } = useGetEdiDocumentQuery(id)
   if (isLoading) return <p>Loading document…</p>
-  if (error) return <p role="alert">{describeProblem(error)}</p>
+  if (error) return <ErrorPanel error={error} />
   if (!data) return null
   return (
     <>

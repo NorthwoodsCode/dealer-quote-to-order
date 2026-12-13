@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import {
-  describeProblem,
   useGetAgentSettingsQuery,
   useGetAgentStatusQuery,
   useListAgentAuditQuery,
@@ -12,6 +11,7 @@ import {
   type AgentSettings,
   type DealerToken,
 } from '../api/storefrontApi'
+import { ErrorPanel } from '../components/ErrorPanel'
 import shared from '../components/Shared.module.css'
 import { formatDateTime } from '../lib/format'
 import styles from './OpsPage.module.css'
@@ -63,7 +63,7 @@ function SwitchesForm({ initial, busy, saveError, saved, onSave }: SwitchesFormP
         />{' '}
         WebMCP tools enabled (enableWebMcpTools)
       </label>
-      {saveError !== undefined && <p role="alert">{describeProblem(saveError)}</p>}
+      {saveError !== undefined && <ErrorPanel error={saveError} />}
       {saved && saveError === undefined && <p role="status">Agent switches saved.</p>}
       <div>
         <button type="submit" className={shared.primary} disabled={busy}>
@@ -79,7 +79,7 @@ function Switches() {
   const [save, { isLoading, error: saveError, isSuccess }] = useSetAgentSettingsMutation()
   return (
     <>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && (
         <>
           <SwitchesForm
@@ -116,8 +116,8 @@ function ReplayTasks() {
         Recorded tool calls run as the task&apos;s dealer, one call at a time. No model runs. Reset
         the demo first so the cart starts empty.
       </p>
-      {error && <p role="alert">{describeProblem(error)}</p>}
-      {startError !== undefined && <p role="alert">{describeProblem(startError)}</p>}
+      {error && <ErrorPanel error={error} />}
+      {startError !== undefined && <ErrorPanel error={startError} />}
       {replay?.active && (
         <p role="status">
           Replaying {replay.title ?? replay.taskId}: step {replay.step ?? 0} of {replay.total ?? 0}
@@ -210,7 +210,7 @@ function DealerTokens() {
       <p>
         Demo tokens for an MCP client (<code>DEALER_TOKEN</code>). They only work on this machine.
       </p>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && (
         <table className={shared.table}>
           <thead>
@@ -259,7 +259,7 @@ function AuditLog() {
           </select>
         </label>
       </form>
-      {error && <p role="alert">{describeProblem(error)}</p>}
+      {error && <ErrorPanel error={error} />}
       {data && data.length === 0 && <p>No agent calls match.</p>}
       {data && data.length > 0 && (
         <table className={shared.table} aria-label="Agent audit">
