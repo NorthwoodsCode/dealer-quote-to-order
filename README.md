@@ -175,3 +175,11 @@ against the committed tests, recorded in `docs/DECISIONS.md`.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Public site analytics
+
+The GitHub Pages site uses [Umami Cloud](https://umami.is/) for aggregate traffic. The shared portfolio dashboard groups this project under `quote-to-order`. On the live site, each eligible page load sends a pageview and a successful simulated order sends `preview-order-submitted`. The reports include browser, device and approximate location. No analytics cookies, replay, form data, query strings, URL fragments, or user identifiers supplied by the app. The browser sends normal connection metadata to Umami. The application does not require analytics to start or work.
+
+Local builds, automated browsers, offline sessions and browsers signaling Global Privacy Control or Do Not Track are excluded. To opt out on this browser across the portfolio, set `localStorage.setItem('umami.disabled', '1')` on the Pages origin and reload. Remove that key to opt back in.
+
+The locally served [Umami tracker](https://cloud.umami.is/script.js) is an unmodified MIT-licensed copy in `web/public/umami/script.js` (SHA-256 `417a0b92f86899cb94acadcfabc431f1dbff2cb8d2b131f029580e3fd26713dd`). Review changes and rerun privacy checks before replacing it. Clear the public website ID in `web/public/analytics.js` and redeploy to stop collection.

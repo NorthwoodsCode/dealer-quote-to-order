@@ -13,6 +13,7 @@ import {
   type CartLine,
   type Session,
 } from '../api/storefrontApi'
+import { isPreview } from '../backend'
 import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import shared from '../components/Shared.module.css'
@@ -153,6 +154,7 @@ function CheckoutForm({ session }: { session: Session }) {
       },
     })
     if (result.data) {
+      if (isPreview) window.dispatchEvent(new Event('northwoods:preview-order-submitted'))
       await navigate(`/orders/${result.data.webOrderNumber}`)
     } else if (!isNetworkError(result.error)) {
       keyRef.current = null

@@ -176,3 +176,7 @@ publish `Domain.Wasm`, `npm ci`, preview build with `VITE_BASE_PATH=/<repository
 `VITE_COMMIT` and `VITE_BUILD_DATE`, then configure-pages, upload-pages-artifact and deploy-pages
 at the versions recorded in `docs/PLATFORM_NOTES.md`. The Pages source must be set to "GitHub
 Actions" once, by hand. Nothing is pushed or deployed until Brandon's publish prompt.
+
+## Analytics on the public preview
+
+The public preview counts a pageview and successful simulated orders with Umami. The tracker is optional and outside the offline cache. No order numbers, customer information, notes, query strings or route fragments are sent. Automated visits are excluded. Run `node --test tests/analytics/analytics.test.mjs` from the repository root to check the tracker without a network connection.

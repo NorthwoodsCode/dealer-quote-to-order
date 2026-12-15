@@ -101,6 +101,12 @@ export function Layout() {
         <p className={styles.footerLine}>
           Northwoods Demo Supply is a fictional company. All data is synthetic.
         </p>
+        {isPreview && (
+          <p className={styles.footerLine}>
+            On GitHub Pages, Umami counts views and simulated orders without cookies. Order details
+            stay in this browser.
+          </p>
+        )}
         <p className={styles.footerLine}>
           {describeBuild(import.meta.env.VITE_COMMIT, import.meta.env.VITE_BUILD_DATE)}
         </p>

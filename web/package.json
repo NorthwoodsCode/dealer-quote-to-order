@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:preview": "VITE_BACKEND=local tsc -b && VITE_BACKEND=local vite build && VITE_BACKEND=local node scripts/write-sw.mjs",
+    "build:preview": "node --test ../tests/analytics/analytics.test.mjs && VITE_BACKEND=local tsc -b && VITE_BACKEND=local vite build && VITE_BACKEND=local node scripts/write-sw.mjs",
     "lint": "eslint . --max-warnings 0",
     "preview": "vite preview",
     "preview:serve": "VITE_BACKEND=local vite preview --port 4173 --strictPort",

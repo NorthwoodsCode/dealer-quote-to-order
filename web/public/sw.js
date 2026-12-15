@@ -68,5 +68,6 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
   if (new URL(request.url).origin !== self.location.origin) return
+  if (request.url === SCOPE + 'analytics.js' || request.url.startsWith(SCOPE + 'umami/')) return
   event.respondWith(answer(request))
 })

@@ -40,7 +40,12 @@ export async function listPrecache(distDirectory, basePath) {
     .map((file) => relative(distDirectory, file).split(sep).join('/'))
     .filter(
       (name) =>
-        name !== SERVICE_WORKER && !COMPRESSED.test(name) && !name.startsWith('_framework/'),
+        name !== SERVICE_WORKER &&
+        !COMPRESSED.test(name) &&
+        !name.startsWith('_framework/') &&
+        // Optional analytics must never block service worker installation.
+        name !== 'analytics.js' &&
+        !name.startsWith('umami/'),
     )
     .map((name) => basePath + name)
   return [basePath, ...urls].sort()

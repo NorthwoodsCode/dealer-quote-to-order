@@ -5,3 +5,5 @@ package-lock.json
 src/api/schema.d.ts
 # Published WebAssembly runtime, copied in by scripts/publish-wasm.sh (git-ignored)
 public/_framework/
+# Unmodified, pinned upstream script
+public/umami/script.js
