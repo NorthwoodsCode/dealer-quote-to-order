@@ -12,6 +12,8 @@ import { useBuyer } from '../lib/useBuyer'
 import { describeBuild } from './buildInfo'
 import { PreviewBanner } from './PreviewBanner'
 import { ThemeToggle } from './ThemeToggle'
+import { Tour } from '../tour/Tour'
+import { TourLink } from '../tour/TourLink'
 import styles from './Layout.module.css'
 
 function useMatchedDemoClass(): DemoClass {
@@ -36,7 +38,7 @@ function SessionArea() {
     )
   }
   return (
-    <div className={styles.session}>
+    <div className={styles.session} data-tour="session">
       <span>
         Signed in as {session.user.displayName} ({session.user.role})
         {session.customer ? ` – ${session.customer.name}` : ''}
@@ -91,6 +93,7 @@ export function Layout() {
           <NavLink to="/what-is-real">What is real</NavLink>
         </nav>
         <SessionArea />
+        {isPreview && <TourLink className={styles.tourLink} />}
         <ThemeToggle />
       </header>
       <main className={styles.main}>
@@ -111,6 +114,7 @@ export function Layout() {
           {describeBuild(import.meta.env.VITE_COMMIT, import.meta.env.VITE_BUILD_DATE)}
         </p>
       </footer>
+      {isPreview && <Tour />}
     </div>
   )
 }

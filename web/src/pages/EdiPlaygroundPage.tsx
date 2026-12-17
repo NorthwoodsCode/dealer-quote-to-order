@@ -35,7 +35,7 @@ function Result({ result }: { result: EdiPlaygroundResult }) {
         <h2 id="po-heading">Purchase order</h2>
         {result.document ? <PurchaseOrderView order={result.document} /> : <p>No 850 was read.</p>}
       </section>
-      <section aria-labelledby="mapping-heading" className={styles.section}>
+      <section aria-labelledby="mapping-heading" className={styles.section} data-tour="mapping">
         <h2 id="mapping-heading">Mapping</h2>
         {result.mapping ? (
           <MappingView mapping={result.mapping} />
@@ -92,7 +92,12 @@ function Playground() {
 
   return (
     <>
-      <form onSubmit={onSubmit} className={styles.form} aria-label="Playground">
+      <form
+        onSubmit={onSubmit}
+        className={styles.form}
+        aria-label="Playground"
+        data-tour="playground"
+      >
         {(partnersError || fixturesError) && <ErrorPanel error={partnersError ?? fixturesError} />}
         {partners && partners.length === 0 && <p>No trading partner profiles were found.</p>}
         <div className={shared.row}>

@@ -42,6 +42,17 @@ describe('Layout', () => {
   })
 })
 
+describe('Layout in full mode', () => {
+  it('offers no tour, even when the URL names a stop', async () => {
+    stubFetch({ ...signedOut })
+    renderApp('/?tour=welcome')
+    expect(await screen.findByRole('link', { name: 'Sign in as…' })).toBeInTheDocument()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByRole('link', { name: 'Take the tour' })).toBeNull()
+    expect(screen.queryByRole('complementary', { name: 'Guided tour' })).toBeNull()
+  })
+})
+
 describe('Layout theme control', () => {
   it('offers the Dark theme switch in the header', () => {
     stubFetch({ ...signedOut })

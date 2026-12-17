@@ -1,19 +1,21 @@
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { useCreateSessionMutation, useGetSessionOptionsQuery } from '../api/storefrontApi'
 import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
+import { keepTour } from '../tour/steps'
 import styles from './SignInPage.module.css'
 
 export const demoClass: DemoClass = 'real'
 
 export function SignInPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { data: options, isLoading, error } = useGetSessionOptionsQuery()
   const [createSession, { isLoading: signingIn, error: signInError }] = useCreateSessionMutation()
 
   async function signIn(email: string) {
     const result = await createSession({ email })
-    if ('data' in result) await navigate('/')
+    if ('data' in result) await navigate({ pathname: '/', search: keepTour(location.search) })
   }
 
   return (
@@ -23,7 +25,7 @@ export function SignInPage() {
       {isLoading && <p>Loading users…</p>}
       {error && <ErrorPanel error={error} />}
       {signInError && <ErrorPanel error={signInError} />}
-      <ul className={styles.list}>
+      <ul className={styles.list} data-tour="sign-in">
         {options?.map((option) => (
           <li key={option.email}>
             <button
