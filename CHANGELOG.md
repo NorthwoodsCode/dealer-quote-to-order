@@ -9,10 +9,12 @@ Added
 
 - README first screen: a link row and the configurator screenshot; a "More from the same author" section; `SECURITY.md` at the root.
 - GitHub: topics, the homepage field, private vulnerability reporting and a Release for the `v1.0-demo` tag (settings, not files).
+- `web/index.html`: a description meta tag, Open Graph tags and a Twitter card tag; `web/public/og-image.png` (1200x630, a crop of the home screenshot) is the card image, served from the live preview and precached by the service worker like every other public file.
 
 Checks
 
-- `scripts/audit.sh --no-tests`: all checks PASS; no test, count or code changed.
+- `scripts/audit.sh --no-tests`: all checks PASS for the docs branch; no test, count or code changed there.
+- Social-card branch: 272 Vitest, 35/35 preview-mode Playwright, `scripts/audit.sh` all PASS; the built `web/dist/index.html` carries nine `og:` tags and `web/dist/sw.js` precaches `og-image.png`.
 
 ## After Customer Solutions: palette, second pass (2026-12-13, branch `brand-light-chrome`)
 
