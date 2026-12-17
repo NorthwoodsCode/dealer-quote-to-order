@@ -636,3 +636,9 @@ the theme switch)".
   stand off it.
 - **The header focus ring is the focus colour in both themes,** 4.63:1 on the white header and
   7.23:1 on the dark one, instead of the white ring that vanished on white.
+
+## Public presentation (after the palette, second pass)
+
+- **The README's first screen carries the live link and one picture.** A link row and the configurator screenshot sit under the demo disclaimer; the overview paragraph and the counts line are unchanged. Reason: the live preview and the first picture were 20 and 135 lines below the fold.
+- **A root `SECURITY.md` points at `docs/SECURITY.md`, and GitHub private vulnerability reporting is on.** No email address and no response time are promised.
+- **A "More from the same author" section links the other public repositories and the resume site.** Link text is generic and names no company.
