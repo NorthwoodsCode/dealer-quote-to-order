@@ -7,6 +7,10 @@
 > **Demo: fictional company and data.** Northwoods Demo Supply is an invented building-materials
 > dealer platform. Every customer, product, price and document in this repository is synthetic.
 
+**[Live preview](https://northwoodscode.github.io/dealer-quote-to-order/)** (browser-only, Simulated parts labelled) · [Demo script](docs/DEMO_SCRIPT.md) · [Architecture](docs/ARCHITECTURE.md) · [Quick start](#quick-start-linux) · [Real, simulated, concept](#real-simulated-concept)
+
+[![The door configurator pricing a configured entry door, with the rules engine's price breakdown](docs/screenshots/configurator.png)](https://northwoodscode.github.io/dealer-quote-to-order/)
+
 ## Sixty-second overview
 
 A runnable proof of concept of one slice of a B2B building-materials dealer platform:
@@ -171,6 +175,13 @@ committed by the author himself; AI-assisted commits carry the tool's co-author 
 (the handler chain's two zones) and M3 (the segment reader's core loop, the SSCC-18 check digit and
 the variance report query) the author waived the hand-written rule and the tool wrote the bodies
 against the committed tests, recorded in `docs/DECISIONS.md`.
+
+## More from the same author
+
+- [quadflow](https://github.com/NorthwoodsCode/quadflow): a four-role orchestrator for Claude Code with a recorded live run.
+- [fundamentals](https://github.com/NorthwoodsCode/fundamentals): a teaching reference of software concepts, including the four-agent coding workflow.
+- [ai-cyber-defense-accelerator](https://github.com/NorthwoodsCode/ai-cyber-defense-accelerator): a spec-first React and TypeScript demo on GitHub Pages.
+- [Resume site](https://northwoodscode.github.io/resume/): the evidence behind the projects.
 
 ## License
 
