@@ -642,3 +642,4 @@ the theme switch)".
 - **The README's first screen carries the live link and one picture.** A link row and the configurator screenshot sit under the demo disclaimer; the overview paragraph and the counts line are unchanged. Reason: the live preview and the first picture were 20 and 135 lines below the fold.
 - **A root `SECURITY.md` points at `docs/SECURITY.md`, and GitHub private vulnerability reporting is on.** No email address and no response time are promised.
 - **A "More from the same author" section links the other public repositories and the resume site.** Link text is generic and names no company.
+- **The live preview carries a description and Open Graph tags with a 1200x630 card.** The card is a crop of the committed home screenshot, so a pasted link unfurls with the demo badge visible; the og:url and og:image are absolute because unfurlers do not resolve relative paths. The title and description repeat the fictional-company disclaimer in plain words.
