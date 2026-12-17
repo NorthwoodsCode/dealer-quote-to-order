@@ -3,6 +3,17 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After the palette: public presentation (2026-12-16, branches `docs/first-screen-and-links` and `web/social-card`)
+
+Added
+
+- README first screen: a link row and the configurator screenshot; a "More from the same author" section; `SECURITY.md` at the root.
+- GitHub: topics, the homepage field, private vulnerability reporting and a Release for the `v1.0-demo` tag (settings, not files).
+
+Checks
+
+- `scripts/audit.sh --no-tests`: all checks PASS; no test, count or code changed.
+
 ## After Customer Solutions: palette, second pass (2026-12-13, branch `brand-light-chrome`)
 
 Changed
