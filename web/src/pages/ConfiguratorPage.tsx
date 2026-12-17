@@ -100,7 +100,7 @@ function shortText(message: string): string {
 
 function Violations({ violations }: { violations: Violation[] }) {
   return (
-    <ul role="alert" className={styles.violations}>
+    <ul role="alert" className={styles.violations} data-tour="violations">
       {violations.map((v) => (
         <li key={v.ruleId} className={styles.violation}>
           <span>{v.message}</span>
@@ -238,7 +238,9 @@ function useSummaryBarInset(bar: RefObject<HTMLElement | null>) {
       const height = narrow.matches && element ? element.offsetHeight : 0
       if (height > 0) root.style.setProperty('--summary-bar-height', `${height}px`)
       else root.style.removeProperty('--summary-bar-height')
-      root.style.scrollPaddingBottom = height > 0 ? `${height + 16}px` : ''
+      // The guided tour's sheet adds its own inset while it is open (index.css).
+      root.style.scrollPaddingBottom =
+        height > 0 ? `calc(${height + 16}px + var(--tour-inset-bottom, 0px))` : ''
     }
     const observer = new ResizeObserver(apply)
     observer.observe(element)
@@ -288,7 +290,7 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
       <div className={styles.main}>
         {error && <ErrorPanel error={error} />}
         {data && data.violations.length > 0 && <Violations violations={data.violations} />}
-        <div className={styles.options}>
+        <div className={styles.options} data-tour="options">
           {schema.options.map((option) => (
             <OptionControl
               key={option.id}
@@ -307,7 +309,12 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
       </div>
       <div className={styles.side}>
         <DoorPreview selections={selections} />
-        <section ref={summaryRef} className={styles.summary} aria-label="Order summary">
+        <section
+          ref={summaryRef}
+          className={styles.summary}
+          aria-label="Order summary"
+          data-tour="summary"
+        >
           {data?.price && (
             <p className={styles.total} data-testid="summary-total">
               {`Total ${formatMoney(data.price.total, data.price.currency)}`}

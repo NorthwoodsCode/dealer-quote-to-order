@@ -85,6 +85,17 @@
   margin: 0.2rem 0;
 }
 
+.tourLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--color-on-chrome) 35%, transparent);
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .nav a,
 .brand,
 .session a {

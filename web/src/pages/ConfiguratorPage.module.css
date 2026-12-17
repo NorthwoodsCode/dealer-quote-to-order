@@ -146,7 +146,8 @@
 @media (max-width: 768px) {
   .summary {
     position: sticky;
-    bottom: 0;
+    /* The guided tour's sheet reports its height; the bar sits above it. */
+    bottom: var(--tour-inset-bottom, 0);
     z-index: 2;
     box-shadow: 0 -2px 6px color-mix(in srgb, var(--color-ink) 25%, transparent);
   }

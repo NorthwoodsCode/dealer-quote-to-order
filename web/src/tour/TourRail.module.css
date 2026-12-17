@@ -1,0 +1,265 @@
+/*
+ * The guided tour: a rail docked at the right edge, a sheet along the bottom under 1025 px, and a
+ * spotlight ring around the element the stop points at. The rail reserves its space (index.css
+ * pads the body by the inset it reports), so no stop's target is ever under it. The spotlight's
+ * shadow dims the rest of the page but takes no pointer events, so every control stays clickable.
+ * Every motion stops under prefers-reduced-motion.
+ */
+
+.rail {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 20rem;
+  padding: 1rem 1.25rem;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-left: 1px solid var(--color-border);
+  box-shadow: -2px 0 8px color-mix(in srgb, var(--color-ink) 15%, transparent);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.counter {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+.title:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.chipRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.chipReal {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.chipSimulated {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.chipConcept {
+  background: var(--color-neutral-bg);
+  color: var(--color-neutral-text);
+  border: 1px dashed var(--color-neutral-border);
+}
+
+.body {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.action {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-left: 3px solid var(--color-brand-strong);
+  background: var(--color-bg);
+  line-height: 1.4;
+}
+
+.action strong {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.elsewhere {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.secondary {
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--color-control-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.secondary:disabled {
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+  cursor: not-allowed;
+}
+
+.quiet {
+  margin-left: auto;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+}
+
+.dim {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.dim::before {
+  content: '';
+  width: 1.5rem;
+  height: 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-bg);
+  box-sizing: border-box;
+}
+
+.dim[aria-checked='true']::before {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+}
+
+.stops {
+  font-size: 0.9rem;
+}
+
+.stops summary {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.stops ol {
+  margin: 0.25rem 0 0;
+  padding-left: 1.4rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.stops a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.stops a[aria-current='step'] {
+  font-weight: 700;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.spotlight {
+  position: fixed;
+  z-index: 15;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 3px solid var(--color-focus);
+  border-radius: 8px;
+  outline: 3px solid color-mix(in srgb, var(--color-focus) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.spotlightDim {
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spotlight {
+    transition:
+      top 0.25s ease,
+      left 0.25s ease,
+      width 0.25s ease,
+      height 0.25s ease;
+    /* Two cycles draw the eye to a new target and then stop (WCAG 2.2.2). */
+    animation: pulse 1.8s ease-in-out 2 alternate;
+  }
+}
+
+@keyframes pulse {
+  from {
+    outline-offset: 2px;
+  }
+
+  to {
+    outline-offset: 7px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .rail {
+    top: auto;
+    left: 0;
+    width: auto;
+    max-height: 45vh;
+    padding: 0.75rem 1rem;
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+    box-shadow: 0 -2px 8px color-mix(in srgb, var(--color-ink) 15%, transparent);
+  }
+
+  .title {
+    font-size: 1.05rem;
+  }
+
+  .controls {
+    margin-top: 0;
+  }
+}

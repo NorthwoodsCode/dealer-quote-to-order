@@ -3,6 +3,19 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After the guided tour
+
+- **The full build has no tour.** The eight stops are written for the preview's labels; a full-mode
+  tour would need its own stops for the ERP, the outbox and the agent lane. Needs a decision.
+- **The tour never drives a control for the viewer.** A stop waits for the viewer to act; there is
+  no "do it for me" button and no advance on an observed result. Chosen, not missed, so nothing
+  shown is staged; a follow-up could add it as an explicit button.
+- **No per-stop analytics.** Starts, completions and drop-off are not counted; the live site counts
+  only page views and simulated orders. Needs a decision.
+- **The spotlight follows the window, not an inner scroll box.** A target inside the
+  configurator's scrolling side column is measured on every scroll event, so the ring keeps up,
+  but a target clipped by that column's edge is drawn clipped as well.
+
 ## After the Customer Solutions surfaces
 
 - **Fiberglass and steel look the same in the drawing;** the finish drives the fill and the old

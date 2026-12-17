@@ -186,6 +186,23 @@ describe('the app built for preview', () => {
     expect(await screen.findByText('Build abc1234 · 2026-12-10')).toBeInTheDocument()
   })
 
+  it('offers the tour in the header and the hero, and opens its first stop from the header', async () => {
+    const fetchMock = stubFetch({ ...signedOut })
+    const { renderApp } = await import('../test/renderApp')
+    renderApp('/')
+    expect(await screen.findByRole('link', { name: 'Sign in as…' })).toBeInTheDocument()
+    const links = screen.getAllByRole('link', { name: 'Take the tour' })
+    expect(links).toHaveLength(2)
+    for (const link of links) expect(link).toHaveAttribute('href', '/?tour=welcome')
+    await userEvent.click(links[0])
+    const rail = await screen.findByRole('complementary', { name: 'Guided tour' })
+    expect(rail).toHaveTextContent('Stop 1 of 8')
+    expect(
+      screen.getByRole('heading', { name: 'Dealer quote-to-order demo' }).closest('section'),
+    ).toHaveAttribute('data-tour-active', 'true')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('signs in from the simulated picker and browses the catalog without any request', async () => {
     const fetchMock = stubFetch({})
     const { renderApp } = await import('../test/renderApp')

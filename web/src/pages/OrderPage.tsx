@@ -30,7 +30,7 @@ function OrderDetails({ order }: { order: Order }) {
           The ERP did not take this order; an operator can retry it from the ops console.
         </p>
       )}
-      <dl className={styles.facts}>
+      <dl className={styles.facts} data-tour="order">
         <dt>PO number</dt>
         <dd>{order.poNumber}</dd>
         {order.jobName && (

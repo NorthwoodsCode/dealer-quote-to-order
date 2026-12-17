@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 import { useGetHealthQuery, useGetSettingsQuery } from '../api/storefrontApi'
 import type { DemoClass } from '../app/demoClass'
+import { isPreview } from '../backend'
+import { TourLink } from '../tour/TourLink'
 import { FlowStrip } from '../components/FlowStrip'
 import shared from '../components/Shared.module.css'
 import styles from './HomePage.module.css'
@@ -54,7 +56,7 @@ function SettingsCard() {
 export function HomePage() {
   return (
     <>
-      <section className={styles.hero}>
+      <section className={styles.hero} data-tour="hero">
         <h1>Dealer quote-to-order demo</h1>
         <p>Configure a door, price it for your account, and follow the order to the ERP.</p>
         <div className={shared.row}>
@@ -64,6 +66,9 @@ export function HomePage() {
           <Link to="/products" className={`${styles.secondary} ${styles.heroLink}`}>
             Browse products
           </Link>
+          {isPreview && (
+            <TourLink className={`${styles.secondary} ${styles.heroLink}`}>Take the tour</TourLink>
+          )}
         </div>
       </section>
       <FlowStrip />

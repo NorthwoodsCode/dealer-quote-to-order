@@ -120,6 +120,17 @@ summary {
   cursor: pointer;
 }
 
+/* The guided tour docks a rail at the right (a sheet along the bottom under 1025 px) and reports
+   its size; the page keeps clear of it so no stop's target is ever covered. */
+html[data-tour-open] {
+  scroll-padding-bottom: var(--tour-inset-bottom, 0px);
+}
+
+html[data-tour-open] body {
+  padding-right: var(--tour-inset-right, 0px);
+  padding-bottom: var(--tour-inset-bottom, 0px);
+}
+
 a:focus-visible,
 button:focus-visible,
 select:focus-visible,

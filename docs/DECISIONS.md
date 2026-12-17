@@ -643,3 +643,45 @@ the theme switch)".
 - **A root `SECURITY.md` points at `docs/SECURITY.md`, and GitHub private vulnerability reporting is on.** No email address and no response time are promised.
 - **A "More from the same author" section links the other public repositories and the resume site.** Link text is generic and names no company.
 - **The live preview carries a description and Open Graph tags with a 1200x630 card.** The card is a crop of the committed home screenshot, so a pasted link unfurls with the demo badge visible; the og:url and og:image are absolute because unfurlers do not resolve relative paths. The title and description repeat the fictional-company disclaimer in plain words.
+
+## Guided tour (after the public presentation)
+
+- **The preview has a guided tour; the full build has none.** Eight stops, from the home page to
+  the What is real page, each pointing at one element with a spotlight and a short card. The
+  audience is a reviewer opening the Pages link, often on a phone, for about three minutes; the
+  full build is demonstrated by a person with `docs/DEMO_SCRIPT.md`. `Layout` mounts the tour
+  only when `isPreview` is true, and the start links show only then.
+- **Hand-written, no library.** The rail, the spotlight and the step list are about 300 lines
+  under `web/src/tour/`; a tour library would be a dependency outside the approved stack for a
+  feature this small, and the ones with the best accessibility are dual-licensed.
+- **The tour is opt-in and never starts by itself.** A "Take the tour" link in the header and one
+  in the home hero open it. Unsolicited tours are dismissed; a link that a README or a reviewer
+  can follow is not.
+- **The open stop lives in the URL (`#/configure/entry-door?tour=rules`),** so every stop
+  deep-links, a reload keeps it, and Back and Next are ordinary navigations. Nothing is stored.
+  Sign-in and checkout keep the parameter across their redirects (`keepTour`); a stop whose
+  page the viewer has left offers a button to go back to it instead of closing.
+- **The viewer clicks the page's own controls; the tour only points.** Each stop names what to
+  try and waits: the rule list, the checkout form and the mapping table become the target when
+  they appear. No control is driven for the viewer, so nothing the tour shows is staged.
+- **Each stop carries the class of its screen from `screens.ts`,** the same table the What is real
+  page shows, so the chip can never disagree with the label on the page.
+- **The rail docks and reserves its space instead of floating.** A right rail above 1024 px, a
+  bottom sheet at and under it; the rail reports its size as `--tour-inset-right` or
+  `--tour-inset-bottom` and `index.css` pads the body by it, so no target is ever under the rail.
+  The configurator's sticky summary bar sits above the sheet for the same reason.
+- **The spotlight is a ring with a dimming shadow and takes no pointer events,** so every control
+  under the dimming still works and the ring never traps focus. Dimming has a switch in the rail.
+  Under `prefers-reduced-motion` the ring neither moves nor pulses and scrolling is instant.
+- **Esc closes the tour from anywhere; the rail's title takes focus when the tour opens,** and a
+  polite status line announces each stop. The rail is a complementary landmark, not a dialog,
+  because it must not take the page away from the viewer. The arrow keys move between stops only
+  while the rail has focus, since on the page they belong to the radio groups and selects. When
+  the tour closes, focus returns to the header's launcher. A collapsed "All stops" list in the
+  rail jumps to any stop, so a reviewer with one minute can go straight to the rules or the EDI.
+- **The ring pulses twice and stops.** A pulse that never ends is moving content over five
+  seconds without a pause control (WCAG 2.2.2); two cycles draw the eye to a new target and end.
+- **The EDI playground's sample picker is capped at 22 rem.** Its option titles made the page 708
+  px wide on a 412 px phone: mobile browsers size the layout viewport from the content's
+  min-content width, where a percentage cap counts as auto, so the cap had to be definite. The
+  tour sends phones to that page, which the gate had not covered before.

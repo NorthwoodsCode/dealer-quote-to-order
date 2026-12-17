@@ -284,7 +284,9 @@ the switch back before the next beat, or reset (`./demo-reset.sh` restores the s
 | Tablet | **Sign in as…**, add to cart, place an order | Simulated and labelled: the sign-in picker, the prices ("ERP: simulated"), the cart's checkout and the orders (`P-000001`, "Order kept in this browser; preview mode has no ERP"), the ops console |
 
 The header's sun/moon switch flips the whole storefront between the light and the dark theme in
-one click, on the laptop and on the tablet alike.
+one click, on the laptop and on the tablet alike. **Take the tour** in the header opens the
+preview's guided tour: eight stops that point at one element each while the viewer clicks; a
+reviewer can follow it alone from `#/?tour=welcome`.
 
 Talk track. Every screen is Real, Simulated or Concept, and nothing simulated is described as
 working: that is how to read this demo honestly. The preview exists so a reviewer can open the
@@ -336,4 +338,4 @@ Failed", "Agent tools refused", "Replay stuck or refused", "Dealer token answers
 | Cold start of `./dev.sh` | 13.5 s to the three URLs (build outputs warm) | measured 2026-12-11 |
 | Reset | 426 ms from the script; the console prints its own "Reset in N ms." | measured 2026-12-11 |
 | Replay of the reorder task | 7 tool calls in about 5 s | measured 2026-12-11 |
-| Test counts | 995 .NET tests, 272 Vitest, 64 full-mode Playwright flows, 35 preview flows | measured 2026-12-13 at the Customer Solutions gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |
+| Test counts | 995 .NET tests, 292 Vitest, 64 full-mode Playwright flows, 45 preview flows | measured 2026-12-17 at the guided-tour gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |

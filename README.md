@@ -7,7 +7,7 @@
 > **Demo: fictional company and data.** Northwoods Demo Supply is an invented building-materials
 > dealer platform. Every customer, product, price and document in this repository is synthetic.
 
-**[Live preview](https://northwoodscode.github.io/dealer-quote-to-order/)** (browser-only, Simulated parts labelled) · [Demo script](docs/DEMO_SCRIPT.md) · [Architecture](docs/ARCHITECTURE.md) · [Quick start](#quick-start-linux) · [Real, simulated, concept](#real-simulated-concept)
+**[Live preview](https://northwoodscode.github.io/dealer-quote-to-order/)** (browser-only, Simulated parts labelled) · [Guided tour](https://northwoodscode.github.io/dealer-quote-to-order/#/?tour=welcome) (eight stops, about three minutes) · [Demo script](docs/DEMO_SCRIPT.md) · [Architecture](docs/ARCHITECTURE.md) · [Quick start](#quick-start-linux) · [Real, simulated, concept](#real-simulated-concept)
 
 [![The door configurator pricing a configured entry door, with the rules engine's price breakdown](docs/screenshots/configurator.png)](https://northwoodscode.github.io/dealer-quote-to-order/)
 
@@ -27,7 +27,8 @@ gets seven guarded tools over MCP and WebMCP, scoped to one dealer, capped, audi
 off, and can never submit: a person reviews the agent-prepared cart. An ops console shows the
 integration log by trace id, the outbox, the EDI documents, the agent audit log, the chaos controls
 that break the ERP on purpose, and a one-click reset. A browser-only preview of the storefront runs
-the same C# rules as WebAssembly on a phone, with everything it cannot do labelled **Simulated**.
+the same C# rules as WebAssembly on a phone, with everything it cannot do labelled **Simulated**,
+and a guided tour of eight stops that points while you click.
 
 Status: every milestone (0, 1, 1P, 2, 3, 4 and 5) is complete and the gate commit is tagged
 `v1.0-demo`. The preview is published at
@@ -89,7 +90,7 @@ Versions are pinned in `global.json`, `.nvmrc`, `Directory.Packages.props` and t
 | Tests | xunit.v3 on Microsoft.Testing.Platform with Shouldly and in-process hosts (`Microsoft.AspNetCore.Mvc.Testing`); Vitest with Testing Library and jsdom; Playwright against the installed Chrome (`E2E_BROWSER_CHANNEL=chrome`) in full mode, preview mode and against the live preview | `tests/Domain.Tests`, `tests/Edi.Tests`, `tests/Api.IntegrationTests`, `tests/e2e` |
 | Tooling and CI | Linux shell scripts only (`setup.sh`, `dev.sh`, `test.sh`, `demo-reset.sh`, `agent-replay.sh`, `scripts/`), Node 24, GitHub Actions with build, test, lint, gitleaks secret scan, dependency audit and the Pages deploy; `scripts/audit.sh` is the pre-push gate | `.github/workflows/`, `scripts/` |
 
-The suites hold 995 .NET tests, 272 Vitest tests, 64 full-mode and 35 preview-mode Playwright
+The suites hold 995 .NET tests, 292 Vitest tests, 64 full-mode and 45 preview-mode Playwright
 tests (the `v1.0-demo` tag held 995, 196, 41 and 22); `Domain` and `Edi` are test-first and the
 Api has an integration test per route.
 Warnings are errors, nullable is on and every public type carries XML docs. Ports: web 5173, Api

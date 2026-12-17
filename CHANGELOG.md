@@ -3,6 +3,42 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After the public presentation: guided tour (2026-12-17, branch `web/preview-tour`)
+
+Added
+
+- A guided tour of the preview: eight stops from the home page to the What is real page, each
+  with a spotlight on one element, a card that says what the stop shows and what to try, and the
+  Real/Simulated/Concept class of its screen. A "Take the tour" link in the header and one in the
+  home hero start it; Next, Back, Skip, Esc, the arrow keys within the rail and an "All stops"
+  list move through it; the open stop is in the URL
+  (`#/?tour=welcome`), so every stop deep-links. The rail docks at the right, or along the bottom
+  on tablets and phones, and the page keeps clear of it. Preview builds only; the rail loads as a
+  separate chunk when a stop opens (`web/src/tour/`, `docs/DECISIONS.md` "Guided tour").
+- `tests/e2e/preview/tour.spec.ts`: walks every stop on one origin with the viewer's own clicks,
+  checks that the rules runtime is not requested before the configurator, opens a stop from
+  elsewhere and by deep link, checks the spotlight holds still under reduced motion, runs the
+  accessibility and tablet checks with the rail open in both themes, and runs again in the phone
+  project.
+- `web/src/tour/tour.test.tsx`: the stops against `screens.ts`, the rail's navigation, hints,
+  closing and dimming; the preview app test opens the tour from the header, the full-mode layout
+  test shows none.
+
+Changed
+
+- Sign-in and checkout keep an open tour across their redirects; without one, nothing changes.
+- The EDI playground's sample picker is capped at 22 rem: its titles widened the page to 708 px
+  on a 412 px phone (`docs/DECISIONS.md`).
+- `web/src/index.css` pads the body by the rail's reported size while a tour is open; the
+  configurator's sticky summary bar sits above the bottom sheet.
+
+Checks
+
+- `./test.sh --e2e-preview`: 995 .NET tests, lint with zero warnings, format, typecheck, 292
+  Vitest tests, and 45 of 45 preview-mode Playwright tests after `scripts/build-preview.sh`. The
+  first run on this branch failed one reset-timing test at 5840 ms with a load average of 5.2
+  (no .NET code changed; `docs/KNOWN_GAPS.md`); the re-run on a quieter machine passed everything.
+
 ## After the palette: public presentation (2026-12-16, branches `docs/first-screen-and-links` and `web/social-card`)
 
 Added

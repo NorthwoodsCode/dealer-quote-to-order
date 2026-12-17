@@ -27,8 +27,13 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' } },
-    // Gate item: a phone-sized browser completes the order flow. One spec, one phone profile.
-    { name: 'phone', use: { ...devices['Pixel 7'] }, testMatch: /order-flow\.spec\.ts$/ },
+    // Gate item: a phone-sized browser completes the order flow, and the guided tour. Two specs, one
+    // phone profile.
+    {
+      name: 'phone',
+      use: { ...devices['Pixel 7'] },
+      testMatch: /(order-flow|tour)\.spec\.ts$/,
+    },
   ],
   webServer: liveUrl
     ? undefined

@@ -156,7 +156,7 @@ the deployed preview, set `E2E_PREVIEW_URL` to the Pages URL
 
 - Sign in, configure, add to cart, submit, confirmation shows `P-000001`, all on one origin:
   a request listener fails the test on any request to another origin. This spec also runs in the
-  `phone` project (Playwright's Pixel 7 profile, 412 px wide, touch), so the suite is seven tests.
+  `phone` project (Playwright's Pixel 7 profile, 412 px wide, touch), as does the guided tour's.
 - `_framework/` is never requested while browsing `/#/products` signed out or opening the empty
   `/#/cart` after sign-in. The signed-in catalog loads it for per-customer prices; see
   `docs/KNOWN_GAPS.md`.
@@ -165,6 +165,10 @@ the deployed preview, set `E2E_PREVIEW_URL` to the Pages URL
   text claims a live ERP.
 - Offline: visit the home page, go offline (`context.setOffline(true)`), reload, the shell renders.
 - Parity: the twenty shared configurations.
+- The guided tour: every stop walked with the viewer's own clicks on one origin, with no
+  `_framework/` request before the configurator; a stop opened from another page and by deep
+  link; the spotlight still under reduced motion; the accessibility and tablet checks with the
+  rail open in both themes. This spec also runs in the `phone` project.
 
 ## Deployment
 

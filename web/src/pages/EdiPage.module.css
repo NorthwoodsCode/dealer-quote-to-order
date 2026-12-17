@@ -16,6 +16,13 @@
   max-width: 60rem;
 }
 
+/* The sample titles are long. A definite cap keeps the picker's intrinsic width under a phone's
+   screen; a percentage would not, since mobile browsers size the layout viewport from the
+   content's min-content width, where percentages count as auto. */
+.form select {
+  max-width: 22rem;
+}
+
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

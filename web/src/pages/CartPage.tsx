@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import {
   isNetworkError,
   problemOf,
@@ -19,6 +19,7 @@ import type { DemoClass } from '../app/demoClass'
 import shared from '../components/Shared.module.css'
 import { formatMoney } from '../lib/format'
 import { useBuyer } from '../lib/useBuyer'
+import { keepTour } from '../tour/steps'
 import styles from './CartPage.module.css'
 
 export const demoClass: DemoClass = 'real'
@@ -122,6 +123,7 @@ const PO_MAX = 20
 
 function CheckoutForm({ session }: { session: Session }) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [submitOrder, { isLoading, error }] = useSubmitOrderMutation()
   const [poNumber, setPoNumber] = useState('')
   const [jobName, setJobName] = useState('')
@@ -155,7 +157,10 @@ function CheckoutForm({ session }: { session: Session }) {
     })
     if (result.data) {
       if (isPreview) window.dispatchEvent(new Event('northwoods:preview-order-submitted'))
-      await navigate(`/orders/${result.data.webOrderNumber}`)
+      await navigate({
+        pathname: `/orders/${result.data.webOrderNumber}`,
+        search: keepTour(location.search),
+      })
     } else if (!isNetworkError(result.error)) {
       keyRef.current = null
     }
@@ -167,6 +172,7 @@ function CheckoutForm({ session }: { session: Session }) {
       onSubmit={(e) => void onSubmit(e)}
       className={styles.form}
       aria-label="Checkout"
+      data-tour="checkout"
     >
       <h2>Checkout</h2>
       <div className={styles.field}>

@@ -59,7 +59,7 @@ export function WhatIsRealPage({ preview = isPreview }: { preview?: boolean }) {
           ? 'This is the preview build. It runs entirely in your browser with the same catalog and the same configurator and pricing rules as the full version. The ERP, the order queue, the order handler chain and the agent tools are not part of it, so sign-in, the health card, checkout and orders are simulated.'
           : 'This is the full build. The storefront talks to the Api and the ERP mock on this machine.'}
       </p>
-      <table className={shared.table}>
+      <table className={shared.table} data-tour="screens">
         <thead>
           <tr>
             <th scope="col">Screen</th>
