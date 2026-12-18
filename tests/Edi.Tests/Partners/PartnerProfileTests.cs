@@ -22,9 +22,21 @@ public sealed class PartnerProfileTests
         profile.ItemCrossReference.ShouldBe("BIGBOX-items.csv");
         profile.UnitOfMeasureMap.ShouldBe(new Dictionary<string, UnitMapping> { ["CA"] = new("CT", 1), ["PC"] = new("EA", 1), ["BX"] = new("EA", 6) });
         (profile.PriceTolerancePercent, profile.PriceVarianceAction).ShouldBe((2.0m, "accept-at-contract"));
+        (profile.WithinTolerancePrice, profile.ResolvedWithinTolerancePrice).ShouldBe(("po", "po"));
         profile.Acknowledgments.ShouldBe(new AcknowledgmentSettings(true, true));
         profile.ShipNotice.ShouldBe(new ShipNoticeSettings(true, "0999999", "0", true, true));
         profile.Invoice.ShouldBe(new InvoiceSettings(true, 30, 2.0m, 10));
+    }
+
+    [Fact]
+    public void A_profile_that_leaves_withinTolerancePrice_out_resolves_to_contract()
+    {
+        string json = Json.Replace("  \"withinTolerancePrice\": \"po\",\n", string.Empty, StringComparison.Ordinal);
+        json.ShouldNotContain("withinTolerancePrice");
+
+        PartnerProfile profile = PartnerProfile.Parse(json);
+
+        (profile.WithinTolerancePrice, profile.ResolvedWithinTolerancePrice).ShouldBe((null, "contract"));
     }
 
     [Fact]
@@ -50,6 +62,7 @@ public sealed class PartnerProfileTests
     [InlineData("\"customerId\": \"BIGBOX\"", "\"customerId\": null", "customerId is required")]
     [InlineData("\"version\": \"004010\"", "\"version\": \"003010\"", "version must be 004010")]
     [InlineData("\"priceVarianceAction\": \"accept-at-contract\"", "\"priceVarianceAction\": \"shrug\"", "priceVarianceAction must be")]
+    [InlineData("\"withinTolerancePrice\": \"po\"", "\"withinTolerancePrice\": \"list\"", "withinTolerancePrice must be po or contract")]
     [InlineData("\"priceTolerancePercent\": 2.0", "\"priceTolerancePercent\": -1", "must not be negative")]
     [InlineData("\"usageIndicator\": \"T\"", "\"usageIndicator\": \"X\"", "usageIndicator must be T or P")]
     [InlineData("\"partnerId\": \"BIGBOXDEMO\",\n    \"ourQualifier\"", "\"partnerId\": \"BIGBOXDEMOISTOOLONG\",\n    \"ourQualifier\"", "at most 15")]
