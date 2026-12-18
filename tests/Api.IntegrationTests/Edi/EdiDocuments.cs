@@ -146,3 +146,32 @@ public sealed record ShipOrderOutcomeDocument(
     decimal InvoiceAmount,
     string Status,
     List<EdiDocumentSummaryDocument> Documents);
+
+/// <summary>Wire shape of <c>EdiReconciliationRow</c>.</summary>
+public sealed record EdiReconciliationRowDocument(
+    int DocumentId,
+    string PartnerId,
+    string PoNumber,
+    DateTimeOffset ReceivedAt,
+    string WebOrderNumber,
+    string OrderStatus,
+    string Currency,
+    string? InvoiceNumber,
+    string LineNumber,
+    string BuyerPartNumber,
+    string? ProductId,
+    string? Uom,
+    int Qty,
+    decimal PoUnitPrice,
+    decimal? AcknowledgedUnitPrice,
+    decimal? OrderUnitPrice,
+    decimal? InvoicedUnitPrice,
+    string Status,
+    string Comparison,
+    decimal? Delta);
+
+/// <summary>Wire shape of <c>EdiReconciliationPartner</c>.</summary>
+public sealed record EdiReconciliationPartnerDocument(string PartnerId, string Currency, int Compared, int Differing, int Pending, int Ambiguous, int Unmatched, decimal Net, decimal Absolute);
+
+/// <summary>Wire shape of <c>EdiReconciliation</c>.</summary>
+public sealed record EdiReconciliationDocument(List<EdiReconciliationPartnerDocument> Partners, List<EdiReconciliationRowDocument> Rows);
