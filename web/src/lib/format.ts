@@ -23,3 +23,12 @@ export function formatSignedMoney(amount: number, currency = 'USD'): string {
   const text = formatMoney(amount, currency)
   return amount > 0 ? `+${text}` : text
 }
+
+const dayFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
+
+/** Formats a calendar date (`YYYY-MM-DD`) for display, as a local date so no time zone moves it. */
+export function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  if (!year || !month || !day) return isoDate
+  return dayFormat.format(new Date(year, month - 1, day))
+}
