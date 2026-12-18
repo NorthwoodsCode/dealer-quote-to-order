@@ -129,7 +129,7 @@ describe('OpsEdiDocumentPage', () => {
         }),
     })
     renderApp('/ops/edi/4')
-    expect(await screen.findByText('Waiting for the invoice.')).toBeInTheDocument()
+    expect(await screen.findByText('Not compared yet: 1 pending.')).toBeInTheDocument()
   })
 
   it('does not compare a document that produced no order', async () => {

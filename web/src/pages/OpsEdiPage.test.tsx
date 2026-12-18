@@ -234,6 +234,47 @@ describe('OpsEdiPage', () => {
     expect(within(table).queryByText('LAP-8-PINE')).not.toBeInTheDocument()
   })
 
+  it('names the pending lines instead of calling them clean when only differences are shown', async () => {
+    const pendingRow = (lineNumber: string) =>
+      reconciliationRow({
+        lineNumber,
+        comparison: 'pending',
+        invoicedUnitPrice: undefined,
+        delta: undefined,
+        invoiceNumber: undefined,
+        orderStatus: 'Submitted',
+      })
+    stubFetch(
+      routes({
+        'GET /api/v1/ops/edi/reconciliation': () =>
+          json({
+            partners: [
+              {
+                ...reconciliation.partners[0],
+                compared: 0,
+                differing: 0,
+                pending: 3,
+                net: 0,
+                absolute: 0,
+              },
+            ],
+            rows: [pendingRow('1'), pendingRow('2'), pendingRow('3')],
+          }),
+      }),
+    )
+    renderApp('/ops/edi')
+    const section = await screen.findByRole('region', { name: 'Acknowledged against invoiced' })
+    expect(
+      await within(section).findByText(
+        'BIGBOX: $0.00 net on 0 invoiced lines (0 differing, absolute $0.00), 3 pending',
+      ),
+    ).toBeInTheDocument()
+    expect(within(section).getAllByRole('row')).toHaveLength(4)
+    await userEvent.click(within(section).getByLabelText('Only differences'))
+    expect(await within(section).findByText('Not compared yet: 3 pending.')).toBeInTheDocument()
+    expect(within(section).queryByRole('table')).not.toBeInTheDocument()
+  })
+
   it('says when every line matches once filtered and when there is nothing to compare', async () => {
     stubFetch(
       routes({

@@ -1,4 +1,4 @@
-import type { EdiLineStatus, EdiReconciliationRow } from '../api/storefrontApi'
+import type { EdiComparison, EdiLineStatus, EdiReconciliationRow } from '../api/storefrontApi'
 import { formatMoney, formatSignedMoney } from './format'
 
 const ACK_CODES: Record<EdiLineStatus, string> = {
@@ -53,4 +53,30 @@ export function firstDifference(rows: EdiReconciliationRow[]): string | undefine
     `${formatMoney(row.acknowledgedUnitPrice, row.currency)}, invoiced ` +
     `${formatMoney(row.invoicedUnitPrice, row.currency)} (${formatSignedMoney(row.delta ?? 0, row.currency)} over the line).`
   )
+}
+
+/**
+ * One sentence on a set of rows no differing line already describes: what is still waiting, or that
+ * nothing was compared, before a clean verdict is given. A line with no invoice, an ambiguous match
+ * or no match is named, never counted as clean.
+ */
+export function reconciliationVerdict(
+  rows: readonly Pick<EdiReconciliationRow, 'comparison'>[],
+): string {
+  const count = (comparison: EdiComparison) =>
+    rows.filter((row) => row.comparison === comparison).length
+  const differing = count('differs')
+  const compared = differing + count('matched')
+  const waiting = (['pending', 'ambiguous', 'unmatched'] as const)
+    .map((comparison) => [count(comparison), comparison] as const)
+    .filter(([n]) => n > 0)
+    .map(([n, comparison]) => `${n} ${comparison}`)
+  if (waiting.length > 0) {
+    const soFar = compared > 0 ? `; ${compared} compared so far, ${differing} differing` : ''
+    return `Not compared yet: ${waiting.join(', ')}${soFar}.`
+  }
+  if (compared === 0) return 'No line to compare.'
+  if (differing > 0)
+    return `${differing} of ${compared} invoiced lines differ from the acknowledgment.`
+  return 'Every invoiced line carries its acknowledged price.'
 }

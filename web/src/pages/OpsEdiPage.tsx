@@ -19,7 +19,7 @@ import type { DemoClass } from '../app/demoClass'
 import { isPreview } from '../backend'
 import { RequireOps } from '../components/RequireOps'
 import shared from '../components/Shared.module.css'
-import { formatPercent, reconciliationSummary } from '../lib/edi'
+import { formatPercent, reconciliationSummary, reconciliationVerdict } from '../lib/edi'
 import { formatDateTime, formatMoney, formatSignedMoney } from '../lib/format'
 import styles from './EdiPage.module.css'
 
@@ -363,7 +363,7 @@ function Reconciliation() {
             Only differences
           </label>
           {rows.length === 0 ? (
-            <p>Every invoiced line carries its acknowledged price.</p>
+            <p>{reconciliationVerdict(data.rows)}</p>
           ) : (
             <ReconciliationTable rows={rows} showDocument />
           )}

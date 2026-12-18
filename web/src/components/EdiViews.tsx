@@ -344,8 +344,8 @@ export function ReconciliationTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={`${row.documentId}-${row.lineNumber}`}>
+          {rows.map((row, index) => (
+            <tr key={`${row.documentId}-${row.lineNumber}-${index}`}>
               {showDocument && (
                 <>
                   <td>{formatDateTime(row.receivedAt)}</td>
