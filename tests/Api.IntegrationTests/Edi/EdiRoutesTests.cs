@@ -17,7 +17,7 @@ public sealed class EdiRoutesTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         List<EdiPartnerDocument> partners = await response.ReadAsync<List<EdiPartnerDocument>>();
-        partners.Select(partner => partner.Id).ShouldBe(["BIGBOX", "HOLDPART", "LAKEPART"]);
+        partners.Select(partner => partner.Id).ShouldBe(["BIGBOX", "CONTRACTPART", "HOLDPART", "LAKEPART"]);
         EdiPartnerDocument bigBox = partners[0];
         bigBox.Name.ShouldBe("BigBox Home Centers");
         bigBox.CustomerId.ShouldBe("BIGBOX");
@@ -27,8 +27,9 @@ public sealed class EdiRoutesTests(ApiFactory factory) : IClassFixture<ApiFactor
         bigBox.PriceTolerancePercent.ShouldBe(2.0m);
         bigBox.PriceVarianceAction.ShouldBe("accept-at-contract");
         bigBox.Gs1CompanyPrefix.ShouldBe("0999999");
-        partners[1].PriceVarianceAction.ShouldBe("hold");
-        partners[2].PriceVarianceAction.ShouldBe("reject-line");
+        partners[1].PriceVarianceAction.ShouldBe("accept-at-contract");
+        partners[2].PriceVarianceAction.ShouldBe("hold");
+        partners[3].PriceVarianceAction.ShouldBe("reject-line");
     }
 
     [Fact]

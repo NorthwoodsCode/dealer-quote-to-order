@@ -3,7 +3,7 @@ using DealerQuoteToOrder.Api.Edi;
 
 namespace DealerQuoteToOrder.Api.IntegrationTests.Infrastructure;
 
-/// <summary>Builds the temporary EDI folder a test host uses: the repository's partners and fixtures copied, the LAKEPART and HOLDPART partners added, empty inboxes and outboxes.</summary>
+/// <summary>Builds the temporary EDI folder a test host uses: the repository's partners and fixtures copied, the LAKEPART, HOLDPART and CONTRACTPART partners added, empty inboxes and outboxes.</summary>
 public static class EdiTestRoot
 {
     /// <summary>The second partner, built from the first partner's profile.</summary>
@@ -12,8 +12,12 @@ public static class EdiTestRoot
     /// <summary>The third partner, whose price variance policy is <c>hold</c>.</summary>
     public const string HoldPartner = "HOLDPART";
 
+    /// <summary>The fourth partner: BIGBOX's profile without <c>withinTolerancePrice</c> on the HOMETOWN customer, so a line inside the tolerance is acknowledged at the contract price. A customer of its own keeps its certification PO numbers from colliding with LAKEPART's in a shared host.</summary>
+    public const string ContractPartner = "CONTRACTPART";
+
     private const string ItemsFile = "LAKEPART-items.csv";
     private const string HoldItemsFile = "HOLDPART-items.csv";
+    private const string ContractItemsFile = "CONTRACTPART-items.csv";
 
     /// <summary>The cross-reference of the second partner: two items priced for its customer, one sold in larger units.</summary>
     public const string SecondPartnerItems = """
@@ -39,7 +43,8 @@ public static class EdiTestRoot
         Copy(Path.Combine(source, "fixtures"), Path.Combine(root, "fixtures"));
         WriteSecondPartner(Path.Combine(root, "partners"));
         WriteHoldPartner(Path.Combine(root, "partners"));
-        foreach (string partner in new[] { "BIGBOX", SecondPartner, HoldPartner })
+        WriteContractPartner(Path.Combine(root, "partners"));
+        foreach (string partner in new[] { "BIGBOX", SecondPartner, HoldPartner, ContractPartner })
         {
             Directory.CreateDirectory(Path.Combine(root, "inbox", partner));
             Directory.CreateDirectory(Path.Combine(root, "outbox", partner));
@@ -60,6 +65,21 @@ public static class EdiTestRoot
         profile["priceVarianceAction"] = "reject-line";
         File.WriteAllText(Path.Combine(partners, SecondPartner + ".json"), profile.ToJsonString());
         File.WriteAllText(Path.Combine(partners, ItemsFile), SecondPartnerItems);
+    }
+
+    private static void WriteContractPartner(string partners)
+    {
+        JsonObject profile = JsonNode.Parse(File.ReadAllText(Path.Combine(partners, "BIGBOX.json")))!.AsObject();
+        profile["id"] = ContractPartner;
+        profile["name"] = "Contract Price Partner Demo";
+        profile["customerId"] = "HOMETOWN";
+        profile["interchange"]!["partnerId"] = "CONTRACTPDEMO";
+        profile["group"]!["partnerId"] = "CONTRACTPDEMO";
+        profile["itemCrossReference"] = ContractItemsFile;
+        profile["unitOfMeasureMap"] = new JsonObject();
+        profile.Remove("withinTolerancePrice");
+        File.WriteAllText(Path.Combine(partners, ContractPartner + ".json"), profile.ToJsonString());
+        File.WriteAllText(Path.Combine(partners, ContractItemsFile), SecondPartnerItems);
     }
 
     private static void WriteHoldPartner(string partners)
