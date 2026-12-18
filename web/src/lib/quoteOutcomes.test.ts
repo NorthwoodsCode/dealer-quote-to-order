@@ -73,6 +73,17 @@ describe('chainQuotes', () => {
     ])
   })
 
+  it('ends a cycle of revisions and leaves each quote its own chain', () => {
+    const chains = chainQuotes([
+      quote({ id: 'A', createdOn: '2026-11-01', outcome: 'open', revisionOf: 'B' }),
+      quote({ id: 'B', createdOn: '2026-11-02', outcome: 'ordered', revisionOf: 'A' }),
+    ])
+    expect(chains.map((chain) => [chain.id, chain.revisions])).toEqual([
+      ['A', 0],
+      ['B', 0],
+    ])
+  })
+
   it('keeps a revision whose original is missing as its own chain', () => {
     expect(
       chainQuotes([quote({ id: 'X2', createdOn: '2026-11-05', outcome: 'open', revisionOf: 'X' })]),
