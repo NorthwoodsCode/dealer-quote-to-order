@@ -3,7 +3,16 @@ import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeStore } from '../app/store'
-import { documentSummary, ediRoutes, envelope, mapping, purchaseOrder, segments } from '../test/edi'
+import {
+  documentSummary,
+  ediRoutes,
+  envelope,
+  mapping,
+  purchaseOrder,
+  reconciliation,
+  reconciliationRow,
+  segments,
+} from '../test/edi'
 import { json, renderApp, signedOut, stubFetch } from '../test/renderApp'
 import { OpsEdiDocumentPage } from './OpsEdiDocumentPage'
 
@@ -33,7 +42,11 @@ afterEach(() => {
 
 describe('OpsEdiDocumentPage', () => {
   it('shows the raw text and the parsed segments side by side with the rest of the detail', async () => {
-    stubFetch({ ...ediRoutes, 'GET /api/v1/ops/edi/documents/4': () => json(detail) })
+    stubFetch({
+      ...ediRoutes,
+      'GET /api/v1/ops/edi/documents/4': () => json(detail),
+      'GET /api/v1/ops/edi/reconciliation': () => json(reconciliation),
+    })
     renderApp('/ops/edi/4')
     expect(await screen.findByRole('heading', { name: 'EDI document 4' })).toBeInTheDocument()
     const raw = await screen.findByLabelText('Raw document')
@@ -63,6 +76,78 @@ describe('OpsEdiDocumentPage', () => {
       'href',
       '/ops/edi',
     )
+  })
+
+  it('names the first line whose invoice differs from the acknowledgment, for this document only', async () => {
+    const queries: string[] = []
+    stubFetch({
+      ...ediRoutes,
+      'GET /api/v1/ops/edi/documents/4': () => json(detail),
+      'GET /api/v1/ops/edi/reconciliation': (request) => {
+        queries.push(new URL(request.url).search)
+        return json(reconciliation)
+      },
+    })
+    renderApp('/ops/edi/4')
+    const section = await screen.findByRole('region', { name: 'Acknowledged against invoiced' })
+    expect(
+      await within(section).findByText(
+        'First difference: line 2, acknowledged $19.80, invoiced $19.47 (+$9.90 over the line).',
+      ),
+    ).toBeInTheDocument()
+    const table = within(section).getByRole('table', { name: 'Reconciliation' })
+    expect(within(table).getAllByRole('row')).toHaveLength(4)
+    expect(within(table).queryByRole('columnheader', { name: 'Partner' })).not.toBeInTheDocument()
+    expect(queries).toEqual(['?documentId=4'])
+  })
+
+  it('says it is waiting for the invoice while the order is not invoiced', async () => {
+    stubFetch({
+      ...ediRoutes,
+      'GET /api/v1/ops/edi/documents/4': () => json(detail),
+      'GET /api/v1/ops/edi/reconciliation': () =>
+        json({
+          partners: [
+            {
+              ...reconciliation.partners[0],
+              compared: 0,
+              differing: 0,
+              pending: 1,
+              net: 0,
+              absolute: 0,
+            },
+          ],
+          rows: [
+            reconciliationRow({
+              comparison: 'pending',
+              invoicedUnitPrice: undefined,
+              delta: undefined,
+              invoiceNumber: undefined,
+              orderStatus: 'Submitted',
+            }),
+          ],
+        }),
+    })
+    renderApp('/ops/edi/4')
+    expect(await screen.findByText('Waiting for the invoice.')).toBeInTheDocument()
+  })
+
+  it('does not compare a document that produced no order', async () => {
+    const fetchMock = stubFetch({
+      ...ediRoutes,
+      'GET /api/v1/ops/edi/documents/4': () =>
+        json({ ...detail, status: 'Held', webOrderNumber: undefined }),
+    })
+    renderApp('/ops/edi/4')
+    await screen.findByLabelText('Raw document')
+    expect(
+      screen.queryByRole('heading', { name: 'Acknowledged against invoiced' }),
+    ).not.toBeInTheDocument()
+    expect(
+      fetchMock.mock.calls.some(([input]) =>
+        String((input as Request).url).includes('reconciliation'),
+      ),
+    ).toBe(false)
   })
 
   it('shows an outbound document without a mapping and with no related documents', async () => {

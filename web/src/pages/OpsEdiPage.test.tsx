@@ -4,7 +4,7 @@ import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { makeStore } from '../app/store'
-import { documentSummary, ediRoutes, fixture } from '../test/edi'
+import { documentSummary, ediRoutes, fixture, reconciliation, reconciliationRow } from '../test/edi'
 import { json, renderApp, signedOut, stubFetch, type Handler } from '../test/renderApp'
 import { OpsEdiPage } from './OpsEdiPage'
 
@@ -50,6 +50,7 @@ function routes(extra: Record<string, Handler> = {}): Record<string, Handler> {
         varianceRow,
         { ...varianceRow, lineNumber: '2', dollarImpact: -9.9, partnerRunningImpact: 46.5 },
       ]),
+    'GET /api/v1/ops/edi/reconciliation': () => json(reconciliation),
     ...extra,
   }
 }
@@ -202,6 +203,106 @@ describe('OpsEdiPage', () => {
     renderApp('/ops/edi')
     expect(await screen.findByText(/the report query is not written yet/)).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'EDI documents' })).toBeInTheDocument()
+  })
+
+  it('compares the acknowledged price with the invoiced one and can keep only the differences', async () => {
+    stubFetch(routes())
+    renderApp('/ops/edi')
+    const section = await screen.findByRole('region', { name: 'Acknowledged against invoiced' })
+    expect(
+      await within(section).findByText(
+        'BIGBOX: +$9.90 net on 3 invoiced lines (1 differing, absolute $9.90), 0 pending',
+      ),
+    ).toBeInTheDocument()
+    const table = within(section).getByRole('table', { name: 'Reconciliation' })
+    expect(within(table).getAllByRole('row')).toHaveLength(4)
+    const posts = within(table)
+      .getAllByRole('row')
+      .find((row) => within(row).queryByText('CORNER-POST-OS'))
+    expect(posts).toBeDefined()
+    expect(within(posts!).getAllByText('$19.80')).toHaveLength(2)
+    expect(within(posts!).getAllByText('$19.47')).toHaveLength(2)
+    expect(within(posts!).getByText('+$9.90')).toBeInTheDocument()
+    expect(within(posts!).getByText('differs')).toBeInTheDocument()
+    expect(within(posts!).getByText('IN000001')).toBeInTheDocument()
+    const orderLinks = within(table).getAllByRole('link', { name: 'W-000001' })
+    expect(orderLinks).toHaveLength(3)
+    expect(orderLinks[0]).toHaveAttribute('href', '/orders/W-000001')
+
+    await userEvent.click(within(section).getByLabelText('Only differences'))
+    expect(within(table).getAllByRole('row')).toHaveLength(2)
+    expect(within(table).queryByText('LAP-8-PINE')).not.toBeInTheDocument()
+  })
+
+  it('says when every line matches once filtered and when there is nothing to compare', async () => {
+    stubFetch(
+      routes({
+        'GET /api/v1/ops/edi/reconciliation': () =>
+          json({
+            partners: [{ ...reconciliation.partners[0], differing: 0, net: 0, absolute: 0 }],
+            rows: [reconciliationRow()],
+          }),
+      }),
+    )
+    renderApp('/ops/edi')
+    const section = await screen.findByRole('region', { name: 'Acknowledged against invoiced' })
+    expect(
+      await within(section).findByText(
+        'BIGBOX: $0.00 net on 3 invoiced lines (0 differing, absolute $0.00), 0 pending',
+      ),
+    ).toBeInTheDocument()
+    await userEvent.click(within(section).getByLabelText('Only differences'))
+    expect(
+      await within(section).findByText('Every invoiced line carries its acknowledged price.'),
+    ).toBeInTheDocument()
+    expect(within(section).queryByRole('table')).not.toBeInTheDocument()
+
+    vi.restoreAllMocks()
+    stubFetch(
+      routes({ 'GET /api/v1/ops/edi/reconciliation': () => json({ partners: [], rows: [] }) }),
+    )
+    renderApp('/ops/edi')
+    expect(await screen.findByText('No EDI order to compare yet.')).toBeInTheDocument()
+  })
+
+  it('counts pending, ambiguous and unmatched lines beside the net', async () => {
+    stubFetch(
+      routes({
+        'GET /api/v1/ops/edi/reconciliation': () =>
+          json({
+            partners: [
+              {
+                ...reconciliation.partners[0],
+                compared: 1,
+                differing: 0,
+                pending: 2,
+                ambiguous: 1,
+                unmatched: 1,
+                net: 0,
+                absolute: 0,
+              },
+            ],
+            rows: [
+              reconciliationRow({
+                comparison: 'pending',
+                invoicedUnitPrice: undefined,
+                delta: undefined,
+                invoiceNumber: undefined,
+                orderStatus: 'Submitted',
+              }),
+            ],
+          }),
+      }),
+    )
+    renderApp('/ops/edi')
+    const section = await screen.findByRole('region', { name: 'Acknowledged against invoiced' })
+    expect(
+      await within(section).findByText(
+        'BIGBOX: $0.00 net on 1 invoiced line (0 differing, absolute $0.00), 2 pending, 1 ambiguous, 1 unmatched',
+      ),
+    ).toBeInTheDocument()
+    expect(await within(section).findByText('pending')).toBeInTheDocument()
+    expect(await within(section).findByText('Submitted')).toBeInTheDocument()
   })
 
   it('asks for the ops user in the full version', async () => {
