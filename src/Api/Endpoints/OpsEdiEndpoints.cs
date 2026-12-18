@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace DealerQuoteToOrder.Api.Endpoints;
 
-/// <summary>EDI routes of the ops console under <c>/api/v1/ops/edi</c>: the document list and detail, the variance report and the inbox drop.</summary>
+/// <summary>EDI routes of the ops console under <c>/api/v1/ops/edi</c>: the document list and detail, the variance report, the reconciliation and the inbox drop.</summary>
 public static partial class OpsEdiEndpoints
 {
     private const int DefaultLimit = 100;
@@ -25,6 +25,7 @@ public static partial class OpsEdiEndpoints
         group.MapGet("/edi/documents", ListAsync).WithName("listEdiDocuments");
         group.MapGet("/edi/documents/{id:int}", GetAsync).WithName("getEdiDocument");
         group.MapGet("/edi/variance-report", VarianceAsync).WithName("getEdiVarianceReport");
+        group.MapGet("/edi/reconciliation", ReconciliationAsync).WithName("getEdiReconciliation");
         group.MapPost("/edi/inbox/{partnerId}", DropAsync).WithName("dropEdiDocument");
         return group;
     }
@@ -102,6 +103,31 @@ public static partial class OpsEdiEndpoints
         {
             return TypedResults.Problem(title: "Report not available", detail: exception.Message, statusCode: StatusCodes.Status500InternalServerError);
         }
+    }
+
+    private static async Task<Results<Ok<EdiReconciliationResponse>, ValidationProblem>> ReconciliationAsync(
+        string? partnerId,
+        int? documentId,
+        ReconciliationReader reader,
+        CancellationToken cancellationToken)
+    {
+        Dictionary<string, string[]> errors = [];
+        if (partnerId is { Length: > MaxPartnerIdLength })
+        {
+            errors["partnerId"] = [$"partnerId has at most {MaxPartnerIdLength} characters."];
+        }
+
+        if (documentId is < 1)
+        {
+            errors["documentId"] = ["documentId must be a positive whole number."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        return TypedResults.Ok(await reader.ReadAsync(partnerId, documentId, cancellationToken));
     }
 
     private static async Task<Results<Accepted<EdiInboxDroppedResponse>, ValidationProblem, ProblemHttpResult>> DropAsync(

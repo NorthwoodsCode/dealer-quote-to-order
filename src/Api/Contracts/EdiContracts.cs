@@ -243,3 +243,72 @@ public sealed record ErpEventOutcomeResponse(
     bool Applied,
     string Status,
     IReadOnlyList<EdiDocumentSummaryResponse> Documents);
+
+/// <summary><c>EdiReconciliationRow</c> in the storefront contract: one PO line, the price the 855 acknowledged against the price the 810 invoices.</summary>
+/// <param name="DocumentId">The inbound 850.</param>
+/// <param name="PartnerId">Partner id.</param>
+/// <param name="PoNumber">The purchase order number.</param>
+/// <param name="ReceivedAt">When the 850 was received.</param>
+/// <param name="WebOrderNumber">The order the 850 produced.</param>
+/// <param name="OrderStatus">The order's status.</param>
+/// <param name="Currency">The order's currency.</param>
+/// <param name="InvoiceNumber">The invoice number; null until the order is invoiced.</param>
+/// <param name="LineNumber">PO101.</param>
+/// <param name="BuyerPartNumber">The BP id.</param>
+/// <param name="ProductId">Our item number; null for an unknown item.</param>
+/// <param name="Uom">Our unit; null when the line was rejected for the unit.</param>
+/// <param name="Qty">Quantity in our unit.</param>
+/// <param name="PoUnitPrice">The PO price.</param>
+/// <param name="AcknowledgedUnitPrice">The price the 855 accepted the line at; null for a rejected line.</param>
+/// <param name="OrderUnitPrice">The price the ERP confirmed; null when no order line could be attributed.</param>
+/// <param name="InvoicedUnitPrice">The price the 810 carries; null until the order is invoiced.</param>
+/// <param name="Status">The line's 855 status.</param>
+/// <param name="Comparison">How the acknowledged price stands against the invoiced one.</param>
+/// <param name="Delta">(acknowledged - invoiced) x quantity, signed; null unless the line is matched or differs.</param>
+public sealed record EdiReconciliationRowResponse(
+    int DocumentId,
+    string PartnerId,
+    string PoNumber,
+    DateTimeOffset ReceivedAt,
+    string WebOrderNumber,
+    string OrderStatus,
+    string Currency,
+    string? InvoiceNumber,
+    string LineNumber,
+    string BuyerPartNumber,
+    string? ProductId,
+    string? Uom,
+    int Qty,
+    decimal PoUnitPrice,
+    decimal? AcknowledgedUnitPrice,
+    decimal? OrderUnitPrice,
+    decimal? InvoicedUnitPrice,
+    string Status,
+    string Comparison,
+    decimal? Delta);
+
+/// <summary><c>EdiReconciliationPartner</c> in the storefront contract: one partner's totals in one currency.</summary>
+/// <param name="PartnerId">Partner id.</param>
+/// <param name="Currency">The currency of the orders summed.</param>
+/// <param name="Compared">Lines with an invoice, matched and differing together.</param>
+/// <param name="Differing">Lines whose invoice carries another price.</param>
+/// <param name="Pending">Lines of orders with no invoice yet.</param>
+/// <param name="Ambiguous">Lines whose order line could not be attributed.</param>
+/// <param name="Unmatched">Lines the order does not carry.</param>
+/// <param name="Net">Sum of the deltas of the compared lines, signed.</param>
+/// <param name="Absolute">Sum of the absolute deltas.</param>
+public sealed record EdiReconciliationPartnerResponse(
+    string PartnerId,
+    string Currency,
+    int Compared,
+    int Differing,
+    int Pending,
+    int Ambiguous,
+    int Unmatched,
+    decimal Net,
+    decimal Absolute);
+
+/// <summary><c>EdiReconciliation</c> in the storefront contract.</summary>
+/// <param name="Partners">One total per partner and currency, by partner id.</param>
+/// <param name="Rows">One row per PO line, newest document first, lines in PO order.</param>
+public sealed record EdiReconciliationResponse(IReadOnlyList<EdiReconciliationPartnerResponse> Partners, IReadOnlyList<EdiReconciliationRowResponse> Rows);

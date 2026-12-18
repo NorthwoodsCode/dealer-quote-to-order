@@ -78,6 +78,7 @@ builder.Services.AddScoped<EdiDocumentReader>();
 builder.Services.AddScoped<IEdiInboundProcessor, EdiInboundProcessor>();
 builder.Services.AddScoped<ErpEventHandler>();
 builder.Services.AddScoped<VarianceReport>();
+builder.Services.AddScoped<ReconciliationReader>();
 builder.Services.AddSingleton(DemoMode.From(builder.Configuration));
 builder.Services.AddSingleton<OutboxControl>();
 builder.Services.AddSingleton<IOutboxControl>(services => services.GetRequiredService<OutboxControl>());
