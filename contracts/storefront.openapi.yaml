@@ -996,6 +996,44 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /api/v1/ops/edi/reconciliation:
+    get:
+      tags: [ops]
+      operationId: getEdiReconciliation
+      summary: The acknowledged price against the invoiced price, per PO line
+      description: |
+        One row per PO line of every inbound 850 that produced an order, comparing the unit price
+        the 855 acknowledged with the unit price the 810 invoiced, and one total per partner and
+        currency. The invoiced price is the order line's price, which is what the 810 carries; the
+        row names the invoice number. A line of an order with no invoice yet is `pending`, a line
+        the 855 rejected is `rejected`, a PO line whose product and unit another PO line shares is
+        `ambiguous` (the cart merged them), and a line with no order line is `unmatched`. The delta
+        is `(acknowledged - invoiced) x quantity`, signed. Newest document first, lines in PO order.
+      parameters:
+        - name: partnerId
+          in: query
+          schema:
+            type: string
+            maxLength: 32
+        - name: documentId
+          in: query
+          description: Only the lines of this inbound 850
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: The rows and the partner totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EdiReconciliation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /api/v1/ops/edi/inbox/{partnerId}:
     post:
       tags: [ops]
@@ -3074,6 +3112,101 @@ components:
         partnerTotalImpact:
           type: number
           description: Window function, total dollar impact per partner
+    EdiComparison:
+      type: string
+      description: How a PO line's acknowledged price stands against its invoiced price
+      enum: [matched, differs, pending, rejected, ambiguous, unmatched]
+    EdiReconciliationRow:
+      type: object
+      required: [documentId, partnerId, poNumber, receivedAt, webOrderNumber, orderStatus, currency, lineNumber, buyerPartNumber, qty, poUnitPrice, status, comparison]
+      properties:
+        documentId:
+          type: integer
+          description: The inbound 850
+        partnerId:
+          type: string
+        poNumber:
+          type: string
+        receivedAt:
+          type: string
+          format: date-time
+        webOrderNumber:
+          type: string
+        orderStatus:
+          $ref: "#/components/schemas/OrderStatus"
+        currency:
+          type: string
+        invoiceNumber:
+          type: string
+          description: Absent until the order is invoiced
+        lineNumber:
+          type: string
+        buyerPartNumber:
+          type: string
+        productId:
+          type: string
+          description: Absent for an unknown item
+        uom:
+          type: string
+          description: Our unit; absent when the line was rejected for the unit
+        qty:
+          type: integer
+          description: Quantity in our unit
+        poUnitPrice:
+          type: number
+        acknowledgedUnitPrice:
+          type: number
+          description: The price the 855 accepted the line at; absent for a rejected line
+        orderUnitPrice:
+          type: number
+          description: The price the ERP confirmed; absent when no order line matched
+        invoicedUnitPrice:
+          type: number
+          description: The price the 810 carries; absent until the order is invoiced
+        status:
+          $ref: "#/components/schemas/EdiLineStatus"
+        comparison:
+          $ref: "#/components/schemas/EdiComparison"
+        delta:
+          type: number
+          description: (acknowledged - invoiced) x quantity, signed; present for `matched` and `differs` only
+    EdiReconciliationPartner:
+      type: object
+      required: [partnerId, currency, compared, differing, pending, ambiguous, unmatched, net, absolute]
+      properties:
+        partnerId:
+          type: string
+        currency:
+          type: string
+        compared:
+          type: integer
+          description: Lines with an invoice, `matched` and `differs` together
+        differing:
+          type: integer
+        pending:
+          type: integer
+        ambiguous:
+          type: integer
+        unmatched:
+          type: integer
+        net:
+          type: number
+          description: Sum of the deltas of the compared lines, signed
+        absolute:
+          type: number
+          description: Sum of the absolute deltas, so offsetting lines still show
+    EdiReconciliation:
+      type: object
+      required: [partners, rows]
+      properties:
+        partners:
+          type: array
+          items:
+            $ref: "#/components/schemas/EdiReconciliationPartner"
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/EdiReconciliationRow"
     EdiInboxDrop:
       type: object
       description: Exactly one of `fixture` or `content`

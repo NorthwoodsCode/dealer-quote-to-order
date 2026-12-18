@@ -630,6 +630,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/edi/reconciliation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The acknowledged price against the invoiced price, per PO line
+         * @description One row per PO line of every inbound 850 that produced an order, comparing the unit price
+         *     the 855 acknowledged with the unit price the 810 invoiced, and one total per partner and
+         *     currency. The invoiced price is the order line's price, which is what the 810 carries; the
+         *     row names the invoice number. A line of an order with no invoice yet is `pending`, a line
+         *     the 855 rejected is `rejected`, a PO line whose product and unit another PO line shares is
+         *     `ambiguous` (the cart merged them), and a line with no order line is `unmatched`. The delta
+         *     is `(acknowledged - invoiced) x quantity`, signed. Newest document first, lines in PO order.
+         */
+        get: operations["getEdiReconciliation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/edi/inbox/{partnerId}": {
         parameters: {
             query?: never;
@@ -1757,6 +1783,61 @@ export interface components {
             partnerRunningImpact: number;
             /** @description Window function, total dollar impact per partner */
             partnerTotalImpact: number;
+        };
+        /**
+         * @description How a PO line's acknowledged price stands against its invoiced price
+         * @enum {string}
+         */
+        EdiComparison: "matched" | "differs" | "pending" | "rejected" | "ambiguous" | "unmatched";
+        EdiReconciliationRow: {
+            /** @description The inbound 850 */
+            documentId: number;
+            partnerId: string;
+            poNumber: string;
+            /** Format: date-time */
+            receivedAt: string;
+            webOrderNumber: string;
+            orderStatus: components["schemas"]["OrderStatus"];
+            currency: string;
+            /** @description Absent until the order is invoiced */
+            invoiceNumber?: string;
+            lineNumber: string;
+            buyerPartNumber: string;
+            /** @description Absent for an unknown item */
+            productId?: string;
+            /** @description Our unit; absent when the line was rejected for the unit */
+            uom?: string;
+            /** @description Quantity in our unit */
+            qty: number;
+            poUnitPrice: number;
+            /** @description The price the 855 accepted the line at; absent for a rejected line */
+            acknowledgedUnitPrice?: number;
+            /** @description The price the ERP confirmed; absent when no order line matched */
+            orderUnitPrice?: number;
+            /** @description The price the 810 carries; absent until the order is invoiced */
+            invoicedUnitPrice?: number;
+            status: components["schemas"]["EdiLineStatus"];
+            comparison: components["schemas"]["EdiComparison"];
+            /** @description (acknowledged - invoiced) x quantity, signed; present for `matched` and `differs` only */
+            delta?: number;
+        };
+        EdiReconciliationPartner: {
+            partnerId: string;
+            currency: string;
+            /** @description Lines with an invoice, `matched` and `differs` together */
+            compared: number;
+            differing: number;
+            pending: number;
+            ambiguous: number;
+            unmatched: number;
+            /** @description Sum of the deltas of the compared lines, signed */
+            net: number;
+            /** @description Sum of the absolute deltas, so offsetting lines still show */
+            absolute: number;
+        };
+        EdiReconciliation: {
+            partners: components["schemas"]["EdiReconciliationPartner"][];
+            rows: components["schemas"]["EdiReconciliationRow"][];
         };
         /** @description Exactly one of `fixture` or `content` */
         EdiInboxDrop: {
@@ -2998,6 +3079,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EdiVarianceRow"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getEdiReconciliation: {
+        parameters: {
+            query?: {
+                partnerId?: string;
+                /** @description Only the lines of this inbound 850 */
+                documentId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rows and the partner totals */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EdiReconciliation"];
                 };
             };
             400: components["responses"]["BadRequest"];
