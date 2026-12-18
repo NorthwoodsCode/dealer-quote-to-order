@@ -90,7 +90,7 @@ Versions are pinned in `global.json`, `.nvmrc`, `Directory.Packages.props` and t
 | Tests | xunit.v3 on Microsoft.Testing.Platform with Shouldly and in-process hosts (`Microsoft.AspNetCore.Mvc.Testing`); Vitest with Testing Library and jsdom; Playwright against the installed Chrome (`E2E_BROWSER_CHANNEL=chrome`) in full mode, preview mode and against the live preview | `tests/Domain.Tests`, `tests/Edi.Tests`, `tests/Api.IntegrationTests`, `tests/e2e` |
 | Tooling and CI | Linux shell scripts only (`setup.sh`, `dev.sh`, `test.sh`, `demo-reset.sh`, `agent-replay.sh`, `scripts/`), Node 24, GitHub Actions with build, test, lint, gitleaks secret scan, dependency audit and the Pages deploy; `scripts/audit.sh` is the pre-push gate | `.github/workflows/`, `scripts/` |
 
-The suites hold 1034 .NET tests, 303 Vitest tests, 65 full-mode and 45 preview-mode Playwright
+The suites hold 1034 .NET tests, 328 Vitest tests, 67 full-mode and 47 preview-mode Playwright
 tests (the `v1.0-demo` tag held 995, 196, 41 and 22); `Domain` and `Edi` are test-first and the
 Api has an integration test per route.
 Warnings are errors, nullable is on and every public type carries XML docs. Ports: web 5173, Api
@@ -102,7 +102,7 @@ Warnings are errors, nullable is on and every public type carries XML docs. Port
 |---|---|
 | E-commerce development (C#/.NET, TypeScript, React) | `web/` storefront and ops console (inline checkout validation, stale-price repricing, catalog states, a trace id on every error), `src/Api` minimal APIs, one handler chain for every order source (`src/Domain/Handlers`, ADR-0003) |
 | ERP integrations | `src/Api/Erp` client with time budgets, retry and circuit breaker, `src/Api/Pricing` cache with labelled fallback, transactional outbox and resumable dispatcher (`src/Api/Outbox`, ADR-0002, ADR-0007) |
-| CPQ accuracy | Configurator rules with explanations, a price breakdown and a "Fix" per violation (`src/Domain/Configurator`, `docs/CONFIGURATOR_RULES.md`), a door drawn from the selections that swings open and an exploded bill of materials (`web/src/components/doorModel.ts`), rule tests in `tests/Domain.Tests` |
+| CPQ accuracy | Configurator rules with explanations, a price breakdown and a "Fix" per violation (`src/Domain/Configurator`, `docs/CONFIGURATOR_RULES.md`), a door drawn from the selections that swings open and an exploded bill of materials (`web/src/components/doorModel.ts`), a need-by date checked against the lead time on the configurator and the cart (`web/src/components/NeedBy.tsx`, Simulated: calendar days), rule tests in `tests/Domain.Tests` |
 | EDI onboarding | X12 library (`src/Edi`: 850 reader, 997/855/856/810 writers, SSCC-18), partner profiles (`edi/partners`), certification fixtures and `edi certify`, price-variance guard (ADR-0006), the acknowledged price against the invoiced one per PO line (`src/Edi/Reconciliation`), a per-partner choice of which price the 855 names inside the tolerance (ADR-0009) |
 | Customer-facing AI | Seven guarded MCP and WebMCP tools, audit log, ten eval tasks, no submit tool (`src/Api/Agent`, `src/McpServer`, `docs/AGENT_SAFETY.md`, ADR-0008) |
 | Production support and RCA | Ops console (`/ops`) with overview tiles, chaos presets and a chaos banner, the order timeline stepper, fault injection in the ERP mock, outbox retry, `docs/RCA-001-duplicate-order-on-retry.md`, `docs/RUNBOOK.md` |
@@ -156,9 +156,9 @@ Captured by `npm --prefix tests/e2e run screenshots` against the running stack a
 
 | Class | Meaning | In this repository |
 |---|---|---|
-| Real | Code in this repository does the work | Everything except the three stand-ins below: the storefront and ops console, the Api with its handler chain, pricing cache, outbox dispatcher, EDI processor, agent tool layer and ops endpoints, the X12 library, the configurator rules, the MCP server, the replay runner, the eval and certify commands, the preview build |
+| Real | Code in this repository does the work | Everything except the stand-ins and the concept below: the storefront and ops console, the Api with its handler chain, pricing cache, outbox dispatcher, EDI processor, agent tool layer and ops endpoints, the X12 library, the configurator rules, the MCP server, the replay runner, the eval and certify commands, the preview build |
 | Simulated | Stand-in for a system this project does not own, badged "Simulated" where it appears | The ERP (`src/MockErp`, an unaffiliated mock of an MI-style ERP interface with chaos controls), the trading partner (the `BIGBOX` profile and its 850 fixtures), the model (none runs in the demo; authored transcripts replay under the "Replay" badge; a live model needs an external MCP client with a dealer token); in preview mode also the sign-in picker, prices, availability, order submission, the orders and the ops console |
-| Concept | Described but not built, ribboned "Concept: not implemented" where it appears | The agent lane inside the preview build, which has no Api, listed as Concept on the in-app "What is real" page. No concept screens were added in M5 (`docs/DECISIONS.md`) |
+| Concept | Described but not built, ribboned "Concept: not implemented" where it appears | The agent lane inside the preview build, which has no Api, listed as Concept on the in-app "What is real" page; the **Quote outcomes** page (`/insights/quote-outcomes`, nav "Insights"), which counts what became of twelve synthetic quotes because the storefront keeps no quote ledger (`docs/DECISIONS.md`). No concept screen was added in M5 |
 
 ## Documentation
 

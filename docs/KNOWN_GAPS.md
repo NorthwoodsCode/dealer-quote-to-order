@@ -3,6 +3,26 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After the need-by dates and quote outcomes
+
+- **The need-by check counts calendar days.** The lead time is added to today with no plant
+  calendar, holidays, stock position or capacity, and the cart's earliest ship date is the slowest
+  line's, as if every line were made at once. A real check reads the plant's promise date. Needs a
+  decision on where that comes from (the ERP's available-to-promise, or a dealer calendar).
+- **The need-by date is not part of the order.** It lives in the browser's `sessionStorage` and is
+  never sent to the Api, stored on the order or written to the ERP. The 850 reader already maps
+  the partner's requested delivery date (`DTM*002`, `MappedPurchaseOrder.RequestedDeliveryDate`)
+  but nothing compares it with the lead time or carries it onto the order. Carrying the date
+  through the order and the EDI lane is the natural next step; it changes the order contract, so
+  it is asked for, not assumed.
+- **"Today" is read when the field renders.** A tab left open past midnight shows yesterday's
+  ready-to-ship date and `min` until something re-renders. Acceptable for a demo.
+- **The storefront keeps no quote ledger.** The quote outcomes page is a Concept over a fixture of
+  twelve synthetic quotes; no configured door is recorded as a quote, no decline or reason is
+  captured and the maturity window is a constant. The page lists what it needs to become real.
+- **The preview's quote outcomes page is the same fixture.** It is Concept in both modes; nothing
+  in the preview's local backend feeds it.
+
 ## After the reconciliation
 
 - **BIGBOX stays on `withinTolerancePrice: po`.** A new partner gets `contract`, which makes the

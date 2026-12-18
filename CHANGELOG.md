@@ -3,6 +3,33 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After the within-tolerance price: need-by dates and quote outcomes (2026-12-18, branch `insights/need-by-and-quote-outcomes`)
+
+Added
+
+- **Need-by date** on the configurator and the cart (`web/src/components/NeedBy.tsx`,
+  `web/src/lib/needBy.ts`): the buyer types the date the job needs the door and the summary says
+  when the configured door is ready to ship (today plus the lead time, in calendar days) and
+  whether that meets the date, with the days to spare or the days late. The date lives in
+  `sessionStorage` so the cart shows it again under the order's earliest ship date, which the
+  slowest configured line sets and names; a stock line ships from stock. Labelled Simulated:
+  calendar days, no plant calendar, stock or capacity check, nothing sent to the Api
+  (`docs/DECISIONS.md` "Need-by dates and quote outcomes").
+- **Quote outcomes** (`/insights/quote-outcomes`, nav link "Insights"), the one Concept screen:
+  what became of the quotes buyers configured, over twelve synthetic quotes
+  (`web/src/data/quoteOutcomes.ts`, `web/src/lib/quoteOutcomes.ts`). A quote counts once fourteen
+  days have passed since it was configured, whatever happened to it since; a revision counts with
+  its original, once, with the latest outcome; a decline without a reason is unexplained, with the
+  quotes that went quiet, and those are the ones to chase. Per-week rates, the counting rules and
+  what the page needs to become real (a quote ledger, a recorded decline reason, the window as a
+  setting). Ribboned "Concept: not implemented" in both modes; "What is real" lists it as Concept.
+- Tests: `web/src/lib/needBy.test.ts`, `web/src/lib/quoteOutcomes.test.ts`, page tests for the
+  configurator, the cart and the concept page, `tests/e2e/specs/gate-insights.spec.ts` and
+  `tests/e2e/preview/insights.spec.ts`.
+
+Gate: 1034 .NET tests, 328 Vitest tests, 67 full-mode Playwright flows (Chrome) and 47
+preview-mode flows green; `scripts/audit.sh` PASS.
+
 ## After the reconciliation: the within-tolerance price (2026-12-18, branch `insights/tolerance-price`)
 
 Added
