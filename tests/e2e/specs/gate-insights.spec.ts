@@ -38,7 +38,7 @@ test('a need-by date is checked against the lead time on the configurator and ca
   await page.getByRole('link', { name: 'Go to cart' }).click()
   const delivery = page.getByRole('region', { name: 'Delivery' })
   await expect(
-    delivery.getByText(/^Earliest ship date .*, set by Entry Door System \(17-day lead time\)\.$/),
+    delivery.getByText(/^Earliest ship date .*, set by the 17-day lead time of Entry Door System/),
   ).toBeVisible()
   await expect(delivery.getByLabel('Needed on site')).toHaveValue(plusDays(12))
   await expect(delivery.getByRole('status')).toHaveText(/5 days after your need-by date\.$/)

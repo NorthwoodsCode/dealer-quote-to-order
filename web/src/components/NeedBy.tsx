@@ -54,7 +54,7 @@ export function OrderReadiness({ lines }: { lines: readonly LeadTimeLine[] }) {
       <h3 id="delivery-heading">Delivery</h3>
       <p>
         {lead.setBy
-          ? `Earliest ship date ${readyOn}, set by ${lead.setBy} (${leadTimeLabel(lead.leadTimeDays)}).`
+          ? `Earliest ship date ${readyOn}, set by the ${leadTimeLabel(lead.leadTimeDays)} of ${lead.setBy}.`
           : `Every line ships from stock: ready to ship ${readyOn}.`}
       </p>
       <NeedBy leadTimeDays={lead.leadTimeDays} id="cart-need-by" />

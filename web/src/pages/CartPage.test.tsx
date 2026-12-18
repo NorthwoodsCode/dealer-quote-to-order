@@ -36,7 +36,7 @@ describe('CartPage', () => {
     const delivery = within(await screen.findByRole('region', { name: 'Delivery' }))
     expect(
       delivery.getByText(
-        `Earliest ship date ${formatDate(addDays(todayIso(), 10))}, set by Entry Door System (10-day lead time).`,
+        `Earliest ship date ${formatDate(addDays(todayIso(), 10))}, set by the 10-day lead time of Entry Door System.`,
       ),
     ).toBeInTheDocument()
     expect(delivery.getByLabelText('Needed on site')).toHaveValue(addDays(todayIso(), 5))
