@@ -26,4 +26,5 @@ export const screens: Screen[] = [
   { name: 'EDI document', path: '/ops/edi/:id', full: 'real', preview: 'simulated' },
   { name: 'Sign in', path: '/sign-in', full: 'real', preview: 'simulated' },
   { name: 'What is real', path: '/what-is-real', full: 'real', preview: 'real' },
+  { name: 'Quote outcomes', path: '/insights/quote-outcomes', full: 'concept', preview: 'concept' },
 ]
