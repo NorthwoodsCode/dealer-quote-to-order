@@ -5,9 +5,10 @@ comments (operating rule 6). Each line says which milestone closes it, or that i
 
 ## After the reconciliation
 
-- **The gap is detected, not closed.** Inside the tolerance the 855 still accepts the PO price and
-  the 810 still bills the contract price; the reconciliation shows the difference and a decision on
-  which price governs is owed before the mapper changes. Needs a decision.
+- **BIGBOX stays on `withinTolerancePrice: po`.** A new partner gets `contract`, which makes the
+  855, the order and the 810 agree (ADR-0009); the demo partner keeps the earlier behaviour so the
+  reconciliation has a difference to show and its golden 855 stands. Flipping it is one line in
+  `edi/partners/BIGBOX.json` plus that golden file and the demo script. The owner's call.
 - **The invoiced price is the order line's price.** The mock ERP invoices the order's amount and
   the 810 is written from the order's lines, so the reader compares against those and names the
   invoice number rather than parsing the 810 back. Against a real ERP the invoice would be read

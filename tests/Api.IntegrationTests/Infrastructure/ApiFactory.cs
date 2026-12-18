@@ -30,7 +30,7 @@ public sealed class ApiFactory : WebApplicationFactory<ApiAssembly>
         mockErp.ApiHandler = () => Server.CreateHandler();
     }
 
-    /// <summary>The temporary EDI folder this host uses: a copy of the repository's partners and fixtures, plus the LAKEPART and HOLDPART partners.</summary>
+    /// <summary>The temporary EDI folder this host uses: a copy of the repository's partners and fixtures, plus the LAKEPART, HOLDPART and CONTRACTPART partners.</summary>
     public string EdiRoot => ediRoot;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

@@ -408,7 +408,7 @@ honest option. The playground and the inbox run the same C#.
 - 855 line statuses are `IA` accepted, `IP` price changed, `IQ` quantity changed, `IR` rejected; BAK02 is `AD` when every line is accepted as ordered, `AC` with changes, `RJ` when nothing is accepted. A rejected line's reason travels in `REF*ZZ` after its ACK.
 - The cross-reference is keyed on the buyer's part number (`PO1` qualifier `BP`); the vendor part is informational.
 - Units: the PO unit is looked up exactly (after trimming) in the profile's `unitOfMeasureMap`; a string value renames the unit (factor 1), an object `{ "uom", "factor" }` converts it (quantity x factor, price / factor rounded to 4 decimals, reported as `IQ`); an unmapped unit stands as written. The resolved unit must be one the product sells, otherwise the line is rejected (`IR`, "unit of measure 'X' not sold"). Nothing is guessed from prices: a first draft converted to whichever unit's contract price was nearest the PO price, and that could change a quantity silently, so it was removed.
-- Price variance is measured against the seeded contract price book (the same data the ERP mock prices from) in the resolved unit and quantity; within tolerance the line is accepted at the PO price and still recorded as a variance row; beyond tolerance the profile's action applies (`accept-at-contract` gives `IP` at the contract price, `reject-line` gives `IR`, `hold` holds the whole document with no order and no 855). Dollar impact is `(PO price - contract) x quantity`, signed. The order chain still reprices live through the ERP as for any order.
+- Price variance is measured against the seeded contract price book (the same data the ERP mock prices from) in the resolved unit and quantity; within tolerance the line is accepted and still recorded as a variance row, at the PO price or, since ADR-0009, at the contract price as the profile's `withinTolerancePrice` says; beyond tolerance the profile's action applies (`accept-at-contract` gives `IP` at the contract price, `reject-line` gives `IR`, `hold` holds the whole document with no order and no 855). Dollar impact is `(PO price - contract) x quantity`, signed. The order chain still reprices live through the ERP as for any order.
 - A duplicate PO (same partner, same BEG03, an order or a held document already exists) creates nothing and is acknowledged with an 855 `RJ` so the partner learns of it; the playground never runs the duplicate check because it is stateless.
 - EDI orders go through the one chain by way of the partner customer's database cart, so `PersistOrder`'s cart check and cart emptying stay untouched; the idempotency key is `edi:{partner}:{po}:{ISA13}` and the user is the marker `edi@{partner}.partner`.
 - A missing `N1*ST` means the customer's default ship-to; an unknown location code fails the document (`RJ`), it does not guess.
@@ -716,3 +716,27 @@ comparison of those two documents, and nothing else.
 - **A pure calculator in `src/Edi/Reconciliation`, written test-first;** the Api reader only loads
   the documents and orders and maps the result onto the contract. The playground does not run it:
   the preview keeps no orders and no invoices, so it has nothing to compare (`docs/KNOWN_GAPS.md`).
+
+## Within-tolerance price (after the reconciliation)
+
+The reconciliation showed the 855 and the 810 disagreeing on a line the variance report calls
+`accepted`: inside the tolerance the 855 accepted the PO price and the invoice billed the contract
+price. Which price governs inside the tolerance is a partner question, so it became a profile field.
+
+- **`withinTolerancePrice` is `po` or `contract`, and a profile that leaves it out means
+  `contract`.** The tolerance decides whether a line needs review; it never decided what the
+  customer pays, since the order chain has always repriced at the contract. Under `contract` the
+  855 says `IP` at the contract price, so the acknowledgment, the order and the invoice agree; under
+  `po` the 855 says `IA` at the PO price, the behaviour until now. The variance row stays `accepted`
+  with the same percentage and impact either way, so the report and its totals do not move.
+- **BIGBOX is pinned to `po`.** Flipping it would change the golden 855 of the price-variance
+  fixture and remove the $9.90 line the reconciliation exists to show. The pin is one line in the
+  profile, and the demo script says so.
+- **No contract change.** The partner summary the API and the preview return does not carry the
+  field; the profile JSON is its only home, and its effect shows on the 855, the document page and
+  the reconciliation. Adding it to `EdiPartner` would have touched a merged schema for a value no
+  screen displays.
+- **A fourth test partner.** `CONTRACTPART` in the integration host is BIGBOX's profile without
+  the field, on the HOMETOWN customer, so one test proves 855 = order = 810 for a line inside the
+  tolerance while BIGBOX keeps proving the gap. Its 850 is the price-variance certification
+  document with the first line repriced to 1.5 percent above the contract.

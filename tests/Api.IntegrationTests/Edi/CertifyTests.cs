@@ -12,6 +12,7 @@ public sealed class CertifyTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Theory]
     [InlineData("BIGBOX")]
     [InlineData("LAKEPART")]
+    [InlineData("CONTRACTPART")]
     public async Task Every_scenario_of_a_partner_passes(string partnerId)
     {
         using HttpClient warm = await factory.SignedInOpsAsync();

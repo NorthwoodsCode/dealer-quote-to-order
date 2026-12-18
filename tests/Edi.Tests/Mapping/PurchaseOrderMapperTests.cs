@@ -214,7 +214,7 @@ public sealed class PurchaseOrderMapperTests
     }
 
     [Fact]
-    public void A_price_inside_the_tolerance_is_accepted_at_the_PO_price_and_recorded_as_a_variance()
+    public void A_price_inside_the_tolerance_is_accepted_at_the_PO_price_when_the_profile_acknowledges_the_PO_price()
     {
         MappedPurchaseOrder mapped = Map(Order("0007", Line("BB-200110", 60, "EA", 14.99m)));
 
@@ -222,6 +222,65 @@ public sealed class PurchaseOrderMapperTests
         (line.Status, line.UnitPrice, line.ContractUnitPrice, line.VariancePercent, line.DollarImpact, line.WithinTolerance).ShouldBe((LineStatus.Accepted, 14.99m, 14.70m, 1.97m, 17.40m, true));
         mapped.Variances.Single().ShouldBe(new LineVariance("1", "BB-200110", "LAP-8-PINE", 60, "EA", 14.99m, 14.70m, 1.97m, 17.40m, "accepted", true));
         mapped.AcknowledgmentType.ShouldBe("AD");
+    }
+
+    [Fact]
+    public void A_price_inside_the_tolerance_is_acknowledged_at_the_contract_price_when_the_profile_says_contract()
+    {
+        PartnerProfile profile = TestPartner.Profile with { WithinTolerancePrice = WithinTolerancePrices.Contract };
+
+        MappedPurchaseOrder mapped = Map(Order("0007", Line("BB-200110", 60, "EA", 14.99m)), profile);
+
+        MappedLine line = mapped.Lines.Single();
+        (line.Status, line.UnitPrice, line.ContractUnitPrice, line.VariancePercent, line.DollarImpact, line.WithinTolerance).ShouldBe((LineStatus.PriceChanged, 14.70m, 14.70m, 1.97m, 17.40m, true));
+        line.Reason.ShouldBe("price variance: PO 14.99 against contract 14.70 (1.97%); within tolerance, acknowledged at the contract price");
+        mapped.Variances.Single().ShouldBe(new LineVariance("1", "BB-200110", "LAP-8-PINE", 60, "EA", 14.99m, 14.70m, 1.97m, 17.40m, "accepted", true));
+        mapped.AcknowledgmentType.ShouldBe("AC");
+    }
+
+    [Fact]
+    public void A_profile_that_leaves_withinTolerancePrice_out_acknowledges_the_contract_price()
+    {
+        MappedLine line = MapOne(Line("BB-200110", 60, "EA", 14.99m), TestPartner.Profile with { WithinTolerancePrice = null });
+
+        (line.Status, line.UnitPrice, line.WithinTolerance).ShouldBe((LineStatus.PriceChanged, 14.70m, true));
+    }
+
+    [Fact]
+    public void A_line_at_the_contract_price_under_contract_is_accepted_as_ordered_with_no_variance()
+    {
+        PartnerProfile profile = TestPartner.Profile with { WithinTolerancePrice = WithinTolerancePrices.Contract };
+
+        MappedPurchaseOrder mapped = Map(Order("0007", Line("BB-778812", 24, "EA", 8.29m)), profile);
+
+        MappedLine line = mapped.Lines.Single();
+        (line.Status, line.UnitPrice, line.Reason, line.WithinTolerance).ShouldBe((LineStatus.Accepted, 8.29m, null, true));
+        mapped.Variances.ShouldBeEmpty();
+        mapped.AcknowledgmentType.ShouldBe("AD");
+    }
+
+    [Fact]
+    public void A_price_below_the_contract_inside_the_tolerance_under_contract_is_raised_to_the_contract_price()
+    {
+        PartnerProfile profile = TestPartner.Profile with { WithinTolerancePrice = WithinTolerancePrices.Contract };
+
+        MappedPurchaseOrder mapped = Map(Order("0007", Line("BB-200110", 60, "EA", 14.50m)), profile);
+
+        MappedLine line = mapped.Lines.Single();
+        (line.Status, line.UnitPrice, line.VariancePercent, line.DollarImpact, line.WithinTolerance).ShouldBe((LineStatus.PriceChanged, 14.70m, -1.36m, -12.00m, true));
+        line.Reason.ShouldBe("price variance: PO 14.50 against contract 14.70 (-1.36%); within tolerance, acknowledged at the contract price");
+        mapped.Variances.Single().Action.ShouldBe("accepted");
+    }
+
+    [Fact]
+    public void A_converted_line_inside_the_tolerance_under_contract_names_both_changes()
+    {
+        PartnerProfile profile = TestPartner.Profile with { WithinTolerancePrice = WithinTolerancePrices.Contract };
+
+        MappedLine line = MapOne(Line("BB-400020", 3, "BX", 237.00m), profile);
+
+        (line.Status, line.Qty, line.Uom, line.UnitPrice, line.ContractUnitPrice, line.WithinTolerance).ShouldBe((LineStatus.PriceChanged, 18, "EA", 39.10m, 39.10m, true));
+        line.Reason.ShouldBe("3 BX converted to 18 EA (factor 6); price variance: PO 39.50 against contract 39.10 (1.02%); within tolerance, acknowledged at the contract price");
     }
 
     [Fact]

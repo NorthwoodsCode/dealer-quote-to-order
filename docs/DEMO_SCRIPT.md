@@ -263,7 +263,10 @@ Talk track. Shipping in the ERP mock triggers the outbound ship notice with GS1 
 the invoice; the library writes both from the order's own data. The variance report's $146.30 is the
 PO against the contract; the $9.90 is a different question: the 855 told the partner $19.80 for the
 posts because 1.69% is inside the tolerance, and the invoice bills the contract price. Which price
-should govern inside the tolerance is a decision for the pricing owner, not a bug fix. If it goes wrong. No **Ship order**
+should govern inside the tolerance is a decision for the pricing owner, not a bug fix, so it is a
+profile setting: `withinTolerancePrice` is `contract` unless a profile says otherwise, which
+acknowledges the contract price and makes the three documents agree (ADR-0009); BIGBOX is pinned
+to `po` so this screen has a difference to show. If it goes wrong. No **Ship order**
 button: the 850 has not been ordered yet; wait for the row to say **Ordered**.
 
 ### E. Kill switch (about 40 s)
@@ -343,4 +346,4 @@ Failed", "Agent tools refused", "Replay stuck or refused", "Dealer token answers
 | Cold start of `./dev.sh` | 13.5 s to the three URLs (build outputs warm) | measured 2026-12-11 |
 | Reset | 426 ms from the script; the console prints its own "Reset in N ms." | measured 2026-12-11 |
 | Replay of the reorder task | 7 tool calls in about 5 s | measured 2026-12-11 |
-| Test counts | 1023 .NET tests, 303 Vitest, 65 full-mode Playwright flows, 45 preview flows | measured 2026-12-18 at the reconciliation gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |
+| Test counts | 1034 .NET tests, 303 Vitest, 65 full-mode Playwright flows, 45 preview flows | measured 2026-12-18 at the within-tolerance price gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |

@@ -131,7 +131,8 @@ controls and the tests that prove them: `docs/AGENT_SAFETY.md`; the decision is 
   not sell, rejects that line with a reason in the 855 (`Mapping/LineMapper.cs`).
 - **Price-variance guard.** The PO price is compared with the contract price against the
   partner's tolerance; beyond it the profile's action applies (`accept-at-contract`,
-  `reject-line` or `hold`), and the variance is recorded (`EdiLineVariances`).
+  `reject-line` or `hold`), inside it the profile's `withinTolerancePrice` says which price the
+  855 names (ADR-0009), and the variance is recorded (`EdiLineVariances`).
 - **Duplicates and purpose codes.** A duplicate PO creates nothing and is answered `RJ`; a BEG01
   other than `00` rejects every line.
 - **Size.** The drop route and the playground accept at most 65,536 characters. The inbox watcher

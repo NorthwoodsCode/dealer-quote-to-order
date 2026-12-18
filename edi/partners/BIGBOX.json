@@ -28,6 +28,7 @@
   },
   "priceTolerancePercent": 2.0,
   "priceVarianceAction": "accept-at-contract",
+  "withinTolerancePrice": "po",
   "acknowledgments": {
     "send997": true,
     "send855": true

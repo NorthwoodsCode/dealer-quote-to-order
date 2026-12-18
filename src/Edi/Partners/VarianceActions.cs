@@ -12,7 +12,7 @@ public static class VarianceActions
     /// <summary>Hold the whole document for review: no order, no 855.</summary>
     public const string Hold = "hold";
 
-    /// <summary>The action recorded for a line whose price differs but is inside the tolerance: accepted at the PO price.</summary>
+    /// <summary>The action recorded for a line whose price differs but is inside the tolerance: accepted, at the price the profile's <c>withinTolerancePrice</c> names.</summary>
     public const string Accepted = "accepted";
 
     /// <summary>Reports whether <paramref name="value"/> is one of the three profile actions.</summary>

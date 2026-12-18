@@ -187,7 +187,9 @@ over seed JSON and `localStorage`, and a hand-written service worker. ADR-0005,
    transaction, then writes `edi/outbox/BIGBOX/<timestamp>-997-<st>.edi`.
 4. `PurchaseOrderMapper` resolves each line (cross-reference, unit map, contract price) and
    compares the PO price with the contract price against the partner's tolerance
-   (`edi/partners/BIGBOX.json`: 2 %, `accept-at-contract`). Variance rows go to `EdiLineVariances`.
+   (`edi/partners/BIGBOX.json`: 2 %, `accept-at-contract`, `po` inside the tolerance; a profile
+   without `withinTolerancePrice` acknowledges the contract price, ADR-0009). Variance rows go to
+   `EdiLineVariances`.
 5. Accepted lines go through the same handler chain with `source: EDI` and the idempotency key
    `edi:{partner}:{po}:{ISA13}`. The processor stores and writes the 855 (`AD`, `AC` or `RJ`). A
    duplicate PO is answered with an `RJ` 855 and creates nothing.

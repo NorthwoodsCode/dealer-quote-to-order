@@ -1,11 +1,12 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using DealerQuoteToOrder.Edi.X12;
 
 namespace DealerQuoteToOrder.Edi.Partners;
 
 /// <summary>
 /// One trading partner, read from <c>edi/partners/{id}.json</c>. A partner is configuration only: ids, delimiters, required
-/// segments, unit map, price tolerance and variance action, acknowledgment and invoice settings.
+/// segments, unit map, price tolerance, variance action and within-tolerance price, acknowledgment and invoice settings.
 /// </summary>
 /// <param name="Id">The partner id, for example <c>BIGBOX</c>; also the inbox and outbox folder name.</param>
 /// <param name="Name">Display name.</param>
@@ -19,6 +20,7 @@ namespace DealerQuoteToOrder.Edi.Partners;
 /// <param name="UnitOfMeasureMap">Partner unit code to our unit and factor (see <see cref="UnitMapping"/>); unlisted codes pass through at factor 1.</param>
 /// <param name="PriceTolerancePercent">The largest price difference, in percent, that is accepted as written.</param>
 /// <param name="PriceVarianceAction">What happens beyond the tolerance; see <see cref="VarianceActions"/>.</param>
+/// <param name="WithinTolerancePrice">Which price the 855 acknowledges inside the tolerance; see <see cref="WithinTolerancePrices"/>. Omitted means <c>contract</c>.</param>
 /// <param name="Acknowledgments">Which acknowledgments we send.</param>
 /// <param name="ShipNotice">856 settings.</param>
 /// <param name="Invoice">810 settings.</param>
@@ -35,6 +37,7 @@ public sealed record PartnerProfile(
     IReadOnlyDictionary<string, UnitMapping> UnitOfMeasureMap,
     decimal PriceTolerancePercent,
     string PriceVarianceAction,
+    string? WithinTolerancePrice,
     AcknowledgmentSettings Acknowledgments,
     ShipNoticeSettings ShipNotice,
     InvoiceSettings Invoice)
@@ -42,6 +45,10 @@ public sealed record PartnerProfile(
     private const int MaxIdLength = 32;
     private const int MaxInterchangeIdLength = 15;
     private const int QualifierLength = 2;
+
+    /// <summary>The <c>withinTolerancePrice</c> that applies: the profile's value, or <see cref="WithinTolerancePrices.Default"/> when the profile leaves it out.</summary>
+    [JsonIgnore]
+    public string ResolvedWithinTolerancePrice => WithinTolerancePrice ?? WithinTolerancePrices.Default;
 
     /// <summary>Reads and validates a profile.</summary>
     /// <param name="json">The profile JSON.</param>
@@ -90,6 +97,11 @@ public sealed record PartnerProfile(
         if (!VarianceActions.IsProfileAction(profile.PriceVarianceAction))
         {
             throw new PartnerConfigurationException($"priceVarianceAction must be {VarianceActions.AcceptAtContract}, {VarianceActions.RejectLine} or {VarianceActions.Hold}.");
+        }
+
+        if (profile.WithinTolerancePrice is not null && !WithinTolerancePrices.IsKnown(profile.WithinTolerancePrice))
+        {
+            throw new PartnerConfigurationException($"withinTolerancePrice must be {WithinTolerancePrices.Po} or {WithinTolerancePrices.Contract}.");
         }
 
         if (profile.PriceTolerancePercent < 0)
