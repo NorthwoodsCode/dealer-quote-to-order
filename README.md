@@ -90,7 +90,7 @@ Versions are pinned in `global.json`, `.nvmrc`, `Directory.Packages.props` and t
 | Tests | xunit.v3 on Microsoft.Testing.Platform with Shouldly and in-process hosts (`Microsoft.AspNetCore.Mvc.Testing`); Vitest with Testing Library and jsdom; Playwright against the installed Chrome (`E2E_BROWSER_CHANNEL=chrome`) in full mode, preview mode and against the live preview | `tests/Domain.Tests`, `tests/Edi.Tests`, `tests/Api.IntegrationTests`, `tests/e2e` |
 | Tooling and CI | Linux shell scripts only (`setup.sh`, `dev.sh`, `test.sh`, `demo-reset.sh`, `agent-replay.sh`, `scripts/`), Node 24, GitHub Actions with build, test, lint, gitleaks secret scan, dependency audit and the Pages deploy; `scripts/audit.sh` is the pre-push gate | `.github/workflows/`, `scripts/` |
 
-The suites hold 1023 .NET tests, 303 Vitest tests, 65 full-mode and 45 preview-mode Playwright
+The suites hold 1034 .NET tests, 303 Vitest tests, 65 full-mode and 45 preview-mode Playwright
 tests (the `v1.0-demo` tag held 995, 196, 41 and 22); `Domain` and `Edi` are test-first and the
 Api has an integration test per route.
 Warnings are errors, nullable is on and every public type carries XML docs. Ports: web 5173, Api

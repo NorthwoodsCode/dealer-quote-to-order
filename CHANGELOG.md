@@ -23,6 +23,9 @@ Changed
 - `edi/partners/BIGBOX.json` says `"withinTolerancePrice": "po"`, so the demo partner's golden 855
   and the reconciliation's $9.90 line stand (`docs/DECISIONS.md` "Within-tolerance price").
 
+Gate: 1034 .NET tests, 303 Vitest tests, 65 full-mode Playwright flows (Chrome) and 45
+preview-mode flows green; `scripts/audit.sh` PASS.
+
 ## After the guided tour: acknowledged against invoiced (2026-12-18, branch `insights/reconciliation`)
 
 Added

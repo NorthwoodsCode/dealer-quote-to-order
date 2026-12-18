@@ -346,4 +346,4 @@ Failed", "Agent tools refused", "Replay stuck or refused", "Dealer token answers
 | Cold start of `./dev.sh` | 13.5 s to the three URLs (build outputs warm) | measured 2026-12-11 |
 | Reset | 426 ms from the script; the console prints its own "Reset in N ms." | measured 2026-12-11 |
 | Replay of the reorder task | 7 tool calls in about 5 s | measured 2026-12-11 |
-| Test counts | 1023 .NET tests, 303 Vitest, 65 full-mode Playwright flows, 45 preview flows | measured 2026-12-18 at the reconciliation gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |
+| Test counts | 1034 .NET tests, 303 Vitest, 65 full-mode Playwright flows, 45 preview flows | measured 2026-12-18 at the within-tolerance price gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |
