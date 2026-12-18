@@ -147,6 +147,7 @@ Always finish by unticking **Pre-fix mode** or resetting; the mode survives unti
 | Ops | follow **outbound 997** and **outbound 855** under Related documents (optional) | the acknowledgments, "997 A" and "855 AC, 3 lines" |
 | Ops | **Order W-000004** (the link near the top of the document page) | the order page: Source "EDI 850 from BIGBOX", lines at contract prices ($14.70, $19.47, $408.00), Total $3,098.10 |
 | Ops | **Back to the EDI documents** (the link at the bottom of the document page), scroll to **Price variance report** | three rows for PO 4500012348 with "Total impact for BIGBOX: +$146.30" |
+| Ops | scroll on to **Acknowledged against invoiced** | three **pending** rows for the same PO: line 2 was acknowledged at $19.80 and the order carries $19.47; nothing is summed until the invoice exists |
 
 The order number is `W-000004` when you run the beats in order on a fresh reset; after a reset in
 the middle it is `W-000001`. Read the number from the row.
@@ -256,9 +257,13 @@ Run after beat 4 (the EDI order is in the ERP section), or drop `clean` first.
 | Ops | **Ops**, the **ERP** section: **Ship order CO...** on the EDI order's row | status line "Shipped by DMFL, BOL BOL000005, 3 packs. Invoice IN000001 $3,098.10. Order W-000004 is Invoiced. 856 and 810 written." after beats 1 to 4 on one reset (the bill of lading follows the ERP order number and the pack count the line count; `clean` dropped straight after a reset gives BOL000001, 2 packs and $759.36) |
 | Ops | open the order, scroll to **Shipment** and **Invoice** | carrier Demo Freight Lines (DMFL), bill of lading, one 18-digit SSCC-18 label per pack, invoice number and amount |
 | Ops | on the order page, the **EDI documents** link in the Source row (the EDI documents page filtered by this order) | outbound **856** and **810** rows, both **Sent** |
+| Ops | on that page, scroll to **Acknowledged against invoiced** | "BIGBOX: +$9.90 net on 3 invoiced lines (1 differing, absolute $9.90), 0 pending"; the corner-post row reads acknowledged $19.80, invoiced $19.47, **differs**, +$9.90. Tick **Only differences** to keep that row alone; **Open 850 document** names it: "First difference: line 2, acknowledged $19.80, invoiced $19.47 (+$9.90 over the line)." |
 
 Talk track. Shipping in the ERP mock triggers the outbound ship notice with GS1 SSCC-18 labels and
-the invoice; the library writes both from the order's own data. If it goes wrong. No **Ship order**
+the invoice; the library writes both from the order's own data. The variance report's $146.30 is the
+PO against the contract; the $9.90 is a different question: the 855 told the partner $19.80 for the
+posts because 1.69% is inside the tolerance, and the invoice bills the contract price. Which price
+should govern inside the tolerance is a decision for the pricing owner, not a bug fix. If it goes wrong. No **Ship order**
 button: the 850 has not been ordered yet; wait for the row to say **Ordered**.
 
 ### E. Kill switch (about 40 s)
@@ -338,4 +343,4 @@ Failed", "Agent tools refused", "Replay stuck or refused", "Dealer token answers
 | Cold start of `./dev.sh` | 13.5 s to the three URLs (build outputs warm) | measured 2026-12-11 |
 | Reset | 426 ms from the script; the console prints its own "Reset in N ms." | measured 2026-12-11 |
 | Replay of the reorder task | 7 tool calls in about 5 s | measured 2026-12-11 |
-| Test counts | 995 .NET tests, 292 Vitest, 64 full-mode Playwright flows, 45 preview flows | measured 2026-12-17 at the guided-tour gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |
+| Test counts | 1023 .NET tests, 298 Vitest, 65 full-mode Playwright flows, 45 preview flows | measured 2026-12-18 at the reconciliation gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |
