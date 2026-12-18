@@ -43,12 +43,12 @@ public sealed record PartnerProfile(
     InvoiceSettings Invoice)
 {
     private const int MaxIdLength = 32;
+    private const int MaxInterchangeIdLength = 15;
+    private const int QualifierLength = 2;
 
     /// <summary>The <c>withinTolerancePrice</c> that applies: the profile's value, or <see cref="WithinTolerancePrices.Default"/> when the profile leaves it out.</summary>
     [JsonIgnore]
     public string ResolvedWithinTolerancePrice => WithinTolerancePrice ?? WithinTolerancePrices.Default;
-    private const int MaxInterchangeIdLength = 15;
-    private const int QualifierLength = 2;
 
     /// <summary>Reads and validates a profile.</summary>
     /// <param name="json">The profile JSON.</param>
