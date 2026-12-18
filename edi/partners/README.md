@@ -13,6 +13,7 @@ one needs no code change; `dotnet run --project src/Api -- edi certify <id>` pro
 | `itemCrossReference` | CSV keyed on the buyer's part number (`PO1` qualifier `BP`) |
 | `unitOfMeasureMap` | Partner unit code to ours. A value is either our unit code (`"CA": "CT"`, factor 1) or `{ "uom": "EA", "factor": 6 }`, where the factor is how many of our unit one partner unit holds: the quantity is multiplied by it and the PO price divided by it before the price check. Codes not listed pass through unchanged; a unit we do not sell rejects the line |
 | `priceTolerancePercent`, `priceVarianceAction` | Beyond the tolerance: `accept-at-contract`, `reject-line` or `hold` |
+| `withinTolerancePrice` | Inside the tolerance: `contract` (the value when the field is left out) acknowledges the contract price on the 855 as `IP`, the price the order carries and the 810 bills; `po` acknowledges the PO price as written, so the invoice differs from the 855 by the variance. `BIGBOX` says `po`, so its recorded documents stand |
 | `shipNotice.gs1CompanyPrefix`, `extensionDigit` | What the Api builds SSCC-18 numbers from (synthetic prefix) |
 | `invoice` | 810 terms |
 

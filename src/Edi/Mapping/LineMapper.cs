@@ -4,7 +4,7 @@ using DealerQuoteToOrder.Edi.Partners;
 
 namespace DealerQuoteToOrder.Edi.Mapping;
 
-/// <summary>Maps one PO line: cross-reference, unit, price check and the profile's variance action.</summary>
+/// <summary>Maps one PO line: cross-reference, unit, price check, the profile's within-tolerance price and its variance action.</summary>
 internal sealed class LineMapper(PartnerProfile profile, ItemCrossReference items, IContractPriceSource prices)
 {
     internal const string UnknownItem = "unknown item";
@@ -82,13 +82,15 @@ internal sealed class LineMapper(PartnerProfile profile, ItemCrossReference item
             return (Build(plainStatus, poPrice, conversion), null);
         }
 
-        if (within)
-        {
-            return (Build(plainStatus, poPrice, conversion), Row(VarianceActions.Accepted));
-        }
-
         string priceNote = $"{PriceVariance}: PO {Money(poPrice)} against contract {Money(contract)} ({variance.ToString("0.##", CultureInfo.InvariantCulture)}%)";
         string both = conversion is null ? priceNote : $"{conversion}; {priceNote}";
+        if (within)
+        {
+            return profile.ResolvedWithinTolerancePrice == WithinTolerancePrices.Contract
+                ? (Build(LineStatus.PriceChanged, contract, $"{both}; within tolerance, acknowledged at the contract price"), Row(VarianceActions.Accepted))
+                : (Build(plainStatus, poPrice, conversion), Row(VarianceActions.Accepted));
+        }
+
         return profile.PriceVarianceAction switch
         {
             VarianceActions.AcceptAtContract => (Build(LineStatus.PriceChanged, contract, $"{both}; accepted at the contract price"), Row(VarianceActions.AcceptAtContract)),
