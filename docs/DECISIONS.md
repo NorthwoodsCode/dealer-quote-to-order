@@ -716,3 +716,27 @@ comparison of those two documents, and nothing else.
 - **A pure calculator in `src/Edi/Reconciliation`, written test-first;** the Api reader only loads
   the documents and orders and maps the result onto the contract. The playground does not run it:
   the preview keeps no orders and no invoices, so it has nothing to compare (`docs/KNOWN_GAPS.md`).
+
+## Within-tolerance price (after the reconciliation)
+
+The reconciliation showed the 855 and the 810 disagreeing on a line the variance report calls
+`accepted`: inside the tolerance the 855 accepted the PO price and the invoice billed the contract
+price. Which price governs inside the tolerance is a partner question, so it became a profile field.
+
+- **`withinTolerancePrice` is `po` or `contract`, and a profile that leaves it out means
+  `contract`.** The tolerance decides whether a line needs review; it never decided what the
+  customer pays, since the order chain has always repriced at the contract. Under `contract` the
+  855 says `IP` at the contract price, so the acknowledgment, the order and the invoice agree; under
+  `po` the 855 says `IA` at the PO price, the behaviour until now. The variance row stays `accepted`
+  with the same percentage and impact either way, so the report and its totals do not move.
+- **BIGBOX is pinned to `po`.** Flipping it would change the golden 855 of the price-variance
+  fixture and remove the $9.90 line the reconciliation exists to show. The pin is one line in the
+  profile, and the demo script says so.
+- **No contract change.** The partner summary the API and the preview return does not carry the
+  field; the profile JSON is its only home, and its effect shows on the 855, the document page and
+  the reconciliation. Adding it to `EdiPartner` would have touched a merged schema for a value no
+  screen displays.
+- **A fourth test partner.** `CONTRACTPART` in the integration host is BIGBOX's profile without
+  the field, on the HOMETOWN customer, so one test proves 855 = order = 810 for a line inside the
+  tolerance while BIGBOX keeps proving the gap. Its 850 is the price-variance certification
+  document with the first line repriced to 1.5 percent above the contract.
