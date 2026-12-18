@@ -62,6 +62,15 @@ export type EdiDocumentStatus = components['schemas']['EdiDocumentStatus']
 export type EdiDocumentSummary = components['schemas']['EdiDocumentSummary']
 export type EdiDocumentDetail = components['schemas']['EdiDocumentDetail']
 export type EdiVarianceRow = components['schemas']['EdiVarianceRow']
+export type EdiComparison = components['schemas']['EdiComparison']
+export type EdiReconciliationRow = components['schemas']['EdiReconciliationRow']
+export type EdiReconciliationPartner = components['schemas']['EdiReconciliationPartner']
+export type EdiReconciliation = components['schemas']['EdiReconciliation']
+/** The filters of GET /api/v1/ops/edi/reconciliation. */
+export interface EdiReconciliationFilter {
+  partnerId?: string
+  documentId?: number
+}
 export type EdiInboxDrop = components['schemas']['EdiInboxDrop']
 export type EdiInboxDropped = components['schemas']['EdiInboxDropped']
 export type AgentChannel = components['schemas']['AgentChannel']
@@ -308,6 +317,10 @@ export const storefrontApi = createApi({
       }),
       providesTags: ['Edi'],
     }),
+    getEdiReconciliation: build.query<EdiReconciliation, EdiReconciliationFilter>({
+      query: (params) => ({ url: 'api/v1/ops/edi/reconciliation', params }),
+      providesTags: ['Edi'],
+    }),
     dropEdiDocument: build.mutation<EdiInboxDropped, { partnerId: string; body: EdiInboxDrop }>({
       query: ({ partnerId, body }) => ({
         url: `api/v1/ops/edi/inbox/${encodeURIComponent(partnerId)}`,
@@ -406,6 +419,7 @@ export const {
   useListEdiDocumentsQuery,
   useGetEdiDocumentQuery,
   useGetEdiVarianceReportQuery,
+  useGetEdiReconciliationQuery,
   useDropEdiDocumentMutation,
   useGetAgentStatusQuery,
   useGetAgentSettingsQuery,

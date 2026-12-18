@@ -50,6 +50,7 @@ public sealed class EdiRoutesTests(ApiFactory factory) : IClassFixture<ApiFactor
     [InlineData("GET", "/api/v1/ops/edi/documents")]
     [InlineData("GET", "/api/v1/ops/edi/documents/1")]
     [InlineData("GET", "/api/v1/ops/edi/variance-report")]
+    [InlineData("GET", "/api/v1/ops/edi/reconciliation")]
     [InlineData("POST", "/api/v1/ops/edi/inbox/BIGBOX")]
     [InlineData("POST", "/api/v1/ops/erp-orders/CO000001/ship")]
     public async Task Every_EDI_route_needs_the_ops_role(string method, string path)
@@ -72,7 +73,7 @@ public sealed class EdiRoutesTests(ApiFactory factory) : IClassFixture<ApiFactor
     {
         using HttpClient anonymous = factory.CreateClient();
 
-        foreach (string path in new[] { "/api/v1/edi/partners", "/api/v1/edi/fixtures", "/api/v1/ops/edi/documents", "/api/v1/ops/edi/variance-report" })
+        foreach (string path in new[] { "/api/v1/edi/partners", "/api/v1/edi/fixtures", "/api/v1/ops/edi/documents", "/api/v1/ops/edi/variance-report", "/api/v1/ops/edi/reconciliation" })
         {
             using HttpResponseMessage response = await anonymous.GetAsync(new Uri(path, UriKind.Relative), Ct);
             response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, path);

@@ -685,3 +685,34 @@ the theme switch)".
   px wide on a 412 px phone: mobile browsers size the layout viewport from the content's
   min-content width, where a percentage cap counts as auto, so the cap had to be definite. The
   tour sends phones to that page, which the gate had not covered before.
+
+## Acknowledged against invoiced (after the guided tour)
+
+The variance report measures each PO line against the contract price. It does not say what the
+partner was told: inside the tolerance the 855 accepts the PO price, the order chain reprices
+through the ERP at contract, and the 810 bills the order's price, so the acknowledgment and the
+invoice can disagree on a line the report shows as `accepted`. This section adds a read-only
+comparison of those two documents, and nothing else.
+
+- **One new ops route, no change to a merged contract.** `GET /api/v1/ops/edi/reconciliation`
+  with optional `partnerId` and `documentId` returns one row per PO line of every `Ordered` 850
+  and per-partner totals; the EDI documents page reads the partner view and the document page the
+  one-document view. The existing report and document routes keep their shapes.
+- **No new table.** A row is computed from what is already stored: the mapping JSON of the 850
+  (the price each line was acknowledged at), the order's lines (the price the ERP confirmed, which
+  is what the 810 carries, so the row names the invoice number) and the order's invoice state.
+  Held, rejected, duplicate and failed documents have no order and no row.
+- **Lines match by product and unit.** The cart merges plain lines of one product and unit, so
+  two PO lines of the same product cannot be told apart in the order; they are `ambiguous` and
+  left out of the totals rather than apportioned by a rule nobody agreed.
+- **Six comparison states, and an absent document is never a zero.** `matched` and `differs`
+  need an invoice; an order without one is `pending`; a line the 855 rejected is `rejected`; a
+  line whose order line is missing is `unmatched`. Totals count `pending` and `ambiguous` lines
+  beside the sums so a quiet total cannot hide an unfinished order.
+- **The delta is `(acknowledged - invoiced) x quantity`**, earlier stage minus later, signed, two
+  decimals; a partner total carries the net and the sum of absolute deltas so two lines that offset
+  each other still show, and one currency, the order's. The PO-against-contract impact of the
+  variance report is a different measure and is never added to this one.
+- **A pure calculator in `src/Edi/Reconciliation`, written test-first;** the Api reader only loads
+  the documents and orders and maps the result onto the contract. The playground does not run it:
+  the preview keeps no orders and no invoices, so it has nothing to compare (`docs/KNOWN_GAPS.md`).

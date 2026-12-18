@@ -122,3 +122,71 @@ export function documentSummary(extra: object = {}) {
     ...extra,
   }
 }
+
+export function reconciliationRow(extra: object = {}) {
+  return {
+    documentId: 4,
+    partnerId: 'BIGBOX',
+    poNumber: '4500012348',
+    receivedAt: '2026-12-10T09:30:00Z',
+    webOrderNumber: 'W-000001',
+    orderStatus: 'Invoiced',
+    currency: 'USD',
+    invoiceNumber: 'IN000001',
+    lineNumber: '1',
+    buyerPartNumber: 'BB-1',
+    productId: 'LAP-8-PINE',
+    uom: 'EA',
+    qty: 60,
+    poUnitPrice: 15.64,
+    acknowledgedUnitPrice: 14.7,
+    orderUnitPrice: 14.7,
+    invoicedUnitPrice: 14.7,
+    status: 'price-changed',
+    comparison: 'matched',
+    delta: 0,
+    ...extra,
+  }
+}
+
+export const reconciliation = {
+  partners: [
+    {
+      partnerId: 'BIGBOX',
+      currency: 'USD',
+      compared: 3,
+      differing: 1,
+      pending: 0,
+      ambiguous: 0,
+      unmatched: 0,
+      net: 9.9,
+      absolute: 9.9,
+    },
+  ],
+  rows: [
+    reconciliationRow(),
+    reconciliationRow({
+      lineNumber: '2',
+      buyerPartNumber: 'BB-2',
+      productId: 'CORNER-POST-OS',
+      qty: 30,
+      poUnitPrice: 19.8,
+      acknowledgedUnitPrice: 19.8,
+      orderUnitPrice: 19.47,
+      invoicedUnitPrice: 19.47,
+      status: 'accepted',
+      comparison: 'differs',
+      delta: 9.9,
+    }),
+    reconciliationRow({
+      lineNumber: '3',
+      buyerPartNumber: 'BB-3',
+      productId: 'DR-ST-36-80-6P',
+      qty: 4,
+      poUnitPrice: 428,
+      acknowledgedUnitPrice: 408,
+      orderUnitPrice: 408,
+      invoicedUnitPrice: 408,
+    }),
+  ],
+}

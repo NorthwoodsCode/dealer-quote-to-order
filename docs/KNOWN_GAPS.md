@@ -3,6 +3,21 @@
 Work that is out of scope for the milestones merged so far, listed here instead of as TODO
 comments (operating rule 6). Each line says which milestone closes it, or that it needs a decision.
 
+## After the reconciliation
+
+- **The gap is detected, not closed.** Inside the tolerance the 855 still accepts the PO price and
+  the 810 still bills the contract price; the reconciliation shows the difference and a decision on
+  which price governs is owed before the mapper changes. Needs a decision.
+- **The invoiced price is the order line's price.** The mock ERP invoices the order's amount and
+  the 810 is written from the order's lines, so the reader compares against those and names the
+  invoice number rather than parsing the 810 back. Against a real ERP the invoice would be read
+  from the 810 or the ERP's own record.
+- **Partial invoices, credits, revised acknowledgments and a second currency never occur** with
+  the mock, so the reconciliation has no state for them; `ambiguous` and `unmatched` are the only
+  defensive states, and a partner total is per currency so a mix would show as two lines.
+- **The preview has no reconciliation.** It keeps no orders and no invoices; the playground still
+  shows the PO, contract and accepted price of every line, which is the acknowledged half.
+
 ## After the guided tour
 
 - **The full build has no tour.** The eight stops are written for the preview's labels; a full-mode

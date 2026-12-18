@@ -3,6 +3,33 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After the guided tour: acknowledged against invoiced (2026-12-18, branch `insights/reconciliation`)
+
+Added
+
+- `GET /api/v1/ops/edi/reconciliation`: one row per PO line of every inbound 850 that produced an
+  order, the unit price the 855 acknowledged against the unit price the 810 invoices (the order
+  line's price, with the invoice number), the signed delta `(acknowledged - invoiced) x quantity`
+  and one total per partner and currency: lines compared, differing, pending, ambiguous and
+  unmatched, the net and the sum of absolute deltas. Filters by partner and by document.
+  Contract first (`contracts/storefront.openapi.yaml`), then `tests/Api.IntegrationTests/Edi/ReconciliationTests.cs`,
+  then `src/Api/Edi/ReconciliationReader.cs` (`docs/DECISIONS.md` "Acknowledged against invoiced").
+- `src/Edi/Reconciliation`: `LineReconciler` attributes order lines by product and unit, marks two
+  PO lines of one product `ambiguous` instead of apportioning them, keeps an order without an
+  invoice `pending` instead of counting a zero, and rounds the delta half to even;
+  `ReconciliationTotals` sums the compared lines. Written test-first
+  (`tests/Edi.Tests/Reconciliation/LineReconcilerTests.cs`).
+- The EDI documents page gained an **Acknowledged against invoiced** section under the variance
+  report: the partner sentence, an **Only differences** switch and the table; the document page
+  gained the same table for its own lines with the first differing line named in one sentence.
+  `web/src/lib/edi.ts` holds the two sentences, `web/src/components/EdiViews.tsx` the table.
+- `tests/e2e/specs/gate-edi-reconciliation.spec.ts`: drops `price-variance`, reads the three
+  pending lines, ships the order in the ERP section, reads `+$9.90` on the corner-post line and
+  the partner sentence, filters to the differences and opens the document.
+
+Gate: 1023 .NET tests, 303 Vitest tests, 65 full-mode Playwright flows (Chrome) and 45
+preview-mode flows green; `scripts/audit.sh` PASS.
+
 ## After the public presentation: guided tour (2026-12-17, branch `web/preview-tour`)
 
 Added

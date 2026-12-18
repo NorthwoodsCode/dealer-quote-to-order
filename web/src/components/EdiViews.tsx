@@ -1,11 +1,13 @@
+import { Link } from 'react-router'
 import type {
   EdiEnvelopeValidation,
   EdiMapping,
   EdiPurchaseOrder,
+  EdiReconciliationRow,
   EdiSegment,
 } from '../api/storefrontApi'
 import { ackCode, formatPercent } from '../lib/edi'
-import { formatMoney, formatSignedMoney } from '../lib/format'
+import { formatDateTime, formatMoney, formatSignedMoney } from '../lib/format'
 import shared from './Shared.module.css'
 import styles from './EdiViews.module.css'
 
@@ -286,5 +288,96 @@ export function MappingView({ mapping }: { mapping: EdiMapping }) {
         </table>
       </div>
     </>
+  )
+}
+
+function money(amount: number | undefined, currency: string): string {
+  return amount === undefined ? '' : formatMoney(amount, currency)
+}
+
+/**
+ * One row per PO line: the price the 855 acknowledged against the price the 810 invoices, with the
+ * signed delta. `showDocument` adds the received time, partner, PO and order columns for the
+ * cross-document view.
+ */
+export function ReconciliationTable({
+  rows,
+  showDocument = false,
+}: {
+  rows: EdiReconciliationRow[]
+  showDocument?: boolean
+}) {
+  return (
+    <div className={styles.scroll}>
+      <table className={shared.table} aria-label="Reconciliation">
+        <thead>
+          <tr>
+            {showDocument && (
+              <>
+                <th scope="col">Received</th>
+                <th scope="col">Partner</th>
+                <th scope="col">PO</th>
+                <th scope="col">Order</th>
+              </>
+            )}
+            <th scope="col">Line</th>
+            <th scope="col">Item</th>
+            <th scope="col" className={shared.num}>
+              Qty
+            </th>
+            <th scope="col" className={shared.num}>
+              PO price
+            </th>
+            <th scope="col" className={shared.num}>
+              Acknowledged
+            </th>
+            <th scope="col" className={shared.num}>
+              Order price
+            </th>
+            <th scope="col" className={shared.num}>
+              Invoiced
+            </th>
+            <th scope="col" className={shared.num}>
+              Delta
+            </th>
+            <th scope="col">Comparison</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={`${row.documentId}-${row.lineNumber}-${index}`}>
+              {showDocument && (
+                <>
+                  <td>{formatDateTime(row.receivedAt)}</td>
+                  <td>{row.partnerId}</td>
+                  <td>{row.poNumber}</td>
+                  <td>
+                    <Link to={`/orders/${row.webOrderNumber}`}>{row.webOrderNumber}</Link>
+                    <div className={shared.muted}>{row.orderStatus}</div>
+                  </td>
+                </>
+              )}
+              <td>{row.lineNumber}</td>
+              <td>
+                <div>{row.buyerPartNumber}</div>
+                {row.productId && <div className={shared.muted}>{row.productId}</div>}
+              </td>
+              <td className={shared.num}>
+                {row.qty} {row.uom ?? ''}
+              </td>
+              <td className={shared.num}>{formatMoney(row.poUnitPrice, row.currency)}</td>
+              <td className={shared.num}>{money(row.acknowledgedUnitPrice, row.currency)}</td>
+              <td className={shared.num}>{money(row.orderUnitPrice, row.currency)}</td>
+              <td className={shared.num}>
+                {money(row.invoicedUnitPrice, row.currency)}
+                {row.invoiceNumber && <div className={shared.muted}>{row.invoiceNumber}</div>}
+              </td>
+              <ImpactCell amount={row.delta} />
+              <td>{row.comparison === 'differs' ? <strong>differs</strong> : row.comparison}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

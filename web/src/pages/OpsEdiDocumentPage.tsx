@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router'
-import { useGetEdiDocumentQuery } from '../api/storefrontApi'
+import { useGetEdiDocumentQuery, useGetEdiReconciliationQuery } from '../api/storefrontApi'
 import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { isPreview } from '../backend'
@@ -8,14 +8,37 @@ import {
   MappingView,
   PurchaseOrderView,
   RawText,
+  ReconciliationTable,
   SegmentsTable,
 } from '../components/EdiViews'
 import { RequireOps } from '../components/RequireOps'
+import { firstDifference, reconciliationVerdict } from '../lib/edi'
 import shared from '../components/Shared.module.css'
 import { formatDateTime } from '../lib/format'
 import styles from './EdiPage.module.css'
 
 export const demoClass: DemoClass = 'real'
+
+function Reconciliation({ documentId }: { documentId: number }) {
+  const { data, error } = useGetEdiReconciliationQuery({ documentId })
+  const difference = data ? firstDifference(data.rows) : undefined
+  return (
+    <section aria-labelledby="reconciliation-heading" className={styles.section}>
+      <h2 id="reconciliation-heading">Acknowledged against invoiced</h2>
+      {error && <ErrorPanel error={error} />}
+      {data && (
+        <>
+          {difference ? (
+            <p role="status">{difference}</p>
+          ) : (
+            <p>{reconciliationVerdict(data.rows)}</p>
+          )}
+          <ReconciliationTable rows={data.rows} />
+        </>
+      )}
+    </section>
+  )
+}
 
 function Document({ id }: { id: number }) {
   const { data, isLoading, error } = useGetEdiDocumentQuery(id)
@@ -65,6 +88,7 @@ function Document({ id }: { id: number }) {
           <MappingView mapping={data.mapping} />
         </section>
       )}
+      {data.mapping && data.status === 'Ordered' && <Reconciliation documentId={id} />}
       {data.errors && data.errors.length > 0 && (
         <section aria-labelledby="errors-heading" className={styles.section}>
           <h2 id="errors-heading">Errors</h2>
