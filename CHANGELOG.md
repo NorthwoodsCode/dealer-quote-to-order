@@ -27,7 +27,7 @@ Added
   pending lines, ships the order in the ERP section, reads `+$9.90` on the corner-post line and
   the partner sentence, filters to the differences and opens the document.
 
-Gate: 1023 .NET tests, 298 Vitest tests, 65 full-mode Playwright flows (Chrome) and 45
+Gate: 1023 .NET tests, 303 Vitest tests, 65 full-mode Playwright flows (Chrome) and 45
 preview-mode flows green; `scripts/audit.sh` PASS.
 
 ## After the public presentation: guided tour (2026-12-17, branch `web/preview-tour`)
