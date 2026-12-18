@@ -6,29 +6,50 @@ export const NEED_BY_KEY = 'northwoods-need-by'
 
 const listeners = new Set<() => void>()
 
-function storage(): Storage | null {
+/** What the buyer typed, kept here too so a blocked or full store (private browsing) does not clear the field. */
+let typed = ''
+
+/** Set once the store has refused a read or a write; from then on the field lives in `typed` alone. */
+let storeUnavailable = false
+
+function store(): Storage | null {
+  if (storeUnavailable) return null
   try {
     return window.sessionStorage
   } catch {
+    storeUnavailable = true
     return null
   }
 }
 
-/** The stored need-by date, or an empty string when none is stored or the value is not a date. */
+function clean(value: string): string {
+  return isIsoDate(value) ? value : ''
+}
+
+/** The need-by date: from the session store, or from what was typed when the store is unavailable; an empty string when there is none. */
 export function readNeedBy(): string {
-  const stored = storage()?.getItem(NEED_BY_KEY) ?? ''
-  return isIsoDate(stored) ? stored : ''
+  const session = store()
+  if (session) {
+    try {
+      return clean(session.getItem(NEED_BY_KEY) ?? '')
+    } catch {
+      storeUnavailable = true
+    }
+  }
+  return clean(typed)
 }
 
 /** Stores the need-by date (an empty string clears it) and tells every mounted field. */
 export function writeNeedBy(value: string): void {
-  try {
-    const store = storage()
-    if (value) store?.setItem(NEED_BY_KEY, value)
-    else store?.removeItem(NEED_BY_KEY)
-  } catch {
-    // A full or read-only storage (private browsing) cannot hold the date; the field still shows
-    // what the buyer typed until the page is left.
+  typed = value
+  const session = store()
+  if (session) {
+    try {
+      if (value) session.setItem(NEED_BY_KEY, value)
+      else session.removeItem(NEED_BY_KEY)
+    } catch {
+      storeUnavailable = true
+    }
   }
   listeners.forEach((listener) => listener())
 }
