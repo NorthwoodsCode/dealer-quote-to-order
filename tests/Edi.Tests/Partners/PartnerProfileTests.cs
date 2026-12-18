@@ -40,6 +40,16 @@ public sealed class PartnerProfileTests
     }
 
     [Fact]
+    public void An_explicit_null_withinTolerancePrice_resolves_to_contract()
+    {
+        string json = Json.Replace("\"withinTolerancePrice\": \"po\"", "\"withinTolerancePrice\": null", StringComparison.Ordinal);
+
+        PartnerProfile profile = PartnerProfile.Parse(json);
+
+        (profile.WithinTolerancePrice, profile.ResolvedWithinTolerancePrice).ShouldBe((null, "contract"));
+    }
+
+    [Fact]
     public void Property_names_are_case_insensitive_and_comments_and_trailing_commas_are_tolerated()
     {
         string json = Json.Replace("\"id\": \"BIGBOX\",", "// the partner\n\"ID\": \"BIGBOX\",", StringComparison.Ordinal).Replace("\"termsDiscountDays\": 10", "\"termsDiscountDays\": 10,", StringComparison.Ordinal);

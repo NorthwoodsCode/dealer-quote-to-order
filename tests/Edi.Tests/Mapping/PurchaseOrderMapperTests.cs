@@ -247,6 +247,32 @@ public sealed class PurchaseOrderMapperTests
     }
 
     [Fact]
+    public void A_line_at_the_contract_price_under_contract_is_accepted_as_ordered_with_no_variance()
+    {
+        PartnerProfile profile = TestPartner.Profile with { WithinTolerancePrice = WithinTolerancePrices.Contract };
+
+        MappedPurchaseOrder mapped = Map(Order("0007", Line("BB-778812", 24, "EA", 8.29m)), profile);
+
+        MappedLine line = mapped.Lines.Single();
+        (line.Status, line.UnitPrice, line.Reason, line.WithinTolerance).ShouldBe((LineStatus.Accepted, 8.29m, null, true));
+        mapped.Variances.ShouldBeEmpty();
+        mapped.AcknowledgmentType.ShouldBe("AD");
+    }
+
+    [Fact]
+    public void A_price_below_the_contract_inside_the_tolerance_under_contract_is_raised_to_the_contract_price()
+    {
+        PartnerProfile profile = TestPartner.Profile with { WithinTolerancePrice = WithinTolerancePrices.Contract };
+
+        MappedPurchaseOrder mapped = Map(Order("0007", Line("BB-200110", 60, "EA", 14.50m)), profile);
+
+        MappedLine line = mapped.Lines.Single();
+        (line.Status, line.UnitPrice, line.VariancePercent, line.DollarImpact, line.WithinTolerance).ShouldBe((LineStatus.PriceChanged, 14.70m, -1.36m, -12.00m, true));
+        line.Reason.ShouldBe("price variance: PO 14.50 against contract 14.70 (-1.36%); within tolerance, acknowledged at the contract price");
+        mapped.Variances.Single().Action.ShouldBe("accepted");
+    }
+
+    [Fact]
     public void A_converted_line_inside_the_tolerance_under_contract_names_both_changes()
     {
         PartnerProfile profile = TestPartner.Profile with { WithinTolerancePrice = WithinTolerancePrices.Contract };
