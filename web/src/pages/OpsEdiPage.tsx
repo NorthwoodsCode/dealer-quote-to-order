@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   useDropEdiDocumentMutation,
+  useGetEdiReconciliationQuery,
   useGetEdiVarianceReportQuery,
   useListEdiDocumentsQuery,
   useListEdiFixturesQuery,
@@ -12,12 +13,13 @@ import {
   type EdiDocumentType,
   type EdiVarianceRow,
 } from '../api/storefrontApi'
+import { ReconciliationTable } from '../components/EdiViews'
 import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { isPreview } from '../backend'
 import { RequireOps } from '../components/RequireOps'
 import shared from '../components/Shared.module.css'
-import { formatPercent } from '../lib/edi'
+import { formatPercent, reconciliationSummary } from '../lib/edi'
 import { formatDateTime, formatMoney, formatSignedMoney } from '../lib/format'
 import styles from './EdiPage.module.css'
 
@@ -329,7 +331,49 @@ function VarianceReport() {
   )
 }
 
-/** Documents, inbox drop and variance report; they need the full version and the ops user. */
+function Reconciliation() {
+  const { data, error } = useGetEdiReconciliationQuery({}, { pollingInterval: POLL_MS })
+  const [differencesOnly, setDifferencesOnly] = useState(false)
+  const rows = (data?.rows ?? []).filter((row) => !differencesOnly || row.comparison === 'differs')
+  return (
+    <section aria-labelledby="reconciliation-heading" className={styles.section}>
+      <h2 id="reconciliation-heading">Acknowledged against invoiced</h2>
+      <p className={styles.note}>
+        The price each 855 acknowledged against the price the 810 invoices, per PO line. The
+        variance report above measures the PO against the contract; this measures what the partner
+        was told against what it is billed. A line of an order with no invoice yet is pending.
+      </p>
+      {error && <ErrorPanel error={error} />}
+      {data && data.rows.length === 0 && <p>No EDI order to compare yet.</p>}
+      {data && data.rows.length > 0 && (
+        <>
+          <p>
+            {data.partners.map((partner) => (
+              <span key={`${partner.partnerId}-${partner.currency}`}>
+                {reconciliationSummary(partner)}{' '}
+              </span>
+            ))}
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={differencesOnly}
+              onChange={(e) => setDifferencesOnly(e.target.checked)}
+            />{' '}
+            Only differences
+          </label>
+          {rows.length === 0 ? (
+            <p>Every invoiced line carries its acknowledged price.</p>
+          ) : (
+            <ReconciliationTable rows={rows} showDocument />
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+/** Documents, inbox drop, variance report and reconciliation; they need the full version and the ops user. */
 export function OpsEdiPage({ preview = isPreview }: { preview?: boolean }) {
   return (
     <>
@@ -337,7 +381,7 @@ export function OpsEdiPage({ preview = isPreview }: { preview?: boolean }) {
       {preview ? (
         <p>
           The EDI documents need the full version (<code>./dev.sh</code>). The preview has no inbox,
-          outbox, order history or variance report; the{' '}
+          outbox, order history, variance report or reconciliation; the{' '}
           <Link to="/edi/playground">EDI playground</Link> runs in your browser.
         </p>
       ) : (
@@ -345,6 +389,7 @@ export function OpsEdiPage({ preview = isPreview }: { preview?: boolean }) {
           <Documents />
           <DropForm />
           <VarianceReport />
+          <Reconciliation />
         </RequireOps>
       )}
     </>
