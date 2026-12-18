@@ -263,7 +263,10 @@ Talk track. Shipping in the ERP mock triggers the outbound ship notice with GS1 
 the invoice; the library writes both from the order's own data. The variance report's $146.30 is the
 PO against the contract; the $9.90 is a different question: the 855 told the partner $19.80 for the
 posts because 1.69% is inside the tolerance, and the invoice bills the contract price. Which price
-should govern inside the tolerance is a decision for the pricing owner, not a bug fix. If it goes wrong. No **Ship order**
+should govern inside the tolerance is a decision for the pricing owner, not a bug fix, so it is a
+profile setting: `withinTolerancePrice` is `contract` unless a profile says otherwise, which
+acknowledges the contract price and makes the three documents agree (ADR-0009); BIGBOX is pinned
+to `po` so this screen has a difference to show. If it goes wrong. No **Ship order**
 button: the 850 has not been ordered yet; wait for the row to say **Ordered**.
 
 ### E. Kill switch (about 40 s)

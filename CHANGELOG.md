@@ -3,6 +3,26 @@
 All notable changes to the Dealer Quote-to-Order POC. One section per milestone; the gate
 checklist of each milestone is checked off here with the evidence.
 
+## After the reconciliation: the within-tolerance price (2026-12-18, branch `insights/tolerance-price`)
+
+Added
+
+- `withinTolerancePrice` on the partner profile (`edi/partners/README.md`, ADR-0009): `contract`,
+  the value when the field is left out, acknowledges the contract price on the 855 as `IP` for a
+  line priced inside the tolerance, so the 855, the order and the 810 agree; `po` keeps acknowledging
+  the PO price. `src/Edi/Partners/WithinTolerancePrices.cs` holds the values, `PartnerProfile`
+  validates the field and resolves the default, `LineMapper` applies it. Written test-first
+  (`tests/Edi.Tests/Partners/PartnerProfileTests.cs`, `tests/Edi.Tests/Mapping/PurchaseOrderMapperTests.cs`).
+- `tests/Api.IntegrationTests/Edi/WithinTolerancePolicyTests.cs` with a fourth test partner,
+  `CONTRACTPART` (BIGBOX's profile without the field): the 855 carries `IP` at the contract price,
+  the order line carries it, the invoice bills it and the reconciliation reports every line
+  `matched`; the variance row stays `accepted`. `edi certify` passes for the new partner.
+
+Changed
+
+- `edi/partners/BIGBOX.json` says `"withinTolerancePrice": "po"`, so the demo partner's golden 855
+  and the reconciliation's $9.90 line stand (`docs/DECISIONS.md` "Within-tolerance price").
+
 ## After the guided tour: acknowledged against invoiced (2026-12-18, branch `insights/reconciliation`)
 
 Added
