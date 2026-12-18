@@ -238,14 +238,23 @@ export async function checkFocus(page: Page, target: FocusTarget, presses = 40):
         }
       }
       // Compare the focused styles with the unfocused ones, so a static box-shadow or a permanent
-      // outline does not pass as a focus ring. The element is focused again afterwards.
+      // outline does not pass as a focus ring. The element is focused again afterwards. A date or
+      // time input is a composite control: Tab walks its segments, and blurring and refocusing it
+      // would send the caret back to the first segment so Tab would never leave it. Those are read
+      // focused only.
+      const composite =
+        el instanceof HTMLInputElement &&
+        ['date', 'datetime-local', 'month', 'time', 'week'].includes(el.type)
       const focused = read()
-      ;(el as HTMLElement).blur()
-      const blurred = read()
-      ;(el as HTMLElement).focus()
-      const indicator =
-        (focused.outline && !blurred.outline) ||
-        (focused.shadow !== 'none' && focused.shadow !== blurred.shadow)
+      let indicator = focused.outline || focused.shadow !== 'none'
+      if (!composite) {
+        ;(el as HTMLElement).blur()
+        const blurred = read()
+        ;(el as HTMLElement).focus()
+        indicator =
+          (focused.outline && !blurred.outline) ||
+          (focused.shadow !== 'none' && focused.shadow !== blurred.shadow)
+      }
       return {
         label: `${el.tagName.toLowerCase()} "${((el as HTMLElement).innerText ?? '').trim().slice(0, 30)}"`,
         visible: el.checkVisibility({ visibilityProperty: true }),
