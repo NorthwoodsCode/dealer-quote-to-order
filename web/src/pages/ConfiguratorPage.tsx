@@ -13,6 +13,7 @@ import { ErrorPanel } from '../components/ErrorPanel'
 import type { DemoClass } from '../app/demoClass'
 import { DoorPreview } from '../components/DoorPreview'
 import { ExplodedBom } from '../components/ExplodedBom'
+import { NeedBy } from '../components/NeedBy'
 import { PriceProvenance } from '../components/PriceProvenance'
 import shared from '../components/Shared.module.css'
 import { formatMoney } from '../lib/format'
@@ -325,6 +326,7 @@ function Configurator({ schema }: { schema: ConfiguratorSchema }) {
               Lead time: <strong>{data.leadTimeDays} days</strong>
             </p>
           )}
+          {data && <NeedBy leadTimeDays={data.leadTimeDays} id="configurator-need-by" />}
           <div className={shared.row}>
             <label>
               Quantity{' '}

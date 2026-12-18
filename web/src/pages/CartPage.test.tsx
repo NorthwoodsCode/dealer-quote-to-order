@@ -1,6 +1,8 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { formatDate } from '../lib/format'
+import { addDays, todayIso } from '../lib/needBy'
 import { cartLine, cartWith, signedInRoutes } from '../test/fixtures'
 import { json, renderApp, stubFetch } from '../test/renderApp'
 
@@ -20,6 +22,34 @@ const configuredLine = {
 }
 
 describe('CartPage', () => {
+  afterEach(() => {
+    window.sessionStorage.clear()
+  })
+
+  it('dates the order by its slowest line and reads the need-by date the configurator stored', async () => {
+    window.sessionStorage.setItem('northwoods-need-by', addDays(todayIso(), 5))
+    stubFetch({
+      ...signedInRoutes,
+      'GET /api/v1/carts/current': () => json(cartWith([cartLine, configuredLine])),
+    })
+    renderApp('/cart')
+    const delivery = within(await screen.findByRole('region', { name: 'Delivery' }))
+    expect(
+      delivery.getByText(
+        `Earliest ship date ${formatDate(addDays(todayIso(), 10))}, set by the 10-day lead time of Entry Door System.`,
+      ),
+    ).toBeInTheDocument()
+    expect(delivery.getByLabelText('Needed on site')).toHaveValue(addDays(todayIso(), 5))
+    expect(delivery.getByText(/5 days after your need-by date\.$/)).toBeInTheDocument()
+  })
+
+  it('says every line ships from stock when nothing is configured', async () => {
+    stubFetch({ ...signedInRoutes, 'GET /api/v1/carts/current': () => json(cartWith([cartLine])) })
+    renderApp('/cart')
+    const delivery = within(await screen.findByRole('region', { name: 'Delivery' }))
+    expect(delivery.getByText(/^Every line ships from stock/)).toBeInTheDocument()
+  })
+
   it('shows an empty cart message', async () => {
     stubFetch({ ...signedInRoutes, 'GET /api/v1/carts/current': () => json(cartWith([])) })
     renderApp('/cart')

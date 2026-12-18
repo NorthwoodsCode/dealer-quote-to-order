@@ -243,7 +243,8 @@ over seed JSON and `localStorage`, and a hand-written service worker. ADR-0005,
 | Rules and prices | Api (`Domain`) | `Domain.Wasm`, the same code |
 | Orders | handler chain, outbox, ERP mock | stored in the browser, numbers `P-000001`, no ERP |
 | Offline | needs the three processes | service worker precaches the shell |
-| Real screens | all (`web/src/app/screens.ts`) | catalog, product, configurator, EDI playground, What is real |
+| Real screens | all but Quote outcomes (`web/src/app/screens.ts`) | catalog, product, configurator, EDI playground, What is real |
+| Concept screens | Quote outcomes (`/insights/quote-outcomes`): cohort math over a synthetic fixture, no quote ledger | the same page, the same fixture |
 | Everything else | Real | Simulated and labelled |
 
 The preview has no Api, no agent lane and no ops console beyond a sentence that it needs the

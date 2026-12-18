@@ -74,12 +74,18 @@ describe('WhatIsRealPage', () => {
     return row ? within(row).getAllByRole('cell')[1].textContent : null
   }
 
-  it('lists every screen as real in full mode', () => {
+  it('lists every screen with its full-mode class: real, except the quote outcomes concept', () => {
     renderPage(false)
     expect(screen.getByText(/full build/)).toBeInTheDocument()
     for (const screenEntry of screens) {
-      expect(classOf(screenEntry.name)).toBe('Real')
+      expect(classOf(screenEntry.name)).toBe(screenEntry.full === 'concept' ? 'Concept' : 'Real')
     }
+    expect(classOf('Quote outcomes')).toBe('Concept')
+  })
+
+  it('keeps the quote outcomes screen a concept in preview mode', () => {
+    renderPage(true)
+    expect(classOf('Quote outcomes')).toBe('Concept')
   })
 
   it('marks home, sign-in, cart, orders and order as simulated in preview mode', () => {

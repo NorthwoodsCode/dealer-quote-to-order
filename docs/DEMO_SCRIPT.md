@@ -68,6 +68,7 @@ start", with the storefront window in front.
 | Storefront | **Glass**: Half-lite | row "Half-lite glass $95.00" joins the breakdown; the bill of materials gains `GLS-HALF` |
 | Storefront | **Hinges**: Spring | row "Spring hinges $60.00" |
 | Storefront | **Fire rating**: 20 minute | row "20-minute fire rating $150.00"; `FIRE-20-KIT` in the bill of materials; **Total $939.00** in the Order summary and the Price section; lead time 17 days; press Tab through the Bill of materials and the exploded drawing names each part |
+| Storefront | **Needed on site** (under the lead time): pick a date about two weeks out | "Ready to ship <date> (17-day lead time), N days after your need-by date." in red; pick a date a month out and it reads "N days to spare."; the note under it says Simulated: calendar days, no plant calendar |
 | Storefront | **Add to cart** | "Added to your cart." with a "Go to cart" link |
 
 Talk track. The configurator is a rules engine in `src/Domain`, not form validation: the same
@@ -86,6 +87,7 @@ clicks and go to **Add to cart**.
 | Where | Click | What appears |
 |---|---|---|
 | Storefront | **Go to cart** | "Your cart" with the line "Entry Door System (configurable)", "36 x 80 steel, right-hand inswing" on the left and the **Order summary** with the Checkout form on the right |
+| Storefront | look at **Delivery** in the Order summary | "Earliest ship date <date>, set by the 17-day lead time of Entry Door System (configurable)." and the need-by date you typed, with the same verdict |
 | Storefront | **PO number**: type `PO-1001` | |
 | Storefront | **Place order** | the order page "Order W-000001", status **Submitted**, "ERP order CO000001" |
 | Storefront | look at the **Timeline** | the stepper reads "Confirmed by the ERP" with every node done; the table below: Queued, AddBatchHead, AddBatchLine, Confirm, all with the same Trace id |
@@ -346,4 +348,4 @@ Failed", "Agent tools refused", "Replay stuck or refused", "Dealer token answers
 | Cold start of `./dev.sh` | 13.5 s to the three URLs (build outputs warm) | measured 2026-12-11 |
 | Reset | 426 ms from the script; the console prints its own "Reset in N ms." | measured 2026-12-11 |
 | Replay of the reorder task | 7 tool calls in about 5 s | measured 2026-12-11 |
-| Test counts | 1034 .NET tests, 303 Vitest, 65 full-mode Playwright flows, 45 preview flows | measured 2026-12-18 at the within-tolerance price gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |
+| Test counts | 1034 .NET tests, 328 Vitest, 67 full-mode Playwright flows, 47 preview flows | measured 2026-12-18 at the need-by and quote outcomes gate (`CHANGELOG.md`); the `v1.0-demo` tag held 995, 196, 41 and 22 |

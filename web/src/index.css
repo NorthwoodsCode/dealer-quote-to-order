@@ -140,3 +140,10 @@ summary:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
 }
+
+/* A date input is four Tab stops: three segments and the calendar button. The button lives in the
+   browser's shadow tree, so the control itself keeps the ring while anything inside it has focus. */
+input[type='date']:focus-within {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}

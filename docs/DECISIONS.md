@@ -740,3 +740,30 @@ price. Which price governs inside the tolerance is a partner question, so it bec
   the field, on the HOMETOWN customer, so one test proves 855 = order = 810 for a line inside the
   tolerance while BIGBOX keeps proving the gap. Its 850 is the price-variance certification
   document with the first line repriced to 1.5 percent above the contract.
+
+## Need-by dates and quote outcomes (after the within-tolerance price)
+
+The plan's "missed opportunities" half asked two things the storefront could not answer: can this
+door be on site by the day the job needs it, and which quotes never became orders. Both are built
+web-only, from the data the pages already hold, with nothing new stored on the server.
+
+- **Need-by is a date the buyer types, checked in calendar days.** The configurator's summary and
+  the cart's order summary take one date, "Needed on site"; the page adds the lead time to today
+  and says whether the door is ready in time and by how many days. Calendar days, because the demo
+  has no plant calendar, stock or capacity source; the note under the field says so and the block
+  is labelled simulated. The date lives in `sessionStorage` so the configurator's entry carries to
+  the cart and dies with the tab; nothing is sent to the Api and no contract changes.
+- **A stock line ships from stock.** A cart line without a configuration has no lead time, so it
+  counts as zero days; the slowest configured line sets the order's earliest ship date and is
+  named. An order of stock lines alone reads "ships from stock".
+- **Quote outcomes is the one Concept screen, and it is math over a fixture.** The plan wanted an
+  opportunity ledger, a migration and events the configurator would write. The demo does not
+  produce that data, so the page carries the ribbon, computes over twelve synthetic quotes, and
+  lists what a real one needs. The math is the part worth testing: a quote younger than the
+  maturity window (14 days) is not counted whatever happened to it, so quick wins do not flatter
+  the rate; a revision collapses into its original and counts once, with the latest outcome; a
+  declined quote without a reason and an open mature quote are both "unexplained", the bucket to
+  chase. Rates are shown per cohort week of creation, not by outcome date.
+- **No EDI need-by yet.** The inbound 850 already carries a requested delivery date and the same
+  function could flag an EDI order whose date beats the lead time, but the order's lines do not
+  hold a lead time today. Recorded in `docs/KNOWN_GAPS.md`.

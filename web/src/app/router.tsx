@@ -21,6 +21,7 @@ import { OpsEdiDocumentPage, demoClass as opsEdiDocumentClass } from '../pages/O
 import { OpsPage, demoClass as opsClass } from '../pages/OpsPage'
 import { demoClass as signInClass, SignInPage } from '../pages/SignInPage'
 import { demoClass as whatIsRealClass, WhatIsRealPage } from '../pages/WhatIsRealPage'
+import { demoClass as quoteOutcomesClass, QuoteOutcomesPage } from '../pages/QuoteOutcomesPage'
 
 export const routes: RouteObject[] = [
   {
@@ -82,6 +83,11 @@ export const routes: RouteObject[] = [
         path: '/what-is-real',
         element: <WhatIsRealPage />,
         handle: { demoClass: whatIsRealClass },
+      },
+      {
+        path: '/insights/quote-outcomes',
+        element: <QuoteOutcomesPage />,
+        handle: { demoClass: quoteOutcomesClass },
       },
       { path: '*', element: <NotFoundPage />, handle: { demoClass: notFoundClass } },
     ],
