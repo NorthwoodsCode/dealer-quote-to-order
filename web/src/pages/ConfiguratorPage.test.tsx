@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { addDays, assessNeedBy, needByMessage, todayIso } from '../lib/needBy'
 import { cartLine, signedInRoutes } from '../test/fixtures'
 import { json, renderApp, signedOut, stubFetch, type Handler } from '../test/renderApp'
 
@@ -104,6 +105,31 @@ function routes(
 }
 
 describe('ConfiguratorPage', () => {
+  afterEach(() => {
+    window.sessionStorage.clear()
+  })
+
+  it('checks a need-by date against the lead time and remembers it for the cart', async () => {
+    stubFetch(routes(() => json(goodResult)))
+    renderApp('/configure/entry-door')
+    const field = await screen.findByLabelText('Needed on site')
+    expect(screen.getByText(/Enter the date the job needs it/)).toBeInTheDocument()
+    expect(field).toHaveAttribute('min', todayIso())
+
+    const comfortable = addDays(todayIso(), 30)
+    fireEvent.change(field, { target: { value: comfortable } })
+    expect(
+      screen.getByText(needByMessage(assessNeedBy(todayIso(), 10, comfortable), 10)),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/20 days to spare\.$/)).toBeInTheDocument()
+
+    const tooSoon = addDays(todayIso(), 3)
+    fireEvent.change(field, { target: { value: tooSoon } })
+    expect(screen.getByText(/7 days after your need-by date\.$/)).toBeInTheDocument()
+    expect(window.sessionStorage.getItem('northwoods-need-by')).toBe(tooSoon)
+    expect(screen.getByText(/^Simulated: calendar days from today/)).toBeInTheDocument()
+  })
+
   it('renders the schema with defaults, validates, and shows the price breakdown', async () => {
     const bodies: unknown[] = []
     stubFetch(

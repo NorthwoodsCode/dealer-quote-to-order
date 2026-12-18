@@ -15,6 +15,7 @@ import {
 } from '../api/storefrontApi'
 import { isPreview } from '../backend'
 import { ErrorPanel } from '../components/ErrorPanel'
+import { OrderReadiness } from '../components/NeedBy'
 import type { DemoClass } from '../app/demoClass'
 import shared from '../components/Shared.module.css'
 import { formatMoney } from '../lib/format'
@@ -314,6 +315,7 @@ function CartContents({
           <p role="status" className={styles.priceStatus} tabIndex={-1} ref={statusRef}>
             {priceStatus(hasStale, repriceState)}
           </p>
+          <OrderReadiness lines={cart.lines} />
           {(hasStale || running) && (
             <button
               type="button"
